@@ -121,6 +121,11 @@ var CategoryStatus = {
   INACTIVE: "INACTIVE",
   ARCHIVED: "ARCHIVED"
 };
+var BrandStatus = {
+  ACTIVE: "ACTIVE",
+  INACTIVE: "INACTIVE",
+  ARCHIVED: "ARCHIVED"
+};
 
 // generated/prisma/internal/class.ts
 import * as runtime from "@prisma/client/runtime/client";
@@ -3461,6 +3466,26 @@ import { Router as Router4 } from "express";
 
 // src/modules/brand/brand.service.ts
 import httpStatus9 from "http-status";
+
+// src/modules/brand/brand.consts.ts
+var brandSearchableFields = [
+  "name",
+  "slug",
+  "description",
+  "metaTitle",
+  "metaDescription"
+];
+var allowedBrandSortableFields = [
+  "name",
+  "slug",
+  "description",
+  "isFeatured",
+  "displayOrder",
+  "createdAt",
+  "updatedAt"
+];
+
+// src/modules/brand/brand.service.ts
 var createBrandOnDB = async (performerId, payload, images) => {
   const logo = images?.logo?.[0];
   const banner = images?.banner?.[0];
@@ -3699,9 +3724,149 @@ var updateBrandOnDB = async (performerId, slug, payload, images) => {
   });
   return result;
 };
+var getAllBrandApiFromDB = async (query) => {
+  const page = Number(query.page) || 1;
+  const limit = Number(query.limit) || 10;
+  const skip = (page - 1) * limit;
+  const sortBy = typeof query.sortBy === "string" && allowedBrandSortableFields.includes(query.sortBy) ? query.sortBy : "createdAt";
+  const sortOrder = query.sortOrder === "asc" || query.sortOrder === "desc" ? query.sortOrder : "desc";
+  const andConditions = [];
+  const orConditions = [];
+  if (query.isFeatured) {
+    if (typeof query.isFeatured === "string") {
+      andConditions.push({
+        isFeatured: query.isFeatured === "true" ? true : false
+      });
+    } else {
+      andConditions.push({
+        isFeatured: Boolean(query.isFeatured) === true ? true : false
+      });
+    }
+  }
+  andConditions.push({
+    status: "ACTIVE"
+  });
+  if (query.createdAtFrom || query.createdAtTo) {
+    andConditions.push({
+      createdAt: {
+        ...query.createdAtFrom && {
+          gte: query.createdAtFrom
+        },
+        ...query.createdAtTo && {
+          lte: query.createdAtTo
+        }
+      }
+    });
+  }
+  if (query.searchTerm) {
+    brandSearchableFields.forEach((field) => {
+      orConditions.push({
+        [field]: {
+          contains: query.searchTerm.trim(),
+          mode: "insensitive"
+        }
+      });
+    });
+    andConditions.push({
+      OR: orConditions
+    });
+  }
+  const [result, total] = await Promise.all([
+    prisma.brands.findMany({
+      where: {
+        AND: andConditions
+      },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        description: true,
+        logo: true,
+        banner: true,
+        isFeatured: true,
+        displayOrder: true,
+        website: true,
+        status: true,
+        metaTitle: true,
+        metaDescription: true,
+        createdAt: true,
+        updatedAt: true
+      },
+      orderBy: {
+        [sortBy]: sortOrder
+      },
+      skip,
+      take: limit
+    }),
+    prisma.brands.count({
+      where: {
+        AND: andConditions
+      }
+    })
+  ]);
+  return {
+    result,
+    meta: {
+      total,
+      page,
+      limit
+    }
+  };
+};
+var getSpecificBrandFromDB = async (slug) => {
+  if (!slug) {
+    throw new appError_default(
+      httpStatus9.BAD_REQUEST,
+      "Brand slug is required to access brand information."
+    );
+  }
+  const normalizedSlug = slug.trim();
+  const result = await prisma.brands.findUnique({
+    where: {
+      slug: normalizedSlug,
+      status: "ACTIVE"
+    },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      description: true,
+      isFeatured: true,
+      displayOrder: true,
+      logo: true,
+      banner: true,
+      status: true,
+      metaTitle: true,
+      metaDescription: true,
+      website: true,
+      products: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          image: true,
+          price: true,
+          salePrice: true
+        },
+        orderBy: {
+          createdAt: "desc"
+        },
+        take: 10
+      },
+      createdAt: true,
+      updatedAt: true
+    }
+  });
+  if (!result) {
+    throw new appError_default(httpStatus9.NOT_FOUND, "Brand not Found!");
+  }
+  return result;
+};
 var BrandServices = {
   createBrandOnDB,
-  updateBrandOnDB
+  updateBrandOnDB,
+  getAllBrandApiFromDB,
+  getSpecificBrandFromDB
 };
 
 // src/modules/brand/brand.controller.ts
@@ -3744,9 +3909,35 @@ var updateBrand = catchAsync_default(
     });
   }
 );
+var getAllBrand = catchAsync_default(
+  async (req, res, next) => {
+    const query = req.query;
+    const result = await BrandServices.getAllBrandApiFromDB(query);
+    sendResponse(res, {
+      success: true,
+      message: "Brands retrieve successfully!",
+      statusCode: httpStatus10.OK,
+      data: result
+    });
+  }
+);
+var getSpecificBrand = catchAsync_default(
+  async (req, res, next) => {
+    const slug = req.params.slug;
+    const result = await BrandServices.getSpecificBrandFromDB(slug);
+    sendResponse(res, {
+      success: true,
+      message: "Brand retrieve successfully!",
+      statusCode: httpStatus10.OK,
+      data: result
+    });
+  }
+);
 var BrandControllers = {
   createBrand,
-  updateBrand
+  updateBrand,
+  getAllBrand,
+  getSpecificBrand
 };
 
 // src/modules/brand/brand.validation.ts
@@ -3768,6 +3959,34 @@ var createBrandValidationSchema = z6.object({
   status: z6.enum(["ACTIVE", "INACTIVE", "ARCHIVED"]).default("INACTIVE")
 });
 var updateBrandValidationSchema = createBrandValidationSchema.partial();
+var getAllBrandQueryValidationSchema = z6.object({
+  // Pagination
+  page: z6.string().optional().default("1").transform(Number).pipe(
+    z6.number().int("Page must be an integer!").min(1, "Page must be at least 1!").max(1e6, "Page value is too large!")
+  ),
+  limit: z6.string().optional().default("10").transform(Number).pipe(
+    z6.number().int("Limit must be an integer!").min(1, "Limit must be at least 1!").max(100, "Limit cannot exceed 100!")
+  ),
+  // Sorting
+  sortBy: z6.enum(brandSearchableFields).optional().default("createdAt"),
+  sortOrder: z6.enum(["asc", "desc"]).optional().default("desc"),
+  // Filters
+  isFeatured: z6.enum(["true", "false"]).optional().transform(
+    (value) => value === void 0 ? void 0 : value === "true"
+  ),
+  status: z6.nativeEnum(BrandStatus).optional(),
+  // Date filters
+  createdAtFrom: z6.string().datetime({ offset: true }).optional(),
+  createdAtTo: z6.string().datetime({ offset: true }).optional(),
+  // Search
+  searchTerm: z6.string().trim().min(1, "Search term cannot be empty!").max(100, "Search term cannot exceed 100 characters!").optional()
+}).strict().refine(
+  (data) => !data.createdAtFrom || !data.createdAtTo || new Date(data.createdAtFrom) <= new Date(data.createdAtTo),
+  {
+    message: "Starting date cannot be later than ending date!",
+    path: ["createdAtTo"]
+  }
+);
 
 // src/modules/brand/brand.routes.ts
 var router4 = Router4();
@@ -3791,6 +4010,14 @@ router4.patch(
   validateSchema(updateBrandValidationSchema),
   BrandControllers.updateBrand
 );
+router4.get(
+  "/",
+  validateRequest_default({
+    query: getAllBrandQueryValidationSchema
+  }),
+  BrandControllers.getAllBrand
+);
+router4.get("/:slug", BrandControllers.getSpecificBrand);
 var brandRoutes = router4;
 
 // src/routes/index.ts
