@@ -21,4 +21,15 @@ router.post(
   AddressControllers.createAddress,
 );
 
+router.get(
+  "/",
+  auth(
+    UserRoles.SUPER_ADMIN,
+    UserRoles.ADMIN,
+    UserRoles.STUFF,
+    UserRoles.CUSTOMER,
+  ),
+  AddressControllers.getMyAddresses,
+);
+
 export const addressRoutes = router;

@@ -23,6 +23,22 @@ const createAddress = catchAsync(
   },
 );
 
+const getMyAddresses = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const id = req.user?.id;
+
+    const result = await AddressServices.getMyAddressesFromDB(id as string);
+
+    sendResponse(res, {
+      success: true,
+      message: "Address retrieve successfully!",
+      statusCode: httpStatus.OK,
+      data: result,
+    });
+  },
+);
+
 export const AddressControllers = {
   createAddress,
+  getMyAddresses,
 };

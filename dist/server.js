@@ -62,7 +62,7 @@ var notFound = (req, res) => {
 };
 
 // src/routes/index.ts
-import { Router as Router5 } from "express";
+import { Router as Router6 } from "express";
 
 // src/modules/auth/auth.routes.ts
 import { Router } from "express";
@@ -115,6 +115,11 @@ var UserStatus = {
   ACTIVE: "ACTIVE",
   INACTIVE: "INACTIVE",
   SUSPENDED: "SUSPENDED"
+};
+var AddressType = {
+  HOME: "HOME",
+  OFFICE: "OFFICE",
+  OTHER: "OTHER"
 };
 var CategoryStatus = {
   ACTIVE: "ACTIVE",
@@ -4020,19 +4025,190 @@ router4.get(
 router4.get("/:slug", BrandControllers.getSpecificBrand);
 var brandRoutes = router4;
 
-// src/routes/index.ts
+// src/modules/address/address.routes.ts
+import { Router as Router5 } from "express";
+
+// src/modules/address/address.validations.ts
+import { z as z7 } from "zod";
+var createAddressValidationSchema = z7.object({
+  name: z7.string().trim().min(2, "Name must be at least 2 characters long.").max(50, "Name cannot exceed 50 characters."),
+  phone: z7.string().trim().regex(
+    /^\+?[1-9]\d{6,14}$/,
+    "Please provide a valid phone number (7\u201315 digits, optionally starting with +)."
+  ),
+  addressType: z7.nativeEnum(AddressType, {
+    message: "Please provide a valid address type."
+  }),
+  addressLine: z7.string().trim().min(5, "Address line must be at least 5 characters long.").max(100, "Address line cannot exceed 100 characters."),
+  city: z7.string().trim().min(2, "City must be at least 2 characters long.").max(30, "City cannot exceed 30 characters."),
+  district: z7.string().trim().min(2, "District must be at least 2 characters long.").max(30, "District cannot exceed 30 characters."),
+  postalCode: z7.string().trim().max(6, "Postal code cannot exceed 6 characters.").optional().nullable(),
+  country: z7.string().trim().min(2, "Country must be at least 2 characters long.").max(30, "Country cannot exceed 30 characters."),
+  landmark: z7.string().trim().optional().nullable(),
+  deliveryInstructions: z7.string().trim().max(150, "Delivery instructions cannot exceed 150 characters.").default(""),
+  isDefaultBilling: z7.enum(["true", "false"]).optional().default("false"),
+  isDefaultShipping: z7.enum(["true", "false"]).optional().default("false")
+});
+var updateAddressValidationSchema = createAddressValidationSchema.partial().extend({
+  name: createAddressValidationSchema.shape.name.optional()
+}).refine((data) => Object.keys(data).length > 0, {
+  message: "Please provide at least one field to update."
+});
+
+// src/modules/address/address.service.ts
+import httpStatus11 from "http-status";
+
+// src/helper/index.ts
+var toBoolean = (value) => {
+  return value === true || value === "true";
+};
+
+// src/modules/address/address.service.ts
+var createAddressOnDB = async (performerId, payload) => {
+  if (!performerId) {
+    throw new appError_default(
+      httpStatus11.UNAUTHORIZED,
+      "You do not have permission to create an address"
+    );
+  }
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false
+    },
+    select: {
+      id: true,
+      status: true
+    }
+  });
+  if (!performer || performer.status !== "ACTIVE") {
+    throw new appError_default(
+      httpStatus11.FORBIDDEN,
+      "Please try to login using a valid user account!"
+    );
+  }
+  const safePayload = {
+    name: payload.name.trim(),
+    phone: payload.phone.trim(),
+    addressType: payload.addressType,
+    addressLine: payload.addressLine.trim(),
+    city: payload.city.trim(),
+    district: payload.district.trim(),
+    ...payload.postalCode !== void 0 && {
+      postalCode: payload.postalCode.trim()
+    },
+    country: payload.country.trim(),
+    ...payload.landmark !== void 0 && {
+      landmark: payload.landmark.trim()
+    },
+    deliveryInstructions: payload.deliveryInstructions.trim(),
+    ...payload.isDefaultBilling !== void 0 && {
+      isDefaultBilling: toBoolean(payload.isDefaultBilling)
+    },
+    ...payload.isDefaultShipping !== void 0 && {
+      isDefaultShipping: toBoolean(payload.isDefaultShipping)
+    }
+  };
+  const result = await prisma.$transaction(async (tx) => {
+    const addressCount = await tx.addresses.count({
+      where: {
+        userId: performer.id
+      }
+    });
+    if (addressCount >= 4) {
+      throw new appError_default(
+        httpStatus11.FORBIDDEN,
+        "You have already reached maximum amount of address , please delete one to add a new address or update existing!"
+      );
+    }
+    if (safePayload.isDefaultBilling) {
+      await tx.addresses.updateMany({
+        where: {
+          userId: performer.id,
+          isDefaultBilling: true
+        },
+        data: {
+          isDefaultBilling: false
+        }
+      });
+    }
+    if (safePayload.isDefaultShipping) {
+      await tx.addresses.updateMany({
+        where: {
+          userId: performer.id,
+          isDefaultShipping: true
+        },
+        data: {
+          isDefaultShipping: false
+        }
+      });
+    }
+    const result2 = await tx.addresses.create({
+      data: {
+        userId: performer.id,
+        ...safePayload
+      }
+    });
+    return result2;
+  });
+  return result;
+};
+var AddressServices = {
+  createAddressOnDB
+};
+
+// src/modules/address/address.controller.ts
+import httpStatus12 from "http-status";
+var createAddress = catchAsync_default(
+  async (req, res, next) => {
+    const id = req.user?.id;
+    const payload = req.body;
+    const result = await AddressServices.createAddressOnDB(
+      id,
+      payload
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Address created successfully!",
+      statusCode: httpStatus12.CREATED,
+      data: result
+    });
+  }
+);
+var AddressControllers = {
+  createAddress
+};
+
+// src/modules/address/address.routes.ts
 var router5 = Router5();
-router5.use("/auth", authRoutes);
-router5.use("/user", userRoutes);
-router5.use("/category", categoryRoutes);
-router5.use("/brand", brandRoutes);
-var routes_default = router5;
+router5.post(
+  "/",
+  auth(
+    UserRoles.SUPER_ADMIN,
+    UserRoles.ADMIN,
+    UserRoles.STUFF,
+    UserRoles.CUSTOMER
+  ),
+  uploadTextOnly(),
+  validateSchema(createAddressValidationSchema),
+  AddressControllers.createAddress
+);
+var addressRoutes = router5;
+
+// src/routes/index.ts
+var router6 = Router6();
+router6.use("/auth", authRoutes);
+router6.use("/user", userRoutes);
+router6.use("/address", addressRoutes);
+router6.use("/category", categoryRoutes);
+router6.use("/brand", brandRoutes);
+var routes_default = router6;
 
 // src/middlewares/globalErrorHandler.ts
-import httpStatus11 from "http-status";
+import httpStatus13 from "http-status";
 import { ZodError } from "zod";
 var globalErrorHandler = (error, req, res, next) => {
-  let statusCode = httpStatus11.INTERNAL_SERVER_ERROR;
+  let statusCode = httpStatus13.INTERNAL_SERVER_ERROR;
   let message = "Something went wrong!";
   let errorName = "InternalServerError";
   let errors = [];
@@ -4041,7 +4217,7 @@ var globalErrorHandler = (error, req, res, next) => {
     message = error.message;
     errorName = error.name;
   } else if (error instanceof ZodError) {
-    statusCode = httpStatus11.BAD_REQUEST;
+    statusCode = httpStatus13.BAD_REQUEST;
     message = "Validation failed!";
     errorName = "ZodError";
     errors = error.issues.map((issue) => ({
@@ -4049,90 +4225,90 @@ var globalErrorHandler = (error, req, res, next) => {
       message: issue.message
     }));
   } else if (error instanceof prismaNamespace_exports.PrismaClientValidationError) {
-    statusCode = httpStatus11.BAD_REQUEST;
+    statusCode = httpStatus13.BAD_REQUEST;
     message = "Invalid database query. Please check the provided data.";
     errorName = "PrismaValidationError";
   } else if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError) {
     errorName = "PrismaKnownRequestError";
     switch (error.code) {
       case "P2000":
-        statusCode = httpStatus11.BAD_REQUEST;
+        statusCode = httpStatus13.BAD_REQUEST;
         message = "The provided value is too long for this database column.";
         break;
       case "P2001":
-        statusCode = httpStatus11.NOT_FOUND;
+        statusCode = httpStatus13.NOT_FOUND;
         message = "The requested record does not exist.";
         break;
       case "P2002":
-        statusCode = httpStatus11.CONFLICT;
+        statusCode = httpStatus13.CONFLICT;
         message = "A record with this value already exists.";
         break;
       case "P2003":
-        statusCode = httpStatus11.BAD_REQUEST;
+        statusCode = httpStatus13.BAD_REQUEST;
         message = "Foreign key constraint failed.";
         break;
       case "P2004":
-        statusCode = httpStatus11.BAD_REQUEST;
+        statusCode = httpStatus13.BAD_REQUEST;
         message = "A database constraint failed.";
         break;
       case "P2011":
-        statusCode = httpStatus11.BAD_REQUEST;
+        statusCode = httpStatus13.BAD_REQUEST;
         message = "A required database field cannot be null.";
         break;
       case "P2012":
-        statusCode = httpStatus11.BAD_REQUEST;
+        statusCode = httpStatus13.BAD_REQUEST;
         message = "A required value is missing.";
         break;
       case "P2014":
-        statusCode = httpStatus11.BAD_REQUEST;
+        statusCode = httpStatus13.BAD_REQUEST;
         message = "The requested change violates a relation constraint.";
         break;
       case "P2015":
       case "P2018":
-        statusCode = httpStatus11.NOT_FOUND;
+        statusCode = httpStatus13.NOT_FOUND;
         message = "A related record could not be found.";
         break;
       case "P2025":
-        statusCode = httpStatus11.NOT_FOUND;
+        statusCode = httpStatus13.NOT_FOUND;
         message = "The requested record was not found.";
         break;
       case "P2023":
-        statusCode = httpStatus11.BAD_REQUEST;
+        statusCode = httpStatus13.BAD_REQUEST;
         message = "Invalid data provided for a database field.";
         break;
       default:
-        statusCode = httpStatus11.INTERNAL_SERVER_ERROR;
+        statusCode = httpStatus13.INTERNAL_SERVER_ERROR;
         message = "A database operation failed.";
     }
   } else if (error instanceof prismaNamespace_exports.PrismaClientInitializationError) {
     errorName = "PrismaInitializationError";
     switch (error.errorCode) {
       case "P1000":
-        statusCode = httpStatus11.INTERNAL_SERVER_ERROR;
+        statusCode = httpStatus13.INTERNAL_SERVER_ERROR;
         message = "Database authentication failed.";
         break;
       case "P1001":
-        statusCode = httpStatus11.SERVICE_UNAVAILABLE;
+        statusCode = httpStatus13.SERVICE_UNAVAILABLE;
         message = "Unable to connect to the database server.";
         break;
       case "P1002":
-        statusCode = httpStatus11.SERVICE_UNAVAILABLE;
+        statusCode = httpStatus13.SERVICE_UNAVAILABLE;
         message = "Database connection timed out.";
         break;
       case "P1003":
-        statusCode = httpStatus11.INTERNAL_SERVER_ERROR;
+        statusCode = httpStatus13.INTERNAL_SERVER_ERROR;
         message = "The requested database does not exist.";
         break;
       default:
-        statusCode = httpStatus11.INTERNAL_SERVER_ERROR;
+        statusCode = httpStatus13.INTERNAL_SERVER_ERROR;
         message = "Database initialization failed.";
     }
   } else if (error instanceof prismaNamespace_exports.PrismaClientUnknownRequestError) {
-    statusCode = httpStatus11.INTERNAL_SERVER_ERROR;
+    statusCode = httpStatus13.INTERNAL_SERVER_ERROR;
     message = "An unknown database query error occurred.";
     errorName = "PrismaUnknownRequestError";
   } else if (error instanceof prismaNamespace_exports.PrismaClientRustPanicError) {
-    statusCode = httpStatus11.INTERNAL_SERVER_ERROR;
+    statusCode = httpStatus13.INTERNAL_SERVER_ERROR;
     message = "A critical database engine error occurred.";
     errorName = "PrismaRustPanicError";
   } else if (error instanceof Error) {

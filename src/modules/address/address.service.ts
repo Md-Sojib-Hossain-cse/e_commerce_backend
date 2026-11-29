@@ -107,6 +107,61 @@ const createAddressOnDB = async (
   return result;
 };
 
+const getMyAddressesFromDB = async (performerId: string) => {
+  if (!performerId) {
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "You do not have permission to access any address!",
+    );
+  }
+
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      id: true,
+      status: true,
+      addresses: {
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          deliveryInstructions: true,
+          postalCode: true,
+          addressLine: true,
+          addressType: true,
+          landmark: true,
+          city: true,
+          district: true,
+          country: true,
+          isDefaultBilling: true,
+          isDefaultShipping: true,
+          updatedAt: true,
+        },
+        orderBy: {
+          updatedAt: "desc",
+        },
+      },
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found!");
+  }
+
+  if (performer.status !== "ACTIVE") {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Your account has been deactivated or suspended , please contact our support team for further details!",
+    );
+  }
+
+  return performer.addresses;
+};
+
 export const AddressServices = {
   createAddressOnDB,
+  getMyAddressesFromDB,
 };
