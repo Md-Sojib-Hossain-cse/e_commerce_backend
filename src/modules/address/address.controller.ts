@@ -78,9 +78,29 @@ const updateSpecificAddress = catchAsync(
   },
 );
 
+const deleteSpecificAddress = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const id = req.user?.id;
+    const addressId = req.params.id;
+
+    const result = await AddressServices.deleteSpecificAddressFromDB(
+      id as string,
+      addressId as string,
+    );
+
+    sendResponse(res, {
+      success: true,
+      message: "Address deleted successfully!",
+      statusCode: httpStatus.OK,
+      data: result,
+    });
+  },
+);
+
 export const AddressControllers = {
   createAddress,
   getMyAddresses,
   getSpecificAddress,
   updateSpecificAddress,
+  deleteSpecificAddress,
 };

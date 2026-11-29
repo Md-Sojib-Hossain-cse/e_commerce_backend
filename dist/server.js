@@ -4049,9 +4049,28 @@ var createAddressValidationSchema = z7.object({
   isDefaultBilling: z7.enum(["true", "false"]).optional().default("false"),
   isDefaultShipping: z7.enum(["true", "false"]).optional().default("false")
 });
-var updateAddressValidationSchema = createAddressValidationSchema.partial().extend({
-  name: createAddressValidationSchema.shape.name.optional()
-}).refine((data) => Object.keys(data).length > 0, {
+var updateAddressSchema = createAddressValidationSchema.partial().refine((data) => Object.keys(data).length > 0, {
+  message: "Please provide at least one field to update."
+});
+var updateAddressValidationSchema = z7.object({
+  name: z7.string().trim().min(2, "Name must be at least 2 characters long.").max(50, "Name cannot exceed 50 characters.").optional(),
+  phone: z7.string().trim().regex(
+    /^\+?[1-9]\d{6,14}$/,
+    "Please provide a valid phone number (7\u201315 digits, optionally starting with +)."
+  ).optional(),
+  addressType: z7.nativeEnum(AddressType, {
+    message: "Please provide a valid address type."
+  }).optional(),
+  addressLine: z7.string().trim().min(5, "Address line must be at least 5 characters long.").max(100, "Address line cannot exceed 100 characters.").optional(),
+  city: z7.string().trim().min(2, "City must be at least 2 characters long.").max(30, "City cannot exceed 30 characters.").optional(),
+  district: z7.string().trim().min(2, "District must be at least 2 characters long.").max(30, "District cannot exceed 30 characters.").optional(),
+  postalCode: z7.string().trim().max(6, "Postal code cannot exceed 6 characters.").nullable().optional(),
+  country: z7.string().trim().min(2, "Country must be at least 2 characters long.").max(30, "Country cannot exceed 30 characters.").optional(),
+  landmark: z7.string().trim().nullable().optional(),
+  deliveryInstructions: z7.string().trim().max(150, "Delivery instructions cannot exceed 150 characters.").optional(),
+  isDefaultBilling: z7.enum(["true", "false"]).optional(),
+  isDefaultShipping: z7.enum(["true", "false"]).optional()
+}).strict().refine((data) => Object.keys(data).length > 0, {
   message: "Please provide at least one field to update."
 });
 
@@ -4202,9 +4221,161 @@ var getMyAddressesFromDB = async (performerId) => {
   }
   return performer.addresses;
 };
+var getSpecificAddressFromDB = async (performerId, addressId) => {
+  if (!performerId) {
+    throw new appError_default(
+      httpStatus11.UNAUTHORIZED,
+      "You do not have permission to access this user address!"
+    );
+  }
+  if (!addressId) {
+    throw new appError_default(
+      httpStatus11.BAD_REQUEST,
+      "Please try to access a valid address!"
+    );
+  }
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false
+    },
+    select: {
+      id: true,
+      status: true,
+      role: true
+    }
+  });
+  if (!performer) {
+    throw new appError_default(httpStatus11.NOT_FOUND, "User not Found!");
+  }
+  if (performer.status !== "ACTIVE") {
+    throw new appError_default(
+      httpStatus11.FORBIDDEN,
+      "Your account has been deactivated or suspended please try to contact our support for any further information!"
+    );
+  }
+  const isAdmin = performer.role === "ADMIN" || performer.role === "SUPER_ADMIN";
+  const address = await prisma.addresses.findFirst({
+    where: {
+      id: addressId,
+      ...isAdmin ? {} : { userId: performer.id }
+    },
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      addressLine: true,
+      addressType: true,
+      postalCode: true,
+      city: true,
+      district: true,
+      country: true,
+      landmark: true,
+      deliveryInstructions: true,
+      isDefaultBilling: true,
+      isDefaultShipping: true,
+      createdAt: true,
+      updatedAt: true
+    }
+  });
+  if (!address) {
+    throw new appError_default(httpStatus11.NOT_FOUND, "Address not found!");
+  }
+  return address;
+};
+var updateSpecificAddressOnDB = async (performerId, addressId, payload) => {
+  if (!performerId) {
+    throw new appError_default(
+      httpStatus11.UNAUTHORIZED,
+      "You do not have permission to update this address!"
+    );
+  }
+  if (!addressId || !Object.keys(payload).length) {
+    throw new appError_default(
+      httpStatus11.BAD_REQUEST,
+      "Please provide valid information to update an address!"
+    );
+  }
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false
+    },
+    select: {
+      id: true,
+      status: true,
+      role: true
+    }
+  });
+  if (!performer) {
+    throw new appError_default(
+      httpStatus11.NOT_FOUND,
+      "You do not have permission to update this address!"
+    );
+  }
+  if (performer.status !== "ACTIVE") {
+    throw new appError_default(
+      httpStatus11.FORBIDDEN,
+      "Your account has been deactivated or suspended please contact our support for further information "
+    );
+  }
+  const updateAddressSafePayload = {
+    ...payload.name !== void 0 && { name: payload.name.trim() },
+    ...payload.phone !== void 0 && {
+      phone: payload.phone.trim()
+    },
+    ...payload.addressType !== void 0 && {
+      addressType: payload.addressType
+    },
+    ...payload.addressLine !== void 0 && {
+      addressLine: payload.addressLine.trim()
+    },
+    ...payload.city !== void 0 && {
+      city: payload.city.trim()
+    },
+    ...payload.district !== void 0 && {
+      district: payload.district.trim()
+    },
+    ...payload.postalCode !== void 0 && {
+      postalCode: payload.postalCode.trim()
+    },
+    ...payload.country !== void 0 && {
+      country: payload.country.trim()
+    },
+    ...payload.landmark !== void 0 && {
+      landmark: payload.landmark.trim()
+    },
+    ...payload.deliveryInstructions !== void 0 && {
+      deliveryInstructions: payload.deliveryInstructions.trim()
+    },
+    ...payload.isDefaultBilling !== void 0 && {
+      isDefaultBilling: toBoolean(payload.isDefaultBilling)
+    },
+    ...payload.isDefaultShipping !== void 0 && {
+      isDefaultShipping: toBoolean(payload.isDefaultShipping)
+    }
+  };
+  if (!Object.keys(updateAddressSafePayload).length) {
+    throw new appError_default(
+      httpStatus11.BAD_REQUEST,
+      "Please provide minimum information to update this address!"
+    );
+  }
+  const isAdmin = performer.role === "SUPER_ADMIN" || performer.role === "ADMIN";
+  const result = await prisma.addresses.update({
+    where: {
+      id: addressId,
+      ...isAdmin ? {} : { userId: performer.id }
+    },
+    data: updateAddressSafePayload
+  });
+  return result;
+};
 var AddressServices = {
   createAddressOnDB,
-  getMyAddressesFromDB
+  getMyAddressesFromDB,
+  getSpecificAddressFromDB,
+  updateSpecificAddressOnDB
 };
 
 // src/modules/address/address.controller.ts
@@ -4231,7 +4402,41 @@ var getMyAddresses = catchAsync_default(
     const result = await AddressServices.getMyAddressesFromDB(id);
     sendResponse(res, {
       success: true,
+      message: "Addresses retrieve successfully!",
+      statusCode: httpStatus12.OK,
+      data: result
+    });
+  }
+);
+var getSpecificAddress = catchAsync_default(
+  async (req, res, next) => {
+    const id = req.user?.id;
+    const addressId = req.params.id;
+    const result = await AddressServices.getSpecificAddressFromDB(
+      id,
+      addressId
+    );
+    sendResponse(res, {
+      success: true,
       message: "Address retrieve successfully!",
+      statusCode: httpStatus12.OK,
+      data: result
+    });
+  }
+);
+var updateSpecificAddress = catchAsync_default(
+  async (req, res, next) => {
+    const id = req.user?.id;
+    const addressId = req.params.id;
+    const payload = req.body;
+    const result = await AddressServices.updateSpecificAddressOnDB(
+      id,
+      addressId,
+      payload
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Address updated successfully!",
       statusCode: httpStatus12.OK,
       data: result
     });
@@ -4239,7 +4444,9 @@ var getMyAddresses = catchAsync_default(
 );
 var AddressControllers = {
   createAddress,
-  getMyAddresses
+  getMyAddresses,
+  getSpecificAddress,
+  updateSpecificAddress
 };
 
 // src/modules/address/address.routes.ts
@@ -4265,6 +4472,27 @@ router5.get(
     UserRoles.CUSTOMER
   ),
   AddressControllers.getMyAddresses
+);
+router5.get(
+  "/:id",
+  auth(
+    UserRoles.SUPER_ADMIN,
+    UserRoles.ADMIN,
+    UserRoles.STUFF,
+    UserRoles.CUSTOMER
+  ),
+  AddressControllers.getSpecificAddress
+);
+router5.patch(
+  "/:id/update",
+  auth(
+    UserRoles.SUPER_ADMIN,
+    UserRoles.ADMIN,
+    UserRoles.STUFF,
+    UserRoles.CUSTOMER
+  ),
+  validateSchema(updateAddressValidationSchema),
+  AddressControllers.updateSpecificAddress
 );
 var addressRoutes = router5;
 

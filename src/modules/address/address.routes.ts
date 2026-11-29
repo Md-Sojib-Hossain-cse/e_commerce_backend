@@ -54,8 +54,20 @@ router.patch(
     UserRoles.STUFF,
     UserRoles.CUSTOMER,
   ),
+  uploadTextOnly(),
   validateSchema(updateAddressValidationSchema),
   AddressControllers.updateSpecificAddress,
+);
+
+router.delete(
+  "/:id/delete",
+  auth(
+    UserRoles.SUPER_ADMIN,
+    UserRoles.ADMIN,
+    UserRoles.STUFF,
+    UserRoles.CUSTOMER,
+  ),
+  AddressControllers.deleteSpecificAddress,
 );
 
 export const addressRoutes = router;

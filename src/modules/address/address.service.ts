@@ -4,6 +4,7 @@ import type { TCreateAddress, TUpdateAddress } from "./address.interface";
 import { prisma } from "../../lib/prisma";
 import { toBoolean } from "../../helper";
 import type { AddressType } from "../../../generated/prisma/enums";
+import { success } from "zod";
 
 const createAddressOnDB = async (
   performerId: string,
@@ -338,9 +339,63 @@ const updateSpecificAddressOnDB = async (
   return result;
 };
 
+const deleteSpecificAddressFromDB = async (
+  performerId: string,
+  addressId: string,
+) => {
+  if (!performerId) {
+    throw new AppError(httpStatus.UNAUTHORIZED, "Authentication required!");
+  }
+  if (!addressId) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please try to delete a valid address!",
+    );
+  }
+
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      id: true,
+      status: true,
+      role: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found!");
+  }
+
+  if (performer.status !== "ACTIVE") {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Your account has been deactivated or suspended, try to contact our support for further information!",
+    );
+  }
+
+  const isAdmin =
+    performer.role === "SUPER_ADMIN" || performer.role === "ADMIN";
+
+  await prisma.addresses.delete({
+    where: {
+      id: addressId,
+      ...(isAdmin ? {} : { userId: performer.id }),
+    },
+  });
+
+  return {
+    success: true,
+    data: null,
+  };
+};
+
 export const AddressServices = {
   createAddressOnDB,
   getMyAddressesFromDB,
   getSpecificAddressFromDB,
   updateSpecificAddressOnDB,
+  deleteSpecificAddressFromDB,
 };
