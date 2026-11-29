@@ -43,7 +43,7 @@ const getSpecificAddress = catchAsync(
     const id = req.user?.id;
     const addressId = req.params.id;
 
-    const result = await AddressServices.getSpecificAddress(
+    const result = await AddressServices.getSpecificAddressFromDB(
       id as string,
       addressId as string,
     );
@@ -57,8 +57,30 @@ const getSpecificAddress = catchAsync(
   },
 );
 
+const updateSpecificAddress = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const id = req.user?.id;
+    const addressId = req.params.id;
+    const payload = req.body;
+
+    const result = await AddressServices.updateSpecificAddressOnDB(
+      id as string,
+      addressId as string,
+      payload,
+    );
+
+    sendResponse(res, {
+      success: true,
+      message: "Address updated successfully!",
+      statusCode: httpStatus.OK,
+      data: result,
+    });
+  },
+);
+
 export const AddressControllers = {
   createAddress,
   getMyAddresses,
   getSpecificAddress,
+  updateSpecificAddress,
 };

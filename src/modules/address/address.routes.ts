@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { validateSchema } from "../../middlewares/validateSchema";
-import { createAddressValidationSchema } from "./address.validations";
+import {
+  createAddressValidationSchema,
+  updateAddressValidationSchema,
+} from "./address.validations";
 import { AddressControllers } from "./address.controller";
 import { auth } from "../../middlewares/auth";
 import { UserRoles } from "../../../generated/prisma/enums";
@@ -41,6 +44,18 @@ router.get(
     UserRoles.CUSTOMER,
   ),
   AddressControllers.getSpecificAddress,
+);
+
+router.patch(
+  "/:id/update",
+  auth(
+    UserRoles.SUPER_ADMIN,
+    UserRoles.ADMIN,
+    UserRoles.STUFF,
+    UserRoles.CUSTOMER,
+  ),
+  validateSchema(updateAddressValidationSchema),
+  AddressControllers.updateSpecificAddress,
 );
 
 export const addressRoutes = router;

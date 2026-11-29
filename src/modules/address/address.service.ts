@@ -1,8 +1,9 @@
 import httpStatus from "http-status";
 import AppError from "../../errors/appError";
-import type { TCreateAddress } from "./address.interface";
+import type { TCreateAddress, TUpdateAddress } from "./address.interface";
 import { prisma } from "../../lib/prisma";
 import { toBoolean } from "../../helper";
+import type { AddressType } from "../../../generated/prisma/enums";
 
 const createAddressOnDB = async (
   performerId: string,
@@ -161,7 +162,10 @@ const getMyAddressesFromDB = async (performerId: string) => {
   return performer.addresses;
 };
 
-const getSpecificAddress = async (performerId: string, addressId: string) => {
+const getSpecificAddressFromDB = async (
+  performerId: string,
+  addressId: string,
+) => {
   if (!performerId) {
     throw new AppError(
       httpStatus.UNAUTHORIZED,
@@ -232,8 +236,111 @@ const getSpecificAddress = async (performerId: string, addressId: string) => {
   return address;
 };
 
+const updateSpecificAddressOnDB = async (
+  performerId: string,
+  addressId: string,
+  payload: TUpdateAddress,
+) => {
+  if (!performerId) {
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "You do not have permission to update this address!",
+    );
+  }
+
+  if (!addressId || !Object.keys(payload).length) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please provide valid information to update an address!",
+    );
+  }
+
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      id: true,
+      status: true,
+      role: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "You do not have permission to update this address!",
+    );
+  }
+
+  if (performer.status !== "ACTIVE") {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Your account has been deactivated or suspended please contact our support for further information ",
+    );
+  }
+
+  const updateAddressSafePayload = {
+    ...(payload.name !== undefined && { name: payload.name.trim() }),
+    ...(payload.phone !== undefined && {
+      phone: payload.phone.trim(),
+    }),
+    ...(payload.addressType !== undefined && {
+      addressType: payload.addressType,
+    }),
+    ...(payload.addressLine !== undefined && {
+      addressLine: payload.addressLine.trim(),
+    }),
+    ...(payload.city !== undefined && {
+      city: payload.city.trim(),
+    }),
+    ...(payload.district !== undefined && {
+      district: payload.district.trim(),
+    }),
+    ...(payload.postalCode !== undefined && {
+      postalCode: payload.postalCode.trim(),
+    }),
+    ...(payload.country !== undefined && {
+      country: payload.country.trim(),
+    }),
+    ...(payload.landmark !== undefined && {
+      landmark: payload.landmark.trim(),
+    }),
+    ...(payload.deliveryInstructions !== undefined && {
+      deliveryInstructions: payload.deliveryInstructions.trim(),
+    }),
+    ...(payload.isDefaultBilling !== undefined && {
+      isDefaultBilling: toBoolean(payload.isDefaultBilling),
+    }),
+    ...(payload.isDefaultShipping !== undefined && {
+      isDefaultShipping: toBoolean(payload.isDefaultShipping),
+    }),
+  };
+
+  if (!Object.keys(updateAddressSafePayload).length) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please provide minimum information to update this address!",
+    );
+  }
+
+  const isAdmin =
+    performer.role === "SUPER_ADMIN" || performer.role === "ADMIN";
+
+  const result = await prisma.addresses.update({
+    where: {
+      id: addressId,
+      ...(isAdmin ? {} : { userId: performer.id }),
+    },
+    data: updateAddressSafePayload,
+  });
+  return result;
+};
+
 export const AddressServices = {
   createAddressOnDB,
   getMyAddressesFromDB,
-  getSpecificAddress,
+  getSpecificAddressFromDB,
+  updateSpecificAddressOnDB,
 };
