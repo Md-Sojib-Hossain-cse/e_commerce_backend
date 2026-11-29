@@ -31,6 +31,25 @@ const getMyAddresses = catchAsync(
 
     sendResponse(res, {
       success: true,
+      message: "Addresses retrieve successfully!",
+      statusCode: httpStatus.OK,
+      data: result,
+    });
+  },
+);
+
+const getSpecificAddress = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const id = req.user?.id;
+    const addressId = req.params.id;
+
+    const result = await AddressServices.getSpecificAddress(
+      id as string,
+      addressId as string,
+    );
+
+    sendResponse(res, {
+      success: true,
       message: "Address retrieve successfully!",
       statusCode: httpStatus.OK,
       data: result,
@@ -41,4 +60,5 @@ const getMyAddresses = catchAsync(
 export const AddressControllers = {
   createAddress,
   getMyAddresses,
+  getSpecificAddress,
 };

@@ -32,4 +32,15 @@ router.get(
   AddressControllers.getMyAddresses,
 );
 
+router.get(
+  "/:id",
+  auth(
+    UserRoles.SUPER_ADMIN,
+    UserRoles.ADMIN,
+    UserRoles.STUFF,
+    UserRoles.CUSTOMER,
+  ),
+  AddressControllers.getSpecificAddress,
+);
+
 export const addressRoutes = router;

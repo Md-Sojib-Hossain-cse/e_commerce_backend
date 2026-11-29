@@ -4153,8 +4153,58 @@ var createAddressOnDB = async (performerId, payload) => {
   });
   return result;
 };
+var getMyAddressesFromDB = async (performerId) => {
+  if (!performerId) {
+    throw new appError_default(
+      httpStatus11.UNAUTHORIZED,
+      "You do not have permission to access any address!"
+    );
+  }
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false
+    },
+    select: {
+      id: true,
+      status: true,
+      addresses: {
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          deliveryInstructions: true,
+          postalCode: true,
+          addressLine: true,
+          addressType: true,
+          landmark: true,
+          city: true,
+          district: true,
+          country: true,
+          isDefaultBilling: true,
+          isDefaultShipping: true,
+          updatedAt: true
+        },
+        orderBy: {
+          updatedAt: "desc"
+        }
+      }
+    }
+  });
+  if (!performer) {
+    throw new appError_default(httpStatus11.NOT_FOUND, "User not found!");
+  }
+  if (performer.status !== "ACTIVE") {
+    throw new appError_default(
+      httpStatus11.FORBIDDEN,
+      "Your account has been deactivated or suspended , please contact our support team for further details!"
+    );
+  }
+  return performer.addresses;
+};
 var AddressServices = {
-  createAddressOnDB
+  createAddressOnDB,
+  getMyAddressesFromDB
 };
 
 // src/modules/address/address.controller.ts
@@ -4175,8 +4225,21 @@ var createAddress = catchAsync_default(
     });
   }
 );
+var getMyAddresses = catchAsync_default(
+  async (req, res, next) => {
+    const id = req.user?.id;
+    const result = await AddressServices.getMyAddressesFromDB(id);
+    sendResponse(res, {
+      success: true,
+      message: "Address retrieve successfully!",
+      statusCode: httpStatus12.OK,
+      data: result
+    });
+  }
+);
 var AddressControllers = {
-  createAddress
+  createAddress,
+  getMyAddresses
 };
 
 // src/modules/address/address.routes.ts
@@ -4192,6 +4255,16 @@ router5.post(
   uploadTextOnly(),
   validateSchema(createAddressValidationSchema),
   AddressControllers.createAddress
+);
+router5.get(
+  "/",
+  auth(
+    UserRoles.SUPER_ADMIN,
+    UserRoles.ADMIN,
+    UserRoles.STUFF,
+    UserRoles.CUSTOMER
+  ),
+  AddressControllers.getMyAddresses
 );
 var addressRoutes = router5;
 
