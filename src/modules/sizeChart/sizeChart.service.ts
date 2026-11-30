@@ -1,8 +1,16 @@
 import httpStatus from "http-status";
 import AppError from "../../errors/appError";
-import type { TCreateSizeChart } from "./sizeChart.interface";
+import type {
+  TCreateSizeChart,
+  TGetAllSizeChartQuery,
+} from "./sizeChart.interface";
 import { prisma } from "../../lib/prisma";
 import { toBoolean } from "../../helper";
+import {
+  allowedSizeChartSearchableFields,
+  allowedSizeChartSortableFields,
+} from "./sizeChart.consts";
+import type { SizeChartsWhereInput } from "../../../generated/prisma/models";
 
 const createSizeChartOnDB = async (
   performerId: string,
@@ -44,7 +52,7 @@ const createSizeChartOnDB = async (
         isDeleted: false,
       },
       select: {
-        id: true,
+        name: true,
       },
     });
 
@@ -78,6 +86,116 @@ const createSizeChartOnDB = async (
   return result;
 };
 
+const getAllSizeChartFromDB = async (
+  performerId: string,
+  query: TGetAllSizeChartQuery,
+) => {
+  if (!performerId) {
+    throw new AppError(httpStatus.UNAUTHORIZED, "Authentication Required!");
+  }
+
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      status: true,
+      role: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not Found!");
+  }
+
+  if (
+    performer.status !== "ACTIVE" ||
+    (performer.role !== "SUPER_ADMIN" && performer.role !== "ADMIN")
+  ) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You do not have permission to see all size chart!",
+    );
+  }
+
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
+  const skip = (page - 1) * limit;
+
+  type SortField = (typeof allowedSizeChartSortableFields)[number];
+
+  const sortBy: SortField =
+    typeof query.sortBy === "string" &&
+    allowedSizeChartSortableFields.includes(query.sortBy as SortField)
+      ? (query.sortBy as SortField)
+      : "createdAt";
+  const sortOrder = query.sortOrder;
+
+  const andConditions: SizeChartsWhereInput[] = [];
+  const orConditions: SizeChartsWhereInput[] = [];
+
+  if (query.isActive !== undefined) {
+    if (typeof query.isActive === "string") {
+      andConditions.push({
+        isActive: query.isActive === "true" ? true : false,
+      });
+    } else {
+      andConditions.push({
+        isActive: Boolean(query.isActive) === true ? true : false,
+      });
+    }
+  }
+
+  if (query.unit) {
+    andConditions.push({
+      unit: query.unit,
+    });
+  }
+
+  if (query.createdAtFrom || query.createdAtTo) {
+    andConditions.push({
+      createdAt: {
+        ...(query.createdAtFrom && {
+          gte: query.createdAtFrom,
+        }),
+        ...(query.createdAtTo && {
+          lte: query.createdAtTo,
+        }),
+      },
+    });
+  }
+
+  if (query.searchTerm) {
+    allowedSizeChartSearchableFields.forEach((field: string) => {
+      orConditions.push({
+        [field]: {
+          contains: (query.searchTerm as string).trim(),
+          mode: "insensitive",
+        },
+      });
+    });
+
+    andConditions.push({
+      OR: orConditions,
+    });
+  }
+
+  const result = await prisma.sizeCharts.findMany({
+    where: {
+      AND: andConditions,
+    },
+    orderBy: {
+      [sortBy]: sortOrder,
+    },
+    skip: skip,
+    take: limit,
+  });
+
+  return result;
+};
+
 export const SizeChartServices = {
   createSizeChartOnDB,
+  getAllSizeChartFromDB,
 };

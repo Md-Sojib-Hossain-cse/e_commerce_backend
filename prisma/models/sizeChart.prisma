@@ -1,6 +1,6 @@
 model SizeCharts {
   id          String          @id @default(uuid()) @db.Uuid
-  name        String          @db.VarChar(150)
+  name        String          @unique @db.VarChar(150)
   description String?         @db.Text()
   categoryId  String?         @db.Uuid
   unit        MeasurementUnit @default(CM)

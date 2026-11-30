@@ -23,6 +23,26 @@ const createSizeChart = catchAsync(
   },
 );
 
+const getAllSizeCharts = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const performerId = req.user?.id;
+    const query = req.query;
+
+    const result = await SizeChartServices.getAllSizeChartFromDB(
+      performerId as string,
+      query,
+    );
+
+    sendResponse(res, {
+      success: true,
+      message: "Size charts retrieve successfully!",
+      statusCode: httpStatus.OK,
+      data: result,
+    });
+  },
+);
+
 export const SizeChartControllers = {
   createSizeChart,
+  getAllSizeCharts,
 };

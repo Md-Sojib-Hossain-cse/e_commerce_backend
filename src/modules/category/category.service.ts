@@ -196,7 +196,7 @@ const getAllCategoryFromDB = async (query: TGetAllCategoryQuery) => {
   const andConditions: CategoriesWhereInput[] = [];
   const orConditions: CategoriesWhereInput[] = [];
 
-  if (query.isFeatured) {
+  if (query.isFeatured !== undefined) {
     if (typeof query.isFeatured === "string") {
       andConditions.push({
         isFeatured: query.isFeatured === "true" ? true : false,
