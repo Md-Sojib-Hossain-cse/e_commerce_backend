@@ -1,4 +1,5 @@
 import httpStatus from "http-status";
+import { validate as isValidUUID } from "uuid";
 import AppError from "../../errors/appError";
 import type {
   TCreateSizeChart,
@@ -195,7 +196,53 @@ const getAllSizeChartFromDB = async (
   return result;
 };
 
+const getSpecificSizeChartFromDB = async (sizeChartId: string) => {
+  if (!sizeChartId || !isValidUUID(sizeChartId)) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please provide a valid size chart ID!",
+    );
+  }
+
+  const result = await prisma.sizeCharts.findUnique({
+    where: {
+      id: sizeChartId,
+      isActive: true,
+    },
+    select: {
+      id: true,
+      name: true,
+      unit: true,
+      category: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
+      description: true,
+      measurements: {
+        select: {
+          id: true,
+          size: true,
+          sortOrder: true,
+          measurements: true,
+        },
+      },
+      isActive: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  if (!result) {
+    throw new AppError(httpStatus.NOT_FOUND, "Size chart not found!");
+  }
+  return result;
+};
+
 export const SizeChartServices = {
   createSizeChartOnDB,
   getAllSizeChartFromDB,
+  getSpecificSizeChartFromDB,
 };

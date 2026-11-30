@@ -29,4 +29,6 @@ router.get(
   SizeChartControllers.getAllSizeCharts,
 );
 
+router.get("/:id", SizeChartControllers.getSpecificSizeChart);
+
 export const sizeChartRoutes = router;

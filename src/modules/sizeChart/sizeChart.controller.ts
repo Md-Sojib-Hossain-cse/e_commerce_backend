@@ -42,7 +42,25 @@ const getAllSizeCharts = catchAsync(
   },
 );
 
+const getSpecificSizeChart = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const sizeChartId = req.params.id;
+
+    const result = await SizeChartServices.getSpecificSizeChartFromDB(
+      sizeChartId as string,
+    );
+
+    sendResponse(res, {
+      success: true,
+      message: "Size chart retrieve successfully!",
+      statusCode: httpStatus.OK,
+      data: result,
+    });
+  },
+);
+
 export const SizeChartControllers = {
   createSizeChart,
   getAllSizeCharts,
+  getSpecificSizeChart,
 };
