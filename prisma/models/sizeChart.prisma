@@ -1,8 +1,12 @@
 model SizeCharts {
-  id          String  @id @default(uuid()) @db.Uuid
-  name        String  @db.VarChar(150)
-  description String? @db.Text()
-  categoryId  String? @db.Uuid
+  id          String          @id @default(uuid()) @db.Uuid
+  name        String          @db.VarChar(150)
+  description String?         @db.Text()
+  categoryId  String?         @db.Uuid
+  unit        MeasurementUnit @default(CM)
+  isActive    Boolean         @default(true)
+
+  category Categories? @relation(fields: [categoryId], references: [id])
 
   measurements SizeChartMeasurements[]
   products     Products[]

@@ -20,6 +20,7 @@ model Categories {
   parent          Categories?        @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children        Categories[]       @relation("CategoryHierarchy")
   categoryProduct CategoryProducts[]
+  sizeChart       SizeCharts[]
 
   @@index([parentId])
   @@index([status])

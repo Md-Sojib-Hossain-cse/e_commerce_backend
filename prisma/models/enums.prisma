@@ -187,3 +187,8 @@ enum ContactMessageStatus {
   RESOLVED
   SPAM
 }
+
+enum MeasurementUnit {
+  CM
+  INCH
+}
