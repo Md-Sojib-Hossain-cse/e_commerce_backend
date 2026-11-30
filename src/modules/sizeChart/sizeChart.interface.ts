@@ -8,6 +8,14 @@ export type TCreateSizeChart = {
   isActive?: boolean;
 };
 
+export type TUpdateSizeChart = {
+  name?: string;
+  description?: string;
+  categoryId?: string;
+  unit?: MeasurementUnit;
+  isActive?: boolean;
+};
+
 export type TGetAllSizeChartQuery = {
   searchTerm?: string;
   page?: number;

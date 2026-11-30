@@ -4,6 +4,7 @@ import AppError from "../../errors/appError";
 import type {
   TCreateSizeChart,
   TGetAllSizeChartQuery,
+  TUpdateSizeChart,
 } from "./sizeChart.interface";
 import { prisma } from "../../lib/prisma";
 import { toBoolean } from "../../helper";
@@ -241,8 +242,132 @@ const getSpecificSizeChartFromDB = async (sizeChartId: string) => {
   return result;
 };
 
+const updateSizeChartOnDB = async (
+  performerId: string,
+  sizeChartId: string,
+  payload: TUpdateSizeChart,
+) => {
+  if (!performerId) {
+    throw new AppError(httpStatus.UNAUTHORIZED, "Authentication Required!");
+  }
+
+  if (!sizeChartId || !isValidUUID(sizeChartId)) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please provide a valid size chart ID!",
+    );
+  }
+
+  if (!payload || !Object.keys(payload).length) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please provide at least one field to update!",
+    );
+  }
+
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      status: true,
+      role: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not Found!");
+  }
+
+  if (
+    performer.status !== "ACTIVE" ||
+    (performer.role !== "SUPER_ADMIN" && performer.role !== "ADMIN")
+  ) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You do not have permission to update size chart!",
+    );
+  }
+
+  if (payload.categoryId) {
+    const isCategoryExists = await prisma.categories.findFirst({
+      where: {
+        id: payload.categoryId,
+        isDeleted: false,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!isCategoryExists) {
+      throw new AppError(httpStatus.BAD_REQUEST, "Category not found!");
+    }
+  }
+
+  const sizeChartUpdateSafePayload = {
+    ...(payload.name !== undefined && {
+      name: payload.name.trim(),
+    }),
+    ...(payload.description !== undefined && {
+      description: payload.description,
+    }),
+    ...(payload.categoryId !== undefined && {
+      category: {
+        connect: {
+          id: payload.categoryId,
+        },
+      },
+    }),
+    ...(payload.unit !== undefined && {
+      unit: payload.unit,
+    }),
+    ...(payload.isActive !== undefined && {
+      isActive: toBoolean(payload.isActive),
+    }),
+  };
+
+  if (!Object.keys(sizeChartUpdateSafePayload).length) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Already updated!");
+  }
+
+  const result = await prisma.sizeCharts.update({
+    where: {
+      id: sizeChartId,
+    },
+    data: sizeChartUpdateSafePayload,
+    select: {
+      id: true,
+      name: true,
+      unit: true,
+      isActive: true,
+      description: true,
+      category: {
+        select: {
+          name: true,
+          slug: true,
+        },
+      },
+      measurements: {
+        select: {
+          id: true,
+          size: true,
+          sortOrder: true,
+          measurements: true,
+        },
+      },
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  return result;
+};
+
 export const SizeChartServices = {
   createSizeChartOnDB,
   getAllSizeChartFromDB,
   getSpecificSizeChartFromDB,
+  updateSizeChartOnDB,
 };

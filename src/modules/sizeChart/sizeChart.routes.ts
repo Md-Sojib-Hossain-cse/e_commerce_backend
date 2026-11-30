@@ -6,6 +6,7 @@ import { validateSchema } from "../../middlewares/validateSchema";
 import {
   createSizeChartValidationSchema,
   getAllSizeChartQueryValidationSchema,
+  updateSizeChartValidationSchema,
 } from "./sizeChart.validations";
 import { SizeChartControllers } from "./sizeChart.controller";
 import validateRequest from "../../middlewares/validateRequest";
@@ -30,5 +31,12 @@ router.get(
 );
 
 router.get("/:id", SizeChartControllers.getSpecificSizeChart);
+
+router.patch(
+  "/:id/update",
+  uploadTextOnly(),
+  validateSchema(updateSizeChartValidationSchema),
+  SizeChartControllers.updateSizeChart,
+);
 
 export const sizeChartRoutes = router;
