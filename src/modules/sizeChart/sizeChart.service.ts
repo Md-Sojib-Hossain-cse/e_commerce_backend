@@ -183,6 +183,8 @@ const getAllSizeChartFromDB = async (
     });
   }
 
+  andConditions.push({ isDeleted: false });
+
   const result = await prisma.sizeCharts.findMany({
     where: {
       AND: andConditions,
@@ -209,6 +211,7 @@ const getSpecificSizeChartFromDB = async (sizeChartId: string) => {
     where: {
       id: sizeChartId,
       isActive: true,
+      isDeleted: false,
     },
     select: {
       id: true,
@@ -335,6 +338,7 @@ const updateSizeChartOnDB = async (
   const result = await prisma.sizeCharts.update({
     where: {
       id: sizeChartId,
+      isDeleted: false,
     },
     data: sizeChartUpdateSafePayload,
     select: {
@@ -365,9 +369,76 @@ const updateSizeChartOnDB = async (
   return result;
 };
 
+const deleteSizeChartFromDB = async (
+  performerId: string,
+  sizeChartId: string,
+) => {
+  if (!performerId) {
+    throw new AppError(httpStatus.UNAUTHORIZED, "Authentication Required!");
+  }
+
+  if (!sizeChartId || !isValidUUID(sizeChartId)) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please provide a valid size chart ID!",
+    );
+  }
+
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      status: true,
+      role: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found!");
+  }
+
+  if (
+    performer.status !== "ACTIVE" ||
+    (performer.role !== "SUPER_ADMIN" && performer.role !== "ADMIN")
+  ) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You do not have permission to delete a size chart!",
+    );
+  }
+
+  const existingSizeChart = await prisma.sizeCharts.findUnique({
+    where: {
+      id: sizeChartId,
+      isDeleted: false,
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (!existingSizeChart) {
+    throw new AppError(httpStatus.NOT_FOUND, "Size chart not found!");
+  }
+
+  const result = await prisma.sizeCharts.update({
+    where: {
+      id: sizeChartId,
+      isDeleted: false,
+    },
+    data: {
+      isDeleted: true,
+    },
+  });
+  return result;
+};
+
 export const SizeChartServices = {
   createSizeChartOnDB,
   getAllSizeChartFromDB,
   getSpecificSizeChartFromDB,
   updateSizeChartOnDB,
+  deleteSizeChartFromDB,
 };

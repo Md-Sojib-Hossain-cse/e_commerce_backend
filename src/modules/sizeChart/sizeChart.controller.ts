@@ -80,9 +80,30 @@ const updateSizeChart = catchAsync(
   },
 );
 
+const deleteSizeChart = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const performerId = req.user?.id;
+    const sizeChartId = req.params.id;
+    const payload = req.body;
+
+    const result = await SizeChartServices.deleteSizeChartFromDB(
+      performerId as string,
+      sizeChartId as string,
+    );
+
+    sendResponse(res, {
+      success: true,
+      message: "Size chart deleted successfully!",
+      statusCode: httpStatus.OK,
+      data: result,
+    });
+  },
+);
+
 export const SizeChartControllers = {
   createSizeChart,
   getAllSizeCharts,
   getSpecificSizeChart,
   updateSizeChart,
+  deleteSizeChart,
 };

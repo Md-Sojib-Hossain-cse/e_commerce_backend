@@ -5,6 +5,7 @@ model SizeCharts {
   categoryId  String?         @db.Uuid
   unit        MeasurementUnit @default(CM)
   isActive    Boolean         @default(true)
+  isDeleted   Boolean?        @default(false)
 
   category Categories? @relation(fields: [categoryId], references: [id])
 

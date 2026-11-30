@@ -34,9 +34,16 @@ router.get("/:id", SizeChartControllers.getSpecificSizeChart);
 
 router.patch(
   "/:id/update",
+  auth(UserRoles.SUPER_ADMIN, UserRoles.ADMIN),
   uploadTextOnly(),
   validateSchema(updateSizeChartValidationSchema),
   SizeChartControllers.updateSizeChart,
+);
+
+router.delete(
+  "/:id/delete",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  SizeChartControllers.deleteSizeChart,
 );
 
 export const sizeChartRoutes = router;

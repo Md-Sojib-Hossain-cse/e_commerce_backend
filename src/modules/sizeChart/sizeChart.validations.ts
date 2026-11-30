@@ -30,7 +30,7 @@ export const updateSizeChartValidationSchema = z
 
     unit: z.enum(["CM", "INCH"]).optional(),
 
-    isActive: z.boolean().optional(),
+    isActive: z.enum(["true", "false"]).optional(),
   })
   .refine(
     (data) => Object.keys(data).length > 0,
