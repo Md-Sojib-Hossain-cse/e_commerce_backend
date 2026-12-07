@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { jsonParser } from "../../utils/jsonParser";
 
 export const createSizeChartMeasurementSchema = z.object({
   body: z.object({
@@ -11,18 +12,22 @@ export const createSizeChartMeasurementSchema = z.object({
       .min(1, "Size is required")
       .max(20, "Size cannot exceed 20 characters"),
 
-    measurements: z
-      .record(z.string(), z.union([z.string(), z.number()]))
-      .refine(
-        (data) => Object.keys(data).length > 0,
-        "At least one measurement is required",
-      ),
+    measurements: jsonParser(
+      z
+        .record(z.string(), z.union([z.string(), z.number()]))
+        .refine(
+          (data) => Object.keys(data).length > 0,
+          "At least one measurement is required",
+        ),
+    ),
 
-    sortOrder: z
-      .number()
-      .int("Sort order must be an integer")
-      .min(-32768)
-      .max(32767),
+    sortOrder: z.preprocess((value) => {
+      if (typeof value === "string" && value.trim() !== "") {
+        return Number(value);
+      }
+
+      return value;
+    }, z.number().int("Sort order must be an integer").min(-32768).max(32767)),
   }),
 });
 
@@ -35,20 +40,22 @@ export const updateSizeChartMeasurementSchema = z.object({
         .max(20, "Size cannot exceed 20 characters")
         .optional(),
 
-      measurements: z
-        .record(z.string(), z.union([z.string(), z.number()]))
-        .refine(
-          (data) => Object.keys(data).length > 0,
-          "At least one measurement is required",
-        )
-        .optional(),
+      measurements: jsonParser(
+        z
+          .record(z.string(), z.union([z.string(), z.number()]))
+          .refine(
+            (data) => Object.keys(data).length > 0,
+            "At least one measurement is required",
+          ),
+      ),
 
-      sortOrder: z
-        .number()
-        .int("Sort order must be an integer")
-        .min(-32768)
-        .max(32767)
-        .optional(),
+      sortOrder: z.preprocess((value) => {
+        if (typeof value === "string" && value.trim() !== "") {
+          return Number(value);
+        }
+
+        return value;
+      }, z.number().int("Sort order must be an integer").min(-32768).max(32767)),
     })
     .refine(
       (data) => Object.keys(data).length > 0,
