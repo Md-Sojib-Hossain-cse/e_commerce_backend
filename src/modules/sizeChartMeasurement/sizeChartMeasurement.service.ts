@@ -1,10 +1,19 @@
+import type { SizeChartMeasurementsWhereInput } from "../../../generated/prisma/models";
 import AppError from "../../errors/appError";
+import { toBoolean } from "../../helper";
 import { prisma } from "../../lib/prisma";
-import type { TCreateSizeChartMeasurement } from "./sizeChartMeasurement.interface";
+import {
+  allowedMeasurementSearchableFields,
+  allowedMeasurementSortableFields,
+} from "./sizeChartMeasurement.consts";
+import type {
+  TCreateSizeChartMeasurement,
+  TSizeChartMeasurementQuery,
+} from "./sizeChartMeasurement.interface";
 import httpStatus from "http-status";
 import { validate as isValidUUID } from "uuid";
 
-const createMeasurementRow = async (
+const createMeasurementRowOnDB = async (
   performerId: string,
   payload: TCreateSizeChartMeasurement,
 ) => {
@@ -73,6 +82,161 @@ const createMeasurementRow = async (
   return result;
 };
 
+const getAllMeasurementRowsFromDB = async (
+  performerId: string,
+  query: TSizeChartMeasurementQuery,
+) => {
+  if (!performerId) {
+    throw new AppError(httpStatus.UNAUTHORIZED, "Authentication Required!");
+  }
+
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      status: true,
+      role: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not Found!");
+  }
+
+  if (
+    performer.status !== "ACTIVE" ||
+    (performer.role !== "SUPER_ADMIN" && performer.role !== "ADMIN")
+  ) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You do not have permission to see all size chart!",
+    );
+  }
+
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
+  const skip = (page - 1) * limit;
+
+  type SortField = (typeof allowedMeasurementSortableFields)[number];
+
+  const sortBy: SortField =
+    typeof query.sortBy === "string" &&
+    allowedMeasurementSortableFields.includes(query.sortBy as SortField)
+      ? (query.sortBy as SortField)
+      : "createdAt";
+  const sortOrder = query.sortOrder;
+
+  const andConditions: SizeChartMeasurementsWhereInput[] = [];
+  const orConditions: SizeChartMeasurementsWhereInput[] = [];
+
+  if (query.isActive !== undefined) {
+    if (typeof query.isActive === "string") {
+      andConditions.push({
+        isActive: query.isActive === "true" ? true : false,
+      });
+    } else {
+      andConditions.push({
+        isActive: toBoolean(query.isActive) === true ? true : false,
+      });
+    }
+  }
+
+  if (query.searchTerm) {
+    allowedMeasurementSearchableFields.forEach((field: string) => {
+      orConditions.push({
+        [field]: {
+          contains: (query.searchTerm as string).trim(),
+          mode: "insensitive",
+        },
+      });
+    });
+
+    andConditions.push({
+      OR: orConditions,
+    });
+  }
+
+  const [result, total] = await Promise.all([
+    prisma.sizeChartMeasurements.findMany({
+      where: {
+        AND: andConditions,
+      },
+      orderBy: {
+        [sortBy]: sortOrder,
+      },
+      skip: skip,
+      take: limit,
+    }),
+    prisma.sizeChartMeasurements.count({
+      where: {
+        AND: andConditions,
+      },
+    }),
+  ]);
+
+  return {
+    result,
+    meta: {
+      total,
+      page,
+      limit,
+    },
+  };
+};
+
+const getSpecificMeasurementRowFromDB = async (
+  performerId: string,
+  measurementRowId: string,
+) => {
+  if (!performerId) {
+    throw new AppError(httpStatus.UNAUTHORIZED, "Authentication Required!");
+  }
+
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      status: true,
+      role: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not Found!");
+  }
+
+  if (
+    performer.status !== "ACTIVE" ||
+    (performer.role !== "SUPER_ADMIN" && performer.role !== "ADMIN")
+  ) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You do not have permission to see all size chart!",
+    );
+  }
+
+  const result = await prisma.sizeChartMeasurements.findUnique({
+    where: {
+      id: measurementRowId,
+    },
+    select: {
+      id: true,
+      size: true,
+      isActive: true,
+      measurements: true,
+      sortOrder: true,
+    },
+  });
+
+  return result;
+};
+
 export const SizeMeasurementServices = {
-  createMeasurementRow,
+  createMeasurementRowOnDB,
+  getAllMeasurementRowsFromDB,
+  getSpecificMeasurementRowFromDB,
 };

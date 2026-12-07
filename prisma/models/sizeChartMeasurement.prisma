@@ -1,9 +1,10 @@
 model SizeChartMeasurements {
-  id           String @id @default(uuid()) @db.Uuid
-  sizeChartId  String @db.Uuid
-  size         String @db.VarChar(20)
-  measurements Json   @db.JsonB
-  sortOrder    Int    @db.SmallInt
+  id           String  @id @default(uuid()) @db.Uuid
+  sizeChartId  String  @db.Uuid
+  size         String  @db.VarChar(20)
+  measurements Json    @db.JsonB
+  sortOrder    Int     @db.SmallInt
+  isActive     Boolean @default(true)
 
   sizeChart SizeCharts @relation(fields: [sizeChartId], references: [id], onDelete: Cascade)
 

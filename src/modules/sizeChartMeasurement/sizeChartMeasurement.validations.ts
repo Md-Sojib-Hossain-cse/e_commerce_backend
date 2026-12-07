@@ -62,3 +62,24 @@ export const updateSizeChartMeasurementSchema = z.object({
       "Please provide at least one field to update",
     ),
 });
+
+export const getAllSizeChartMeasurementRowQueryValidationSchema = z.object({
+  searchTerm: z.string().optional(),
+
+  page: z.coerce.number().int().positive().optional(),
+
+  limit: z.coerce.number().int().positive().optional(),
+
+  sortBy: z.enum(["size", "sortOrder"]).optional(),
+
+  sortOrder: z.enum(["asc", "desc"]).optional(),
+
+  isActive: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
+
+  // createdAtFrom: z.coerce.date().optional(),
+
+  // createdAtTo: z.coerce.date().optional(),
+});

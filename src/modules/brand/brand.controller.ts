@@ -56,7 +56,7 @@ const getAllBrand = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const query = req.query;
 
-    const result = await BrandServices.getAllBrandApiFromDB(query);
+    const result = await BrandServices.getAllBrandsFromDB(query);
 
     sendResponse(res, {
       success: true,
