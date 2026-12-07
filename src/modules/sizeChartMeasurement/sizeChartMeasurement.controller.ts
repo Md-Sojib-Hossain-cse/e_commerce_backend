@@ -62,8 +62,31 @@ const getSpecificMeasurementRow = catchAsync(
   },
 );
 
+const updateSpecificMeasurementRow = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const performerId = req.user?.id;
+    const measurementId = req.params.id;
+    const payload = req.body;
+
+    const result =
+      await SizeMeasurementServices.updateSpecificMeasurementRowOnDB(
+        performerId as string,
+        measurementId as string,
+        payload,
+      );
+
+    sendResponse(res, {
+      success: true,
+      message: "Measurement Row updated Successfully!",
+      statusCode: httpStatus.OK,
+      data: result,
+    });
+  },
+);
+
 export const SizeChartMeasurementController = {
   createMeasurementRow,
   getAllMeasurementRow,
   getSpecificMeasurementRow,
+  updateSpecificMeasurementRow,
 };

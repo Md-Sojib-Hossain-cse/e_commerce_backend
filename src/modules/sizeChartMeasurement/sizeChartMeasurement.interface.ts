@@ -13,3 +13,11 @@ export type TSizeChartMeasurementQuery = {
   sortOrder?: "asc" | "desc" | undefined;
   isActive?: boolean | undefined;
 };
+
+export type TUpdateSizeChartMeasurement = {
+  sizeChartId?: string;
+  size?: string;
+  measurements?: Record<string, number | string>;
+  sortOrder?: number;
+  isActive?: boolean;
+};

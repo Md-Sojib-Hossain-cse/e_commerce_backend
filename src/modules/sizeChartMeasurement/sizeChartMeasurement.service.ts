@@ -9,6 +9,7 @@ import {
 import type {
   TCreateSizeChartMeasurement,
   TSizeChartMeasurementQuery,
+  TUpdateSizeChartMeasurement,
 } from "./sizeChartMeasurement.interface";
 import httpStatus from "http-status";
 import { validate as isValidUUID } from "uuid";
@@ -235,8 +236,83 @@ const getSpecificMeasurementRowFromDB = async (
   return result;
 };
 
+const updateSpecificMeasurementRowOnDB = async (
+  performerId: string,
+  sizeMeasurementId: string,
+  payload: TUpdateSizeChartMeasurement,
+) => {
+  if (!performerId) {
+    throw new AppError(httpStatus.UNAUTHORIZED, "Authentication Required!");
+  }
+
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      status: true,
+      role: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found!");
+  }
+
+  if (
+    performer.status !== "ACTIVE" ||
+    (performer.role !== "SUPER_ADMIN" && performer.role !== "ADMIN")
+  ) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You do not have permission to update size measurement row!",
+    );
+  }
+
+  const isMeasurementRowExists = await prisma.sizeChartMeasurements.findUnique({
+    where: {
+      id: sizeMeasurementId,
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (!isMeasurementRowExists) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "Measurement row your'e trying to update not exists!",
+    );
+  }
+
+  const safeSizeChartUpdatePayload = {
+    ...(payload.size !== undefined && { size: payload.size }),
+    ...(payload.isActive !== undefined && {
+      isActive: toBoolean(payload.isActive),
+    }),
+    ...(payload.sortOrder !== undefined && { sortOrder: payload.sortOrder }),
+    ...(payload.sizeChartId !== undefined && {
+      sizeChartId: payload.sizeChartId,
+    }),
+    ...(payload.measurements !== undefined && {
+      measurements: payload.measurements,
+    }),
+  };
+
+  const result = await prisma.sizeChartMeasurements.update({
+    where: {
+      id: sizeMeasurementId,
+    },
+    data: safeSizeChartUpdatePayload,
+  });
+
+  return result;
+};
+
 export const SizeMeasurementServices = {
   createMeasurementRowOnDB,
   getAllMeasurementRowsFromDB,
   getSpecificMeasurementRowFromDB,
+  updateSpecificMeasurementRowOnDB,
 };
