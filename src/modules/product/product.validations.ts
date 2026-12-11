@@ -152,9 +152,9 @@ export type TCreateProductPayload = z.infer<
 
 export const getAllProductQuerySchema = z
   .object({
-    searchTerm: z.string().trim().optional(),
+    searchTerm: z.string().trim().max(100).optional(),
 
-    page: z.coerce.number().int().positive().optional().default(1),
+    page: z.coerce.number().int().min(1).max(1_000_000).optional().default(1),
 
     limit: z.coerce.number().int().positive().max(100).optional().default(10),
 
@@ -197,6 +197,12 @@ export const getAllProductQuerySchema = z
       .transform((value) => value === "true")
       .optional(),
 
+    brandId: z.string().uuid().optional(),
+
+    categoryId: z.string().uuid().optional(),
+
+    sizeChartId: z.string().uuid().optional(),
+
     publishedAtFrom: z.coerce.date().optional(),
 
     publishedAtTo: z.coerce.date().optional(),
@@ -237,3 +243,146 @@ export const getAllProductQuerySchema = z
   );
 
 export type TGetAllProductQuery = z.infer<typeof getAllProductQuerySchema>;
+
+const updateProductFieldsValidationSchema = z
+  .object({
+    brandId: z.string().uuid().nullable().optional(),
+    sizeChartId: z.string().uuid().nullable().optional(),
+    name: z.string().trim().min(2).max(50).optional(),
+    slug: z
+      .string()
+      .trim()
+      .min(1)
+      .max(60)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+      .optional(),
+    shortDescription: z.string().trim().min(1).max(100).optional(),
+    description: z.string().trim().min(1).optional(),
+    price: z.number().positive().optional(),
+    salePrice: z.number().positive().nullable().optional(),
+    status: z.enum(ProductStatus).optional(),
+    isFeatured: z.boolean().optional(),
+    isNewArrival: z.boolean().optional(),
+    isBestSeller: z.boolean().optional(),
+    metaTitle: z.string().nullable().optional(),
+    metaDescription: z.string().nullable().optional(),
+    publishedAt: z.coerce.date().nullable().optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (
+      typeof data.price === "number" &&
+      typeof data.salePrice === "number" &&
+      data.salePrice >= data.price
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["salePrice"],
+        message: "Sale price must be less than or equal to the regular price.",
+      });
+    }
+  });
+
+const updateGalleryItemValidationSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    alt: z.string().trim().max(150).nullable().optional(),
+    logo: z.string().nullable().optional(),
+    isPrimary: z.boolean().optional(),
+    sortOrder: z.number().int().min(0).max(32_767).optional(),
+  })
+  .strict()
+  .superRefine((item, ctx) => {
+    if (!item.id && item.sortOrder === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["sortOrder"],
+        message: "Sort order is required for new gallery images.",
+      });
+    }
+  });
+
+const updateVariantItemValidationSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    sku: z.string().trim().min(2).max(20).optional(),
+    barcode: z.string().nullable().optional(),
+    color: z.string().trim().max(15).nullable().optional(),
+    colorCode: z
+      .string()
+      .trim()
+      .max(10)
+      .regex(/^#[0-9A-Fa-f]{6}$/)
+      .nullable()
+      .optional(),
+    size: z.string().trim().max(5).nullable().optional(),
+    price: z.number().positive().optional(),
+    salePrice: z.number().positive().nullable().optional(),
+    stock: z.number().int().min(0).optional(),
+    reservedStock: z.number().int().min(0).optional(),
+    lowStockThreshold: z.number().int().min(0).optional(),
+    status: z.enum(ProductVariantStatus).optional(),
+  })
+  .strict()
+  .superRefine((variant, ctx) => {
+    if (!variant.id) {
+      for (const field of ["sku", "price", "stock"] as const) {
+        if (variant[field] === undefined) {
+          ctx.addIssue({
+            code: "custom",
+            path: [field],
+            message: `${field} is required for a new variant.`,
+          });
+        }
+      }
+    }
+
+    if (
+      typeof variant.price === "number" &&
+      typeof variant.salePrice === "number" &&
+      variant.salePrice >= variant.price
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["salePrice"],
+        message: "Sale price must be less than or equal to the variant price.",
+      });
+    }
+
+    if (
+      typeof variant.stock === "number" &&
+      typeof variant.reservedStock === "number" &&
+      variant.reservedStock > variant.stock
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reservedStock"],
+        message: "Reserved stock cannot exceed total stock.",
+      });
+    }
+  });
+
+export const updateProductValidationSchema = z
+  .object({
+    product: jsonParser(updateProductFieldsValidationSchema).optional(),
+    categories: jsonParser(
+      z.array(z.string().uuid()).optional(),
+    ).optional(),
+    gallery: jsonParser(
+      z.array(updateGalleryItemValidationSchema).max(5).optional(),
+    ).optional(),
+    variants: jsonParser(
+      z.array(updateVariantItemValidationSchema).max(5).optional(),
+    ).optional(),
+  })
+  .strict();
+
+export const productIdValidationSchema = z
+  .object({
+    id: z.string().uuid("Invalid product ID."),
+  })
+  .strict();
+
+export type TUpdateProductPayload = z.infer<
+  typeof updateProductValidationSchema
+>;

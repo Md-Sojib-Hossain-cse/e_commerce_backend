@@ -93,6 +93,9 @@ export type TGetAllProductQuery = {
   isFeatured?: boolean;
   isNewArrival?: boolean;
   isBestSeller?: boolean;
+  brandId?: string;
+  categoryId?: string;
+  sizeChartId?: string;
   publishedAtFrom?: Date;
   publishedAtTo?: Date;
   createdAtFrom?: Date;
