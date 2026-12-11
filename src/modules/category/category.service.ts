@@ -248,6 +248,7 @@ const getAllCategoryFromDB = async (query: TGetAllCategoryQuery) => {
         AND: andConditions,
       },
       select: {
+        id: true,
         name: true,
         slug: true,
         image: true,

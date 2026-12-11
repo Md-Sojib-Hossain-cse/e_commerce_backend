@@ -21,3 +21,7 @@ export type TUpdateSizeChartMeasurement = {
   sortOrder?: number;
   isActive?: boolean;
 };
+
+export type TUpdateSizeChartMeasurementStatus = {
+  isActive: boolean;
+};

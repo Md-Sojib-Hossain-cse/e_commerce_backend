@@ -1,11 +1,13 @@
 model ProductImages {
   id        String   @id @default(uuid()) @db.Uuid
   productId String   @db.Uuid
-  url       String   @db.VarChar(50)
-  alt       String?  @db.VarChar(50)
-  logo      String?  @db.VarChar(50)
+  url       String   @db.Text()
+  imagePublicId String @db.Text()
+  alt       String?  @db.Text()
+  logo      String?  @db.Text()
   isPrimary Boolean  @default(false)
   sortOrder Int      @db.SmallInt
+  isDeleted Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt()
 

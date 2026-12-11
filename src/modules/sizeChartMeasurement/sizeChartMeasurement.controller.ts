@@ -84,9 +84,53 @@ const updateSpecificMeasurementRow = catchAsync(
   },
 );
 
+const deleteSpecificMeasurementRow = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const performerId = req.user?.id;
+    const measurementId = req.params.id;
+
+    const result =
+      await SizeMeasurementServices.deleteSpecificMeasurementRowFromDB(
+        performerId as string,
+        measurementId as string,
+      );
+
+    sendResponse(res, {
+      success: true,
+      message: "Measurement Row deleted Successfully!",
+      statusCode: httpStatus.OK,
+      data: result,
+    });
+  },
+);
+
+const changeSpecificMeasurementRowStatus = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const performerId = req.user?.id;
+    const measurementId = req.params.id;
+    const payload = req.body;
+
+    const result =
+      await SizeMeasurementServices.changeSpecificMeasurementRowStatusOnDB(
+        performerId as string,
+        measurementId as string,
+        payload,
+      );
+
+    sendResponse(res, {
+      success: true,
+      message: "Measurement Row status changed Successfully!",
+      statusCode: httpStatus.OK,
+      data: result,
+    });
+  },
+);
+
 export const SizeChartMeasurementController = {
   createMeasurementRow,
   getAllMeasurementRow,
   getSpecificMeasurementRow,
   updateSpecificMeasurementRow,
+  deleteSpecificMeasurementRow,
+  changeSpecificMeasurementRowStatus,
 };

@@ -4,6 +4,7 @@ import { UserRoles } from "../../../generated/prisma/enums";
 import { SizeChartMeasurementController } from "./sizeChartMeasurement.controller";
 import { uploadTextOnly } from "../../middlewares/multer";
 import {
+  changeSizeChartMeasurementRowStatusValidationSchema,
   createSizeChartMeasurementSchema,
   getAllSizeChartMeasurementRowQueryValidationSchema,
   updateSizeChartMeasurementSchema,
@@ -38,11 +39,25 @@ router.get(
 );
 
 router.patch(
-  "/:id",
+  "/:id/update",
   auth(UserRoles.SUPER_ADMIN, UserRoles.ADMIN),
   uploadTextOnly(),
   validateSchema(updateSizeChartMeasurementSchema),
   SizeChartMeasurementController.updateSpecificMeasurementRow,
+);
+
+router.delete(
+  "/:id/delete",
+  auth(UserRoles.SUPER_ADMIN, UserRoles.ADMIN),
+  SizeChartMeasurementController.deleteSpecificMeasurementRow,
+);
+
+router.patch(
+  "/:id/change-status",
+  auth(UserRoles.SUPER_ADMIN, UserRoles.ADMIN),
+  uploadTextOnly(),
+  validateSchema(changeSizeChartMeasurementRowStatusValidationSchema),
+  SizeChartMeasurementController.deleteSpecificMeasurementRow,
 );
 
 export const sizeChartMeasurementRoutes = router;

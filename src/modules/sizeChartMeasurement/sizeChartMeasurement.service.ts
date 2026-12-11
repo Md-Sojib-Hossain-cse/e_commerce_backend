@@ -10,6 +10,7 @@ import type {
   TCreateSizeChartMeasurement,
   TSizeChartMeasurementQuery,
   TUpdateSizeChartMeasurement,
+  TUpdateSizeChartMeasurementStatus,
 } from "./sizeChartMeasurement.interface";
 import httpStatus from "http-status";
 import { validate as isValidUUID } from "uuid";
@@ -310,9 +311,144 @@ const updateSpecificMeasurementRowOnDB = async (
   return result;
 };
 
+const deleteSpecificMeasurementRowFromDB = async (
+  performerId: string,
+  measurementId: string,
+) => {
+  if (!performerId) {
+    throw new AppError(httpStatus.UNAUTHORIZED, "Authentication Required!");
+  }
+
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      status: true,
+      role: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found!");
+  }
+
+  if (
+    performer.status !== "ACTIVE" ||
+    (performer.role !== "SUPER_ADMIN" && performer.role !== "ADMIN")
+  ) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You do not have permission to delete a measurement row!",
+    );
+  }
+
+  if (!isValidUUID(measurementId)) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please provide a valid measurement row ID!",
+    );
+  }
+
+  const result = await prisma.sizeChartMeasurements.delete({
+    where: {
+      id: measurementId,
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  return result;
+};
+
+const changeSpecificMeasurementRowStatusOnDB = async (
+  performerId: string,
+  measurementId: string,
+  payload: TUpdateSizeChartMeasurementStatus,
+) => {
+  if (!performerId) {
+    throw new AppError(httpStatus.UNAUTHORIZED, "Authentication Required!");
+  }
+
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      status: true,
+      role: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found!");
+  }
+
+  if (
+    performer.status !== "ACTIVE" ||
+    (performer.role !== "SUPER_ADMIN" && performer.role !== "ADMIN")
+  ) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You do not have permission to change measurement row status!",
+    );
+  }
+
+  if (!isValidUUID(measurementId)) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please provide a valid measurement row ID!",
+    );
+  }
+
+  if (payload.isActive === undefined) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please try to provide payload to change active status!",
+    );
+  }
+
+  const isMeasurementExists = await prisma.sizeChartMeasurements.findUnique({
+    where: {
+      id: measurementId,
+    },
+    select: {
+      id: true,
+      isActive: true,
+    },
+  });
+
+  if (!isMeasurementExists) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "Size Chart Measurement row doesn't exists!",
+    );
+  }
+
+  if (isMeasurementExists.isActive === toBoolean(payload.isActive)) {
+    throw new AppError(httpStatus.CONFLICT, "Status already updated!");
+  }
+
+  const result = await prisma.sizeChartMeasurements.update({
+    where: {
+      id: measurementId,
+    },
+    data: {
+      isActive: toBoolean(payload.isActive),
+    },
+  });
+
+  return result;
+};
+
 export const SizeMeasurementServices = {
   createMeasurementRowOnDB,
   getAllMeasurementRowsFromDB,
   getSpecificMeasurementRowFromDB,
   updateSpecificMeasurementRowOnDB,
+  deleteSpecificMeasurementRowFromDB,
+  changeSpecificMeasurementRowStatusOnDB,
 };

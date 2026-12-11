@@ -86,3 +86,15 @@ export const getAllSizeChartMeasurementRowQueryValidationSchema = z.object({
 
   // createdAtTo: z.coerce.date().optional(),
 });
+
+export const changeSizeChartMeasurementRowStatusValidationSchema = z
+  .object({
+    isActive: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
+  })
+  .refine(
+    (data) => Object.keys(data).length > 0,
+    "Please provide at least one field to update",
+  );
