@@ -7,6 +7,7 @@ import { addressRoutes } from "../modules/address/address.routes";
 import { sizeChartRoutes } from "../modules/sizeChart/sizeChart.routes";
 import { sizeChartMeasurementRoutes } from "../modules/sizeChartMeasurement/sizeChartMeasurement.routes";
 import { productRoutes } from "../modules/product/product.routes";
+import { productImageRoutes } from "../modules/productImage/productImage.routes";
 
 const router = Router();
 
@@ -25,5 +26,7 @@ router.use("/size-chart", sizeChartRoutes);
 router.use("/size-chart-measurement", sizeChartMeasurementRoutes);
 
 router.use("/product", productRoutes);
+
+router.use("/product-image", productImageRoutes);
 
 export default router;

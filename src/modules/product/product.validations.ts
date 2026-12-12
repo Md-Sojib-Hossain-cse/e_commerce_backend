@@ -365,9 +365,7 @@ const updateVariantItemValidationSchema = z
 export const updateProductValidationSchema = z
   .object({
     product: jsonParser(updateProductFieldsValidationSchema).optional(),
-    categories: jsonParser(
-      z.array(z.string().uuid()).optional(),
-    ).optional(),
+    categories: jsonParser(z.array(z.string().uuid()).optional()).optional(),
     gallery: jsonParser(
       z.array(updateGalleryItemValidationSchema).max(5).optional(),
     ).optional(),
