@@ -10,6 +10,8 @@ import { productRoutes } from "../modules/product/product.routes";
 import { productImageRoutes } from "../modules/productImage/productImage.routes";
 import { productVariantRoutes } from "../modules/productVariant/productVariant.routes";
 import { productReviewRoutes } from "../modules/productReview/productReview.routes";
+import { cartItemRoutes } from "../modules/cartItems/cartItems.routes";
+import { cartRoutes } from "../modules/cart/cart.routes";
 
 const router = Router();
 
@@ -34,5 +36,9 @@ router.use("/product-image", productImageRoutes);
 router.use("/product-variants", productVariantRoutes);
 
 router.use("/product-review", productReviewRoutes);
+
+router.use("/cart", cartRoutes);
+
+router.use("/cart-item", cartItemRoutes);
 
 export default router;
