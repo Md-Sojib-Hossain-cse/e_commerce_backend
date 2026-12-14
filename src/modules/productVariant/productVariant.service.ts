@@ -16,6 +16,10 @@ import type {
   TUpdateProductVariantRequest,
 } from "./productVariant.validations";
 import type { TGetProductVariantsQuery } from "./productVariant.interface";
+import {
+  lockDefaultWarehouse,
+  syncLegacyVariantInventory,
+} from "../stockManagement/legacyStockSync";
 
 const isValidUuid = (id: string) => productVariantUuidPattern.test(id);
 
@@ -33,6 +37,7 @@ const verifyVariantManager = async (performerId: string | undefined) => {
   const performer = await prisma.users.findUnique({
     where: { id: performerId },
     select: {
+      id: true,
       isDeleted: true,
       role: true,
       status: true,
@@ -52,6 +57,7 @@ const verifyVariantManager = async (performerId: string | undefined) => {
       "You do not have permission to manage product variants.",
     );
   }
+  return performer.id;
 };
 
 const isValidImageFile = (file: Express.Multer.File) => {
@@ -105,7 +111,7 @@ const createProductVariantOnDB = async (
   const uploadedPublicIds: string[] = [];
 
   try {
-    await verifyVariantManager(performerId);
+    const managerId = await verifyVariantManager(performerId);
     assertUuid(payload.productId, "product ID");
 
     if (files.length !== payload.variants.length) {
@@ -195,6 +201,7 @@ const createProductVariantOnDB = async (
         );
       }
 
+      await lockDefaultWarehouse(tx);
       await tx.productVariants.createMany({
         data: payload.variants.map((variant, index) => {
           const uploadedImage = uploadedImages[index];
@@ -230,7 +237,7 @@ const createProductVariantOnDB = async (
         }),
       });
 
-      return tx.productVariants.findMany({
+      const createdVariants = await tx.productVariants.findMany({
         where: {
           productId: payload.productId,
           sku: { in: skus },
@@ -239,6 +246,16 @@ const createProductVariantOnDB = async (
         select: publicProductVariantSelect,
         orderBy: { createdAt: "asc" },
       });
+      for (const variant of createdVariants) {
+        await syncLegacyVariantInventory(tx, {
+          variantId: variant.id,
+          stock: variant.stock,
+          reservedStock: variant.reservedStock,
+          lowStockThreshold: variant.lowStockThreshold,
+          performedById: managerId,
+        });
+      }
+      return createdVariants;
     });
 
     return result;
@@ -387,7 +404,7 @@ const updateProductVariantOnDB = async (
   let uploadedPublicId: string | undefined;
 
   try {
-    await verifyVariantManager(performerId);
+    const managerId = await verifyVariantManager(performerId);
     assertUuid(variantId, "product variant ID");
 
     if (!Object.keys(payload).length && !file) {
@@ -412,6 +429,7 @@ const updateProductVariantOnDB = async (
         salePrice: true,
         stock: true,
         reservedStock: true,
+        lowStockThreshold: true,
         imagePublicId: true,
         product: {
           select: { isDeleted: true },
@@ -479,13 +497,6 @@ const updateProductVariantOnDB = async (
       ...(payload.salePrice !== undefined && {
         salePrice: payload.salePrice,
       }),
-      ...(payload.stock !== undefined && { stock: payload.stock }),
-      ...(payload.reservedStock !== undefined && {
-        reservedStock: payload.reservedStock,
-      }),
-      ...(payload.lowStockThreshold !== undefined && {
-        lowStockThreshold: payload.lowStockThreshold,
-      }),
       ...(payload.status !== undefined && { status: payload.status }),
     };
 
@@ -504,14 +515,34 @@ const updateProductVariantOnDB = async (
     }
 
     const updatedVariant = await prisma.$transaction(async (tx) => {
-      const updateResult = await tx.productVariants.updateMany({
-        where: {
-          id: variantId,
-          isDeleted: false,
-          ...(file && { imagePublicId: currentVariant.imagePublicId }),
-        },
-        data,
-      });
+      if (
+        payload.stock !== undefined ||
+        payload.reservedStock !== undefined ||
+        payload.lowStockThreshold !== undefined
+      ) {
+        await syncLegacyVariantInventory(tx, {
+          variantId,
+          ...(payload.stock !== undefined && { stock: payload.stock }),
+          ...(payload.reservedStock !== undefined && {
+            reservedStock: payload.reservedStock,
+          }),
+          ...(payload.lowStockThreshold !== undefined && {
+            lowStockThreshold: payload.lowStockThreshold,
+          }),
+          performedById: managerId,
+        });
+      }
+
+      const updateResult = Object.keys(data).length
+        ? await tx.productVariants.updateMany({
+            where: {
+              id: variantId,
+              isDeleted: false,
+              ...(file && { imagePublicId: currentVariant.imagePublicId }),
+            },
+            data,
+          })
+        : { count: 1 };
 
       if (!updateResult.count) {
         const stillExists = await tx.productVariants.findFirst({
@@ -585,29 +616,57 @@ const deleteProductVariantFromDB = async (
   await verifyVariantManager(performerId);
   assertUuid(variantId, "product variant ID");
 
-  const variant = await prisma.productVariants.findFirst({
-    where: { id: variantId, isDeleted: false },
-    select: {
-      id: true,
-      sku: true,
-    },
+  const variant = await prisma.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "ProductVariants"
+      WHERE "id" = ${variantId}::uuid AND "isDeleted" = false
+      FOR UPDATE
+    `;
+    if (!rows[0]) {
+      throw new AppError(httpStatus.NOT_FOUND, "Product variant not found.");
+    }
+
+    const currentVariant = await tx.productVariants.findUnique({
+      where: { id: variantId },
+      select: { id: true, sku: true },
+    });
+    if (!currentVariant) {
+      throw new AppError(httpStatus.NOT_FOUND, "Product variant not found.");
+    }
+    const inventory = await tx.inventories.aggregate({
+      where: { variantId, isDeleted: false },
+      _sum: { quantityOnHand: true, quantityReserved: true },
+    });
+    if (
+      (inventory._sum.quantityOnHand ?? 0) > 0 ||
+      (inventory._sum.quantityReserved ?? 0) > 0
+    ) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "A variant with physical or reserved stock cannot be deleted.",
+      );
+    }
+    const activeOperation = await tx.stockOperationItems.findFirst({
+      where: {
+        variantId,
+        operation: {
+          status: { in: ["PENDING", "APPROVED", "IN_TRANSIT", "RESERVED"] },
+        },
+      },
+      select: { id: true },
+    });
+    if (activeOperation) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "A variant referenced by an active stock operation cannot be deleted.",
+      );
+    }
+    await tx.productVariants.update({
+      where: { id: variantId },
+      data: { isDeleted: true },
+    });
+    return currentVariant;
   });
-
-  if (!variant) {
-    throw new AppError(httpStatus.NOT_FOUND, "Product variant not found.");
-  }
-
-  const result = await prisma.productVariants.updateMany({
-    where: { id: variantId, isDeleted: false },
-    data: { isDeleted: true },
-  });
-
-  if (!result.count) {
-    throw new AppError(
-      httpStatus.CONFLICT,
-      "Product variant has already been deleted.",
-    );
-  }
 
   return {
     id: variant.id,

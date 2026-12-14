@@ -24,6 +24,7 @@ model Users {
   contactMessages  ContactMessages[]
   couponUsages     CouponUsages[]
   stockManagements StockManagements[]
+  stockOperations  StockOperations[]
   productReviews   ProductReviews[]
   notifications    Notifications[]
   orders           Orders[]

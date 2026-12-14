@@ -1,0 +1,23 @@
+model StockOperationItems {
+  id                     String               @id @default(uuid()) @db.Uuid
+  operationId            String               @db.Uuid
+  inventoryId            String               @db.Uuid
+  destinationInventoryId String?              @db.Uuid
+  variantId              String               @db.Uuid
+  quantity               Int
+  unitCost               Decimal?             @db.Decimal(10, 2)
+  adjustmentType         StockAdjustmentType?
+  previousQuantity       Int?
+  adjustedQuantity       Int?
+  resultingQuantity      Int?
+  createdAt              DateTime             @default(now())
+
+  operation            StockOperations @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  inventory            Inventories     @relation("SourceInventory", fields: [inventoryId], references: [id], onDelete: Restrict)
+  destinationInventory Inventories?    @relation("DestinationInventory", fields: [destinationInventoryId], references: [id], onDelete: Restrict)
+  variant              ProductVariants @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([operationId])
+  @@index([inventoryId])
+  @@index([variantId])
+}

@@ -25,6 +25,37 @@ enum StockManagementType {
   ADJUSTMENT
   RESERVED
   RELEASED
+  STOCK_IN
+  STOCK_OUT
+  TRANSFER_IN
+  TRANSFER_OUT
+  RESERVATION
+  RESERVATION_RELEASE
+  ORDER_DEDUCTION
+}
+
+enum StockOperationType {
+  STOCK_IN
+  STOCK_OUT
+  ADJUSTMENT
+  TRANSFER
+  RESERVATION
+}
+
+enum StockOperationStatus {
+  PENDING
+  APPROVED
+  IN_TRANSIT
+  COMPLETED
+  CANCELLED
+  RESERVED
+  RELEASED
+}
+
+enum StockAdjustmentType {
+  INCREASE
+  DECREASE
+  CORRECTION
 }
 
 enum ProductVariantStatus {

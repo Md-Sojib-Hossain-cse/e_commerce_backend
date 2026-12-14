@@ -21,9 +21,10 @@ model ProductVariants {
 
   product Products @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  inventories Inventories?
-  cartItems   CartItems[]
-  orderItems  OrderItems[]
+  inventories         Inventories[]
+  stockOperationItems StockOperationItems[]
+  cartItems           CartItems[]
+  orderItems          OrderItems[]
 
   @@index([productId])
   @@index([status])

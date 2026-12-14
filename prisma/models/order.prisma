@@ -27,6 +27,7 @@ model Orders {
   shippingAddress  OrderAddresses?
   items            OrderItems[]
   stockManagements StockManagements[]
+  stockOperations  StockOperations[]
 
   @@index([userId])
   @@index([status])

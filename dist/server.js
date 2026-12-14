@@ -62,7 +62,7 @@ var notFound = (req, res) => {
 };
 
 // src/routes/index.ts
-import { Router as Router10 } from "express";
+import { Router as Router14 } from "express";
 
 // src/modules/auth/auth.routes.ts
 import { Router } from "express";
@@ -141,6 +141,11 @@ var BrandStatus = {
   ACTIVE: "ACTIVE",
   INACTIVE: "INACTIVE",
   ARCHIVED: "ARCHIVED"
+};
+var ProductReviewStatus = {
+  PENDING: "PENDING",
+  APPROVED: "APPROVED",
+  REJECTED: "REJECTED"
 };
 var MeasurementUnit = {
   CM: "CM",
@@ -1482,6 +1487,7 @@ var uploadTextOnly = () => upload.none();
 var uploadSingleImage = (fieldName) => {
   return upload.single(fieldName);
 };
+var uploadMultipleImages = (fieldName, maxCount) => upload.array(fieldName, maxCount);
 var uploadMultipleFields = (fields) => upload.fields(fields);
 
 // src/middlewares/rateLimiter.ts
@@ -7928,24 +7934,2274 @@ router9.delete(
 );
 var productImageRoutes = router9;
 
-// src/routes/index.ts
+// src/modules/productVariant/productVariant.routes.ts
+import { Router as Router10 } from "express";
+
+// src/modules/productVariant/productVariant.controller.ts
+import httpStatus22 from "http-status";
+
+// src/modules/productVariant/productVariant.service.ts
+import httpStatus21 from "http-status";
+
+// src/modules/productVariant/productVariant.consts.ts
+var MAX_PRODUCT_VARIANT_IMAGE_COUNT = 5;
+var PRODUCT_VARIANT_UPLOAD_BATCH_SIZE = 3;
+var MAX_PRODUCT_VARIANT_PRICE = 9999999999e-2;
+var allowedProductVariantSortableFields = [
+  "sku",
+  "price",
+  "stock",
+  "status",
+  "createdAt",
+  "updatedAt"
+];
+var productVariantUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+var publicProductVariantSelect = {
+  id: true,
+  productId: true,
+  sku: true,
+  barcode: true,
+  color: true,
+  colorCode: true,
+  size: true,
+  price: true,
+  salePrice: true,
+  stock: true,
+  reservedStock: true,
+  lowStockThreshold: true,
+  image: true,
+  status: true,
+  createdAt: true,
+  updatedAt: true,
+  product: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      image: true
+    }
+  }
+};
+
+// src/modules/productVariant/productVariant.service.ts
+var isValidUuid2 = (id) => productVariantUuidPattern.test(id);
+var assertUuid2 = (id, label) => {
+  if (!isValidUuid2(id)) {
+    throw new appError_default(httpStatus21.BAD_REQUEST, `Invalid ${label}.`);
+  }
+};
+var verifyVariantManager = async (performerId) => {
+  if (!performerId) {
+    throw new appError_default(httpStatus21.UNAUTHORIZED, "Authentication is required.");
+  }
+  const performer = await prisma.users.findUnique({
+    where: { id: performerId },
+    select: {
+      isDeleted: true,
+      role: true,
+      status: true
+    }
+  });
+  if (!performer || performer.isDeleted) {
+    throw new appError_default(httpStatus21.NOT_FOUND, "User not found.");
+  }
+  if (performer.status !== "ACTIVE" || performer.role !== "ADMIN" && performer.role !== "SUPER_ADMIN") {
+    throw new appError_default(
+      httpStatus21.FORBIDDEN,
+      "You do not have permission to manage product variants."
+    );
+  }
+};
+var isValidImageFile2 = (file) => {
+  const buffer = file.buffer;
+  if (!buffer.length) return false;
+  switch (file.mimetype) {
+    case "image/jpeg":
+      return buffer[0] === 255 && buffer[1] === 216 && buffer[2] === 255;
+    case "image/png":
+      return buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    case "image/gif":
+      return ["GIF87a", "GIF89a"].includes(buffer.toString("ascii", 0, 6));
+    case "image/webp":
+      return buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP";
+    default:
+      return false;
+  }
+};
+var uploadImagesInBatches2 = async (tasks) => {
+  const uploadedImages = [];
+  for (let offset = 0; offset < tasks.length; offset += PRODUCT_VARIANT_UPLOAD_BATCH_SIZE) {
+    uploadedImages.push(
+      ...await uploadImagesSafely(
+        tasks.slice(offset, offset + PRODUCT_VARIANT_UPLOAD_BATCH_SIZE)
+      )
+    );
+  }
+  return uploadedImages;
+};
+var createProductVariantOnDB = async (performerId, payload, files) => {
+  const uploadedPublicIds = [];
+  try {
+    await verifyVariantManager(performerId);
+    assertUuid2(payload.productId, "product ID");
+    if (files.length !== payload.variants.length) {
+      throw new appError_default(
+        httpStatus21.BAD_REQUEST,
+        "Upload exactly one image for each variant."
+      );
+    }
+    if (files.some((file) => !isValidImageFile2(file))) {
+      throw new appError_default(
+        httpStatus21.BAD_REQUEST,
+        "Only valid JPEG, PNG, GIF, or WEBP variant images are allowed."
+      );
+    }
+    const product = await prisma.products.findFirst({
+      where: {
+        id: payload.productId,
+        status: "ACTIVE",
+        isDeleted: false
+      },
+      select: { id: true }
+    });
+    if (!product) {
+      throw new appError_default(
+        httpStatus21.NOT_FOUND,
+        "An active product with this ID was not found."
+      );
+    }
+    const skus = payload.variants.map((variant) => variant.sku);
+    if (new Set(skus).size !== skus.length) {
+      throw new appError_default(
+        httpStatus21.CONFLICT,
+        "Variant SKUs must be unique within the request."
+      );
+    }
+    const existingSku = await prisma.productVariants.findFirst({
+      where: {
+        sku: { in: skus },
+        isDeleted: false
+      },
+      select: { sku: true }
+    });
+    if (existingSku) {
+      throw new appError_default(
+        httpStatus21.CONFLICT,
+        `A variant with SKU "${existingSku.sku}" already exists.`
+      );
+    }
+    const uploadedImages = await uploadImagesInBatches2(
+      files.map((file) => async () => {
+        const uploadedImage = await uploadCloudinary_default(file, "variant-img");
+        if (uploadedImage.public_id) {
+          uploadedPublicIds.push(uploadedImage.public_id);
+        }
+        if (!uploadedImage.secure_url || !uploadedImage.public_id) {
+          throw new appError_default(
+            httpStatus21.INTERNAL_SERVER_ERROR,
+            "Variant image upload failed."
+          );
+        }
+        return uploadedImage;
+      })
+    );
+    const result = await prisma.$transaction(async (tx) => {
+      const currentProduct = await tx.products.findFirst({
+        where: {
+          id: payload.productId,
+          status: "ACTIVE",
+          isDeleted: false
+        },
+        select: { id: true }
+      });
+      if (!currentProduct) {
+        throw new appError_default(
+          httpStatus21.NOT_FOUND,
+          "An active product with this ID was not found."
+        );
+      }
+      await tx.productVariants.createMany({
+        data: payload.variants.map((variant, index) => {
+          const uploadedImage = uploadedImages[index];
+          if (!uploadedImage) {
+            throw new appError_default(
+              httpStatus21.INTERNAL_SERVER_ERROR,
+              "Variant image upload failed."
+            );
+          }
+          return {
+            productId: payload.productId,
+            sku: variant.sku,
+            price: variant.price,
+            stock: variant.stock,
+            reservedStock: variant.reservedStock,
+            lowStockThreshold: variant.lowStockThreshold,
+            status: variant.status,
+            image: uploadedImage.secure_url,
+            imagePublicId: uploadedImage.public_id,
+            ...variant.barcode !== void 0 && {
+              barcode: variant.barcode
+            },
+            ...variant.color !== void 0 && { color: variant.color },
+            ...variant.colorCode !== void 0 && {
+              colorCode: variant.colorCode
+            },
+            ...variant.size !== void 0 && { size: variant.size },
+            ...variant.unit_cost !== void 0 && {
+              unit_cost: variant.unit_cost
+            }
+          };
+        })
+      });
+      return tx.productVariants.findMany({
+        where: {
+          productId: payload.productId,
+          sku: { in: skus },
+          isDeleted: false
+        },
+        select: publicProductVariantSelect,
+        orderBy: { createdAt: "asc" }
+      });
+    });
+    return result;
+  } catch (error) {
+    if (uploadedPublicIds.length) {
+      try {
+        await deleteCloudinaryAssets(uploadedPublicIds);
+      } catch (cleanupError) {
+        console.error(
+          "Failed to clean up newly uploaded variant images:",
+          cleanupError
+        );
+      }
+    }
+    if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new appError_default(
+        httpStatus21.CONFLICT,
+        "A variant with one of these SKUs already exists."
+      );
+    }
+    throw error;
+  }
+};
+var getAllProductVariantsFromDB = async (query) => {
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
+  const sortBy = query.sortBy && allowedProductVariantSortableFields.includes(query.sortBy) ? query.sortBy : "createdAt";
+  const sortOrder = query.sortOrder === "asc" ? "asc" : "desc";
+  const conditions = [
+    { isDeleted: false },
+    { status: { not: "INACTIVE" } },
+    { product: { isDeleted: false, status: "ACTIVE" } }
+  ];
+  if (query.productId) conditions.push({ productId: query.productId });
+  if (query.sku) {
+    conditions.push({
+      sku: { contains: query.sku, mode: "insensitive" }
+    });
+  }
+  if (query.size) {
+    conditions.push({
+      size: { contains: query.size, mode: "insensitive" }
+    });
+  }
+  if (query.color) {
+    conditions.push({
+      color: { contains: query.color, mode: "insensitive" }
+    });
+  }
+  if (query.priceFrom !== void 0 || query.priceTo !== void 0) {
+    conditions.push({
+      price: {
+        ...query.priceFrom !== void 0 && { gte: query.priceFrom },
+        ...query.priceTo !== void 0 && { lte: query.priceTo }
+      }
+    });
+  }
+  if (query.status && query.status !== "INACTIVE") {
+    conditions.push({ status: query.status });
+  }
+  if (query.availability === "IN_STOCK") {
+    conditions.push({
+      status: { not: "OUT_OF_STOCK" },
+      stock: { gt: 0 }
+    });
+  } else if (query.availability === "OUT_OF_STOCK") {
+    conditions.push({
+      OR: [{ status: "OUT_OF_STOCK" }, { stock: 0 }]
+    });
+  }
+  if (query.searchTerm) {
+    conditions.push({
+      OR: [
+        { sku: { contains: query.searchTerm, mode: "insensitive" } },
+        { color: { contains: query.searchTerm, mode: "insensitive" } },
+        { size: { contains: query.searchTerm, mode: "insensitive" } },
+        {
+          product: {
+            name: { contains: query.searchTerm, mode: "insensitive" }
+          }
+        }
+      ]
+    });
+  }
+  const where = { AND: conditions };
+  const [result, total] = await Promise.all([
+    prisma.productVariants.findMany({
+      where,
+      select: publicProductVariantSelect,
+      orderBy: { [sortBy]: sortOrder },
+      skip: (page - 1) * limit,
+      take: limit
+    }),
+    prisma.productVariants.count({ where })
+  ]);
+  return {
+    result,
+    meta: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    }
+  };
+};
+var getSpecificProductVariantFromDB = async (variantId) => {
+  assertUuid2(variantId, "product variant ID");
+  const variant = await prisma.productVariants.findFirst({
+    where: {
+      id: variantId,
+      isDeleted: false,
+      status: { not: "INACTIVE" },
+      product: { isDeleted: false, status: "ACTIVE" }
+    },
+    select: publicProductVariantSelect
+  });
+  if (!variant) {
+    throw new appError_default(httpStatus21.NOT_FOUND, "Product variant not found.");
+  }
+  return variant;
+};
+var updateProductVariantOnDB = async (performerId, variantId, payload, file) => {
+  let uploadedPublicId;
+  try {
+    await verifyVariantManager(performerId);
+    assertUuid2(variantId, "product variant ID");
+    if (!Object.keys(payload).length && !file) {
+      throw new appError_default(
+        httpStatus21.BAD_REQUEST,
+        "Provide variant fields to update or a replacement image."
+      );
+    }
+    if (file && !isValidImageFile2(file)) {
+      throw new appError_default(
+        httpStatus21.BAD_REQUEST,
+        "The replacement must be a valid JPEG, PNG, GIF, or WEBP image."
+      );
+    }
+    const currentVariant = await prisma.productVariants.findFirst({
+      where: { id: variantId, isDeleted: false },
+      select: {
+        id: true,
+        sku: true,
+        price: true,
+        salePrice: true,
+        stock: true,
+        reservedStock: true,
+        imagePublicId: true,
+        product: {
+          select: { isDeleted: true }
+        }
+      }
+    });
+    if (!currentVariant || currentVariant.product.isDeleted) {
+      throw new appError_default(httpStatus21.NOT_FOUND, "Product variant not found.");
+    }
+    const nextPrice = payload.price ?? Number(currentVariant.price);
+    const nextSalePrice = payload.salePrice === void 0 ? currentVariant.salePrice === null ? null : Number(currentVariant.salePrice) : payload.salePrice;
+    const nextStock = payload.stock ?? currentVariant.stock;
+    const nextReservedStock = payload.reservedStock ?? currentVariant.reservedStock;
+    if (nextSalePrice !== null && nextSalePrice >= nextPrice) {
+      throw new appError_default(
+        httpStatus21.BAD_REQUEST,
+        "Sale price must be lower than the regular price."
+      );
+    }
+    if (nextReservedStock > nextStock) {
+      throw new appError_default(
+        httpStatus21.BAD_REQUEST,
+        "Reserved stock cannot exceed total stock."
+      );
+    }
+    if (payload.sku && payload.sku !== currentVariant.sku) {
+      const duplicateSku = await prisma.productVariants.findFirst({
+        where: {
+          sku: payload.sku,
+          isDeleted: false,
+          id: { not: variantId }
+        },
+        select: { id: true }
+      });
+      if (duplicateSku) {
+        throw new appError_default(
+          httpStatus21.CONFLICT,
+          "A variant with this SKU already exists."
+        );
+      }
+    }
+    const data = {
+      ...payload.sku !== void 0 && { sku: payload.sku },
+      ...payload.barcode !== void 0 && { barcode: payload.barcode },
+      ...payload.color !== void 0 && { color: payload.color },
+      ...payload.colorCode !== void 0 && {
+        colorCode: payload.colorCode
+      },
+      ...payload.size !== void 0 && { size: payload.size },
+      ...payload.unit_cost !== void 0 && {
+        unit_cost: payload.unit_cost
+      },
+      ...payload.price !== void 0 && { price: payload.price },
+      ...payload.salePrice !== void 0 && {
+        salePrice: payload.salePrice
+      },
+      ...payload.stock !== void 0 && { stock: payload.stock },
+      ...payload.reservedStock !== void 0 && {
+        reservedStock: payload.reservedStock
+      },
+      ...payload.lowStockThreshold !== void 0 && {
+        lowStockThreshold: payload.lowStockThreshold
+      },
+      ...payload.status !== void 0 && { status: payload.status }
+    };
+    let uploadedImage;
+    if (file) {
+      uploadedImage = await uploadCloudinary_default(file, "variant-img");
+      uploadedPublicId = uploadedImage.public_id;
+      if (!uploadedImage.secure_url || !uploadedImage.public_id) {
+        throw new appError_default(
+          httpStatus21.INTERNAL_SERVER_ERROR,
+          "Variant image upload failed."
+        );
+      }
+      data.image = uploadedImage.secure_url;
+      data.imagePublicId = uploadedImage.public_id;
+    }
+    const updatedVariant = await prisma.$transaction(async (tx) => {
+      const updateResult = await tx.productVariants.updateMany({
+        where: {
+          id: variantId,
+          isDeleted: false,
+          ...file && { imagePublicId: currentVariant.imagePublicId }
+        },
+        data
+      });
+      if (!updateResult.count) {
+        const stillExists = await tx.productVariants.findFirst({
+          where: { id: variantId, isDeleted: false },
+          select: { id: true }
+        });
+        if (stillExists) {
+          throw new appError_default(
+            httpStatus21.CONFLICT,
+            "The variant changed during the update. Please retry."
+          );
+        }
+        throw new appError_default(httpStatus21.NOT_FOUND, "Product variant not found.");
+      }
+      return tx.productVariants.findFirst({
+        where: { id: variantId, isDeleted: false },
+        select: publicProductVariantSelect
+      });
+    });
+    if (!updatedVariant) {
+      throw new appError_default(httpStatus21.NOT_FOUND, "Product variant not found.");
+    }
+    if (uploadedImage) {
+      try {
+        await deleteCloudinaryAssets([currentVariant.imagePublicId]);
+      } catch (cleanupError) {
+        console.error("Failed to delete replaced variant image:", cleanupError);
+      }
+    }
+    return updatedVariant;
+  } catch (error) {
+    if (uploadedPublicId) {
+      try {
+        await deleteCloudinaryAssets([uploadedPublicId]);
+      } catch (cleanupError) {
+        console.error(
+          "Failed to clean up newly uploaded variant image:",
+          cleanupError
+        );
+      }
+    }
+    if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new appError_default(
+        httpStatus21.CONFLICT,
+        "A variant with this SKU already exists."
+      );
+    }
+    if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2025") {
+      throw new appError_default(httpStatus21.NOT_FOUND, "Product variant not found.");
+    }
+    throw error;
+  }
+};
+var deleteProductVariantFromDB = async (performerId, variantId) => {
+  await verifyVariantManager(performerId);
+  assertUuid2(variantId, "product variant ID");
+  const variant = await prisma.productVariants.findFirst({
+    where: { id: variantId, isDeleted: false },
+    select: {
+      id: true,
+      sku: true
+    }
+  });
+  if (!variant) {
+    throw new appError_default(httpStatus21.NOT_FOUND, "Product variant not found.");
+  }
+  const result = await prisma.productVariants.updateMany({
+    where: { id: variantId, isDeleted: false },
+    data: { isDeleted: true }
+  });
+  if (!result.count) {
+    throw new appError_default(
+      httpStatus21.CONFLICT,
+      "Product variant has already been deleted."
+    );
+  }
+  return {
+    id: variant.id,
+    sku: variant.sku,
+    isDeleted: true
+  };
+};
+var ProductVariantServices = {
+  createProductVariantOnDB,
+  getAllProductVariantsFromDB,
+  getSpecificProductVariantFromDB,
+  updateProductVariantOnDB,
+  deleteProductVariantFromDB
+};
+
+// src/modules/productVariant/productVariant.controller.ts
+var getRouteParam2 = (req, name) => {
+  const value = req.params[name];
+  if (typeof value !== "string") {
+    throw new appError_default(httpStatus22.BAD_REQUEST, `Invalid ${name}.`);
+  }
+  return value;
+};
+var createProductVariant = catchAsync_default(async (req, res) => {
+  const files = Array.isArray(req.files) ? req.files : [];
+  const result = await ProductVariantServices.createProductVariantOnDB(
+    req.user?.id,
+    req.body,
+    files
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Product variant created successfully!",
+    statusCode: httpStatus22.CREATED,
+    data: result
+  });
+});
+var getAllProductVariants = catchAsync_default(
+  async (req, res) => {
+    const result = await ProductVariantServices.getAllProductVariantsFromDB(
+      req.query
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Product variants retrieved successfully.",
+      statusCode: httpStatus22.OK,
+      data: result
+    });
+  }
+);
+var getSpecificProductVariant = catchAsync_default(
+  async (req, res) => {
+    const result = await ProductVariantServices.getSpecificProductVariantFromDB(
+      getRouteParam2(req, "id")
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Product variant retrieved successfully.",
+      statusCode: httpStatus22.OK,
+      data: result
+    });
+  }
+);
+var updateProductVariant = catchAsync_default(async (req, res) => {
+  const result = await ProductVariantServices.updateProductVariantOnDB(
+    req.user?.id,
+    getRouteParam2(req, "id"),
+    req.body,
+    req.file
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Product variant updated successfully.",
+    statusCode: httpStatus22.OK,
+    data: result
+  });
+});
+var deleteProductVariant = catchAsync_default(async (req, res) => {
+  const result = await ProductVariantServices.deleteProductVariantFromDB(
+    req.user?.id,
+    getRouteParam2(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Product variant soft-deleted successfully.",
+    statusCode: httpStatus22.OK,
+    data: result
+  });
+});
+var ProductVariantController = {
+  createProductVariant,
+  getAllProductVariants,
+  getSpecificProductVariant,
+  updateProductVariant,
+  deleteProductVariant
+};
+
+// src/modules/productVariant/productVariant.validations.ts
+import { z as z13 } from "zod";
+var moneySchema = z13.preprocess(
+  (value) => value === "" || value === null ? void 0 : value,
+  z13.coerce.number().positive().max(MAX_PRODUCT_VARIANT_PRICE)
+);
+var nullableMoneySchema = z13.preprocess(
+  (value) => value === "" ? void 0 : value,
+  z13.union([
+    z13.null(),
+    z13.coerce.number().positive().max(MAX_PRODUCT_VARIANT_PRICE)
+  ]).optional()
+);
+var requiredStockSchema = z13.preprocess(
+  (value) => value === "" || value === null ? void 0 : value,
+  z13.coerce.number().int().min(0)
+);
+var defaultStockSchema = (defaultValue) => z13.preprocess(
+  (value) => value === "" || value === null ? void 0 : value,
+  z13.coerce.number().int().min(0).default(defaultValue)
+);
+var optionalMoneyInput = z13.preprocess(
+  (value) => value === "" ? void 0 : value,
+  z13.union([
+    z13.null(),
+    z13.coerce.number().positive().max(MAX_PRODUCT_VARIANT_PRICE)
+  ]).optional()
+);
+var optionalStockInput = z13.preprocess(
+  (value) => value === "" ? void 0 : value,
+  z13.coerce.number().int().min(0).optional()
+);
+var createVariantSchema = z13.object({
+  sku: z13.string().trim().min(2).max(20),
+  barcode: z13.string().nullable().optional(),
+  color: z13.string().trim().max(15).nullable().optional(),
+  colorCode: z13.string().trim().max(10).regex(/^#[0-9A-Fa-f]{6}$/).nullable().optional(),
+  size: z13.string().trim().max(5).nullable().optional(),
+  unit_cost: nullableMoneySchema,
+  price: moneySchema,
+  salePrice: nullableMoneySchema,
+  stock: requiredStockSchema,
+  reservedStock: defaultStockSchema(0),
+  lowStockThreshold: defaultStockSchema(10),
+  status: z13.enum(ProductVariantStatus).default("ACTIVE")
+}).strict().superRefine((variant, ctx) => {
+  if (variant.salePrice !== void 0 && variant.salePrice !== null && variant.salePrice >= variant.price) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["salePrice"],
+      message: "Sale price must be lower than the regular price."
+    });
+  }
+  if (variant.reservedStock > variant.stock) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["reservedStock"],
+      message: "Reserved stock cannot exceed total stock."
+    });
+  }
+});
+var createProductVariantsValidationSchema = z13.object({
+  productId: z13.string().uuid("Invalid product ID."),
+  variants: jsonParser(
+    z13.array(createVariantSchema).min(1).max(MAX_PRODUCT_VARIANT_IMAGE_COUNT)
+  )
+}).strict();
+var updateProductVariantValidationSchema = z13.object({
+  sku: z13.string().trim().min(2).max(20).optional(),
+  barcode: z13.string().nullable().optional(),
+  color: z13.string().trim().max(15).nullable().optional(),
+  colorCode: z13.string().trim().max(10).regex(/^#[0-9A-Fa-f]{6}$/).nullable().optional(),
+  size: z13.string().trim().max(5).nullable().optional(),
+  unit_cost: optionalMoneyInput,
+  price: z13.preprocess((value) => {
+    if (value === "" || value === void 0) return void 0;
+    return Number(value);
+  }, moneySchema.optional()),
+  salePrice: optionalMoneyInput,
+  stock: optionalStockInput,
+  reservedStock: optionalStockInput,
+  lowStockThreshold: optionalStockInput,
+  status: z13.enum(ProductVariantStatus).optional()
+}).strict().superRefine((variant, ctx) => {
+  if (typeof variant.price === "number" && typeof variant.salePrice === "number" && variant.salePrice >= variant.price) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["salePrice"],
+      message: "Sale price must be lower than the regular price."
+    });
+  }
+  if (typeof variant.stock === "number" && typeof variant.reservedStock === "number" && variant.reservedStock > variant.stock) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["reservedStock"],
+      message: "Reserved stock cannot exceed total stock."
+    });
+  }
+});
+var getProductVariantsQuerySchema = z13.object({
+  page: z13.coerce.number().int().min(1).max(1e6).default(1),
+  limit: z13.coerce.number().int().min(1).max(100).default(10),
+  sortBy: z13.enum(allowedProductVariantSortableFields).default("createdAt"),
+  sortOrder: z13.enum(["asc", "desc"]).default("desc"),
+  productId: z13.string().uuid().optional(),
+  sku: z13.string().trim().max(20).optional(),
+  size: z13.string().trim().max(5).optional(),
+  color: z13.string().trim().max(15).optional(),
+  priceFrom: z13.coerce.number().nonnegative().max(MAX_PRODUCT_VARIANT_PRICE).optional(),
+  priceTo: z13.coerce.number().nonnegative().max(MAX_PRODUCT_VARIANT_PRICE).optional(),
+  status: z13.enum(ProductVariantStatus).optional(),
+  availability: z13.enum(["IN_STOCK", "OUT_OF_STOCK"]).optional(),
+  searchTerm: z13.string().trim().max(100).optional()
+}).strict().refine(
+  (query) => query.priceFrom === void 0 || query.priceTo === void 0 || query.priceFrom <= query.priceTo,
+  {
+    message: "priceFrom cannot exceed priceTo.",
+    path: ["priceTo"]
+  }
+);
+var productVariantIdParamsSchema = z13.object({
+  id: z13.string().uuid("Invalid product variant ID.")
+}).strict();
+
+// src/modules/productVariant/productVariant.routes.ts
 var router10 = Router10();
-router10.use("/auth", authRoutes);
-router10.use("/user", userRoutes);
-router10.use("/address", addressRoutes);
-router10.use("/category", categoryRoutes);
-router10.use("/brand", brandRoutes);
-router10.use("/size-chart", sizeChartRoutes);
-router10.use("/size-chart-measurement", sizeChartMeasurementRoutes);
-router10.use("/product", productRoutes);
-router10.use("/product-image", productImageRoutes);
-var routes_default = router10;
+router10.post(
+  "/",
+  auth(UserRoles.SUPER_ADMIN, UserRoles.ADMIN),
+  uploadMultipleImages("images", MAX_PRODUCT_VARIANT_IMAGE_COUNT),
+  validateRequest_default({
+    body: createProductVariantsValidationSchema
+  }),
+  ProductVariantController.createProductVariant
+);
+router10.get(
+  "/",
+  validateRequest_default({
+    query: getProductVariantsQuerySchema
+  }),
+  ProductVariantController.getAllProductVariants
+);
+router10.get(
+  "/:id",
+  validateRequest_default({
+    params: productVariantIdParamsSchema
+  }),
+  ProductVariantController.getSpecificProductVariant
+);
+router10.patch(
+  "/:id/update",
+  auth(UserRoles.SUPER_ADMIN, UserRoles.ADMIN),
+  uploadSingleImage("image"),
+  validateRequest_default({
+    params: productVariantIdParamsSchema,
+    body: updateProductVariantValidationSchema
+  }),
+  ProductVariantController.updateProductVariant
+);
+router10.delete(
+  "/:id/delete",
+  auth(UserRoles.SUPER_ADMIN, UserRoles.ADMIN),
+  validateRequest_default({
+    params: productVariantIdParamsSchema
+  }),
+  ProductVariantController.deleteProductVariant
+);
+var productVariantRoutes = router10;
+
+// src/modules/productReview/productReview.routes.ts
+import { Router as Router11 } from "express";
+
+// src/modules/productReview/productReview.validations.ts
+import { z as z14 } from "zod";
+
+// src/modules/productReview/productReview.consts.ts
+var PRODUCT_REVIEW_MIN_RATING = 1;
+var PRODUCT_REVIEW_MAX_RATING = 5;
+var PRODUCT_REVIEW_COMMENT_MAX_LENGTH = 100;
+var PRODUCT_REVIEW_DEFAULT_PAGE = 1;
+var PRODUCT_REVIEW_DEFAULT_LIMIT = 10;
+var PRODUCT_REVIEW_MAX_LIMIT = 100;
+var PUBLIC_PRODUCT_REVIEW_STATUS = "APPROVED";
+var MODERATABLE_PRODUCT_REVIEW_STATUSES = [
+  "APPROVED",
+  "REJECTED"
+];
+var allowedProductReviewSortableFields = [
+  "createdAt",
+  "updatedAt",
+  "rating"
+];
+
+// src/modules/productReview/productReview.validations.ts
+var ratingValidationSchema = z14.coerce.number().int().min(PRODUCT_REVIEW_MIN_RATING).max(PRODUCT_REVIEW_MAX_RATING).pipe(
+  z14.union([
+    z14.literal(1),
+    z14.literal(2),
+    z14.literal(3),
+    z14.literal(4),
+    z14.literal(5)
+  ])
+);
+var reviewTitleValidationSchema = z14.string().trim().min(1).max(100);
+var reviewCommentValidationSchema = z14.string().trim().min(1).max(PRODUCT_REVIEW_COMMENT_MAX_LENGTH);
+var createProductReviewValidationSchema = z14.object({
+  productId: z14.string().uuid("Invalid product ID."),
+  rating: ratingValidationSchema,
+  title: reviewTitleValidationSchema.nullable().optional(),
+  comment: reviewCommentValidationSchema
+}).strict();
+var updateProductReviewValidationSchema = z14.object({
+  rating: ratingValidationSchema.optional(),
+  title: reviewTitleValidationSchema.nullable().optional(),
+  comment: reviewCommentValidationSchema.optional()
+}).strict().refine((payload) => Object.keys(payload).length > 0, {
+  message: "Provide at least one review field to update."
+});
+var getProductReviewsQuerySchema = z14.object({
+  page: z14.coerce.number().int().min(1).max(1e6).default(1),
+  limit: z14.coerce.number().int().min(1).max(PRODUCT_REVIEW_MAX_LIMIT).default(10),
+  sortBy: z14.enum(allowedProductReviewSortableFields).default("createdAt"),
+  sortOrder: z14.enum(["asc", "desc"]).default("desc"),
+  productId: z14.string().uuid().optional(),
+  userId: z14.string().uuid().optional(),
+  rating: ratingValidationSchema.optional(),
+  status: z14.enum(ProductReviewStatus).optional(),
+  searchTerm: z14.string().trim().max(100).optional()
+}).strict();
+var productReviewIdParamsSchema = z14.object({
+  id: z14.string().uuid("Invalid product review ID.")
+}).strict();
+var productReviewProductIdParamsSchema = z14.object({
+  productId: z14.string().uuid("Invalid product ID.")
+}).strict();
+var moderateProductReviewValidationSchema = z14.object({
+  status: z14.enum(MODERATABLE_PRODUCT_REVIEW_STATUSES)
+}).strict();
+
+// src/modules/productReview/productReview.controller.ts
+import httpStatus24 from "http-status";
+
+// src/modules/productReview/productReview.service.ts
+import httpStatus23 from "http-status";
+var createProductReviewOnDB = async (performerId, payload) => {
+  if (!performerId) {
+    throw new appError_default(httpStatus23.UNAUTHORIZED, "Authentication is required.");
+  }
+  const reviewer = await prisma.users.findUnique({
+    where: { id: performerId },
+    select: {
+      isDeleted: true,
+      role: true,
+      status: true
+    }
+  });
+  if (!reviewer || reviewer.isDeleted) {
+    throw new appError_default(httpStatus23.NOT_FOUND, "User not found.");
+  }
+  if (reviewer.status !== "ACTIVE" || reviewer.role !== "CUSTOMER") {
+    throw new appError_default(
+      httpStatus23.FORBIDDEN,
+      "Only active customers can create product reviews."
+    );
+  }
+  const product = await prisma.products.findFirst({
+    where: {
+      id: payload.productId,
+      status: "ACTIVE",
+      isDeleted: false
+    },
+    select: { id: true }
+  });
+  if (!product) {
+    throw new appError_default(
+      httpStatus23.NOT_FOUND,
+      "An active product with this ID was not found."
+    );
+  }
+  try {
+    return await prisma.productReviews.create({
+      data: {
+        productId: product.id,
+        userId: performerId,
+        rating: payload.rating,
+        comment: payload.comment,
+        status: "PENDING",
+        isVerifiedPurchase: false,
+        ...payload.title !== void 0 && { title: payload.title }
+      },
+      select: {
+        id: true,
+        productId: true,
+        userId: true,
+        rating: true,
+        title: true,
+        comment: true,
+        isVerifiedPurchase: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            image: true
+          }
+        }
+      }
+    });
+  } catch (error) {
+    if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new appError_default(
+        httpStatus23.CONFLICT,
+        "You have already reviewed this product."
+      );
+    }
+    throw error;
+  }
+};
+var getSpecificProductReviewFromDB = async (reviewId, viewerRole) => {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    reviewId
+  )) {
+    throw new appError_default(httpStatus23.BAD_REQUEST, "Invalid product review ID.");
+  }
+  const isModerator = viewerRole === "ADMIN" || viewerRole === "SUPER_ADMIN";
+  const review = await prisma.productReviews.findFirst({
+    where: {
+      id: reviewId,
+      ...!isModerator && { status: PUBLIC_PRODUCT_REVIEW_STATUS },
+      product: {
+        isDeleted: false,
+        ...!isModerator && { status: "ACTIVE" }
+      },
+      user: { isDeleted: false }
+    },
+    select: {
+      id: true,
+      productId: true,
+      userId: true,
+      rating: true,
+      title: true,
+      comment: true,
+      isVerifiedPurchase: true,
+      status: true,
+      createdAt: true,
+      updatedAt: true,
+      user: {
+        select: {
+          id: true,
+          name: true,
+          image: true
+        }
+      },
+      product: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          image: true
+        }
+      }
+    }
+  });
+  if (!review) {
+    throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+  }
+  return review;
+};
+var updateProductReviewOnDB = async (performerId, reviewId, payload) => {
+  if (!performerId) {
+    throw new appError_default(httpStatus23.UNAUTHORIZED, "Authentication is required.");
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    reviewId
+  )) {
+    throw new appError_default(httpStatus23.BAD_REQUEST, "Invalid product review ID.");
+  }
+  const [performer, review] = await Promise.all([
+    prisma.users.findUnique({
+      where: { id: performerId },
+      select: {
+        isDeleted: true,
+        role: true,
+        status: true
+      }
+    }),
+    prisma.productReviews.findUnique({
+      where: { id: reviewId },
+      select: {
+        id: true,
+        userId: true,
+        status: true,
+        product: {
+          select: { isDeleted: true }
+        }
+      }
+    })
+  ]);
+  if (!performer || performer.isDeleted) {
+    throw new appError_default(httpStatus23.NOT_FOUND, "User not found.");
+  }
+  if (performer.status !== "ACTIVE") {
+    throw new appError_default(httpStatus23.FORBIDDEN, "Your account is not active.");
+  }
+  const isAdministrator = performer.role === "ADMIN" || performer.role === "SUPER_ADMIN";
+  if (performer.role !== "CUSTOMER" && !isAdministrator) {
+    throw new appError_default(
+      httpStatus23.FORBIDDEN,
+      "You do not have permission to update product reviews."
+    );
+  }
+  if (!review || review.product.isDeleted) {
+    throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+  }
+  if (!isAdministrator && review.userId !== performerId) {
+    throw new appError_default(
+      httpStatus23.FORBIDDEN,
+      "You can only update your own product reviews."
+    );
+  }
+  const data = {
+    ...payload.rating !== void 0 && { rating: payload.rating },
+    ...payload.title !== void 0 && { title: payload.title },
+    ...payload.comment !== void 0 && { comment: payload.comment }
+  };
+  try {
+    return await prisma.productReviews.update({
+      where: { id: reviewId },
+      data,
+      select: {
+        id: true,
+        productId: true,
+        userId: true,
+        rating: true,
+        title: true,
+        comment: true,
+        isVerifiedPurchase: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true
+      }
+    });
+  } catch (error) {
+    if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2025") {
+      throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+    }
+    throw error;
+  }
+};
+var deleteProductReviewFromDB = async (performerId, reviewId) => {
+  if (!performerId) {
+    throw new appError_default(httpStatus23.UNAUTHORIZED, "Authentication is required.");
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    reviewId
+  )) {
+    throw new appError_default(httpStatus23.BAD_REQUEST, "Invalid product review ID.");
+  }
+  const [performer, review] = await Promise.all([
+    prisma.users.findUnique({
+      where: { id: performerId },
+      select: {
+        isDeleted: true,
+        role: true,
+        status: true
+      }
+    }),
+    prisma.productReviews.findUnique({
+      where: { id: reviewId },
+      select: {
+        id: true,
+        userId: true
+      }
+    })
+  ]);
+  if (!performer || performer.isDeleted) {
+    throw new appError_default(httpStatus23.NOT_FOUND, "User not found.");
+  }
+  if (performer.status !== "ACTIVE") {
+    throw new appError_default(httpStatus23.FORBIDDEN, "Your account is not active.");
+  }
+  const isAdministrator = performer.role === "ADMIN" || performer.role === "SUPER_ADMIN";
+  if (performer.role !== "CUSTOMER" && !isAdministrator) {
+    throw new appError_default(
+      httpStatus23.FORBIDDEN,
+      "You do not have permission to delete product reviews."
+    );
+  }
+  if (!review) {
+    throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+  }
+  if (!isAdministrator && review.userId !== performerId) {
+    throw new appError_default(
+      httpStatus23.FORBIDDEN,
+      "You can only delete your own product reviews."
+    );
+  }
+  try {
+    return await prisma.productReviews.delete({
+      where: { id: reviewId },
+      select: {
+        id: true,
+        productId: true,
+        userId: true
+      }
+    });
+  } catch (error) {
+    if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2025") {
+      throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+    }
+    throw error;
+  }
+};
+var getAllProductReviewsFromDB = async (query, viewerRole) => {
+  const page = Math.max(
+    PRODUCT_REVIEW_DEFAULT_PAGE,
+    Number(query.page) || PRODUCT_REVIEW_DEFAULT_PAGE
+  );
+  const limit = Math.min(
+    PRODUCT_REVIEW_MAX_LIMIT,
+    Math.max(1, Number(query.limit) || PRODUCT_REVIEW_DEFAULT_LIMIT)
+  );
+  const sortBy = query.sortBy && allowedProductReviewSortableFields.includes(query.sortBy) ? query.sortBy : "createdAt";
+  const sortOrder = query.sortOrder === "asc" ? "asc" : "desc";
+  const isModerator = viewerRole === "ADMIN" || viewerRole === "SUPER_ADMIN";
+  const conditions = [
+    {
+      product: {
+        isDeleted: false,
+        ...!isModerator && { status: "ACTIVE" }
+      }
+    },
+    { user: { isDeleted: false } },
+    ...!isModerator ? [{ status: PUBLIC_PRODUCT_REVIEW_STATUS }] : query.status ? [{ status: query.status }] : []
+  ];
+  if (query.productId) conditions.push({ productId: query.productId });
+  if (query.userId) conditions.push({ userId: query.userId });
+  if (query.rating !== void 0) conditions.push({ rating: query.rating });
+  if (query.searchTerm) {
+    conditions.push({
+      OR: [
+        { title: { contains: query.searchTerm, mode: "insensitive" } },
+        { comment: { contains: query.searchTerm, mode: "insensitive" } }
+      ]
+    });
+  }
+  const where = { AND: conditions };
+  const [result, total] = await Promise.all([
+    prisma.productReviews.findMany({
+      where,
+      select: {
+        id: true,
+        productId: true,
+        userId: true,
+        rating: true,
+        title: true,
+        comment: true,
+        isVerifiedPurchase: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            image: true
+          }
+        },
+        product: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            image: true
+          }
+        }
+      },
+      orderBy: { [sortBy]: sortOrder },
+      skip: (page - 1) * limit,
+      take: limit
+    }),
+    prisma.productReviews.count({ where })
+  ]);
+  return {
+    result,
+    meta: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    }
+  };
+};
+var getProductReviewStatisticsFromDB = async (productId) => {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    productId
+  )) {
+    throw new appError_default(httpStatus23.BAD_REQUEST, "Invalid product ID.");
+  }
+  const where = {
+    productId,
+    status: PUBLIC_PRODUCT_REVIEW_STATUS,
+    product: {
+      isDeleted: false,
+      status: "ACTIVE"
+    },
+    user: { isDeleted: false }
+  };
+  const [product, aggregate, ratingGroups, verifiedPurchaseReviewCount] = await Promise.all([
+    prisma.products.findFirst({
+      where: {
+        id: productId,
+        isDeleted: false,
+        status: "ACTIVE"
+      },
+      select: { id: true }
+    }),
+    prisma.productReviews.aggregate({
+      where,
+      _avg: { rating: true },
+      _count: { _all: true }
+    }),
+    prisma.productReviews.groupBy({
+      by: ["rating"],
+      where,
+      _count: { _all: true }
+    }),
+    prisma.productReviews.count({
+      where: {
+        ...where,
+        isVerifiedPurchase: true
+      }
+    })
+  ]);
+  if (!product) {
+    throw new appError_default(
+      httpStatus23.NOT_FOUND,
+      "An active product with this ID was not found."
+    );
+  }
+  const distributionByRating = new Map(
+    ratingGroups.map((group) => [group.rating, group._count._all])
+  );
+  const ratingDistribution = [1, 2, 3, 4, 5].map((rating) => ({
+    rating,
+    count: distributionByRating.get(rating) ?? 0
+  }));
+  return {
+    productId,
+    averageRating: aggregate._avg.rating,
+    totalReviews: aggregate._count._all,
+    verifiedPurchaseReviewCount,
+    ratingDistribution
+  };
+};
+var getPendingProductReviewsFromDB = async (query) => getAllProductReviewsFromDB(
+  {
+    ...query,
+    status: "PENDING"
+  },
+  "ADMIN"
+);
+var moderateProductReviewOnDB = async (performerId, reviewId, payload) => {
+  if (!performerId) {
+    throw new appError_default(httpStatus23.UNAUTHORIZED, "Authentication is required.");
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    reviewId
+  )) {
+    throw new appError_default(httpStatus23.BAD_REQUEST, "Invalid product review ID.");
+  }
+  const moderator = await prisma.users.findUnique({
+    where: { id: performerId },
+    select: {
+      isDeleted: true,
+      role: true,
+      status: true
+    }
+  });
+  if (!moderator || moderator.isDeleted) {
+    throw new appError_default(httpStatus23.NOT_FOUND, "User not found.");
+  }
+  if (moderator.status !== "ACTIVE" || moderator.role !== "ADMIN" && moderator.role !== "SUPER_ADMIN") {
+    throw new appError_default(
+      httpStatus23.FORBIDDEN,
+      "Only active admins can moderate product reviews."
+    );
+  }
+  const review = await prisma.productReviews.findFirst({
+    where: {
+      id: reviewId,
+      product: { isDeleted: false }
+    },
+    select: { id: true }
+  });
+  if (!review) {
+    throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+  }
+  try {
+    return await prisma.productReviews.update({
+      where: { id: reviewId },
+      data: { status: payload.status },
+      select: {
+        id: true,
+        productId: true,
+        userId: true,
+        rating: true,
+        title: true,
+        comment: true,
+        isVerifiedPurchase: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true
+      }
+    });
+  } catch (error) {
+    if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2025") {
+      throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+    }
+    throw error;
+  }
+};
+var ProductReviewServices = {
+  createProductReviewOnDB,
+  getAllProductReviewsFromDB,
+  getSpecificProductReviewFromDB,
+  updateProductReviewOnDB,
+  deleteProductReviewFromDB,
+  getProductReviewStatisticsFromDB,
+  getPendingProductReviewsFromDB,
+  moderateProductReviewOnDB
+};
+
+// src/modules/productReview/productReview.controller.ts
+var getRouteParam3 = (req, name) => {
+  const value = req.params[name];
+  if (typeof value !== "string") {
+    throw new appError_default(httpStatus24.BAD_REQUEST, `Invalid ${name}.`);
+  }
+  return value;
+};
+var createProductReview = catchAsync_default(async (req, res) => {
+  const result = await ProductReviewServices.createProductReviewOnDB(
+    req.user?.id,
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Product review created and submitted for moderation.",
+    statusCode: httpStatus24.CREATED,
+    data: result
+  });
+});
+var getAllProductReviews = catchAsync_default(async (req, res) => {
+  const result = await ProductReviewServices.getAllProductReviewsFromDB(
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Product reviews retrieved successfully.",
+    statusCode: httpStatus24.OK,
+    data: result
+  });
+});
+var getSpecificProductReview = catchAsync_default(
+  async (req, res) => {
+    const result = await ProductReviewServices.getSpecificProductReviewFromDB(
+      getRouteParam3(req, "id")
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Product review retrieved successfully.",
+      statusCode: httpStatus24.OK,
+      data: result
+    });
+  }
+);
+var updateProductReview = catchAsync_default(async (req, res) => {
+  const result = await ProductReviewServices.updateProductReviewOnDB(
+    req.user?.id,
+    getRouteParam3(req, "id"),
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Product review updated successfully.",
+    statusCode: httpStatus24.OK,
+    data: result
+  });
+});
+var deleteProductReview = catchAsync_default(async (req, res) => {
+  const result = await ProductReviewServices.deleteProductReviewFromDB(
+    req.user?.id,
+    getRouteParam3(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Product review deleted successfully.",
+    statusCode: httpStatus24.OK,
+    data: result
+  });
+});
+var getProductReviewStatistics = catchAsync_default(
+  async (req, res) => {
+    const result = await ProductReviewServices.getProductReviewStatisticsFromDB(
+      getRouteParam3(req, "productId")
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Product review statistics retrieved successfully.",
+      statusCode: httpStatus24.OK,
+      data: result
+    });
+  }
+);
+var getPendingProductReviews = catchAsync_default(
+  async (req, res) => {
+    const result = await ProductReviewServices.getPendingProductReviewsFromDB(
+      req.query
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Pending product reviews retrieved successfully.",
+      statusCode: httpStatus24.OK,
+      data: result
+    });
+  }
+);
+var moderateProductReview = catchAsync_default(
+  async (req, res) => {
+    const result = await ProductReviewServices.moderateProductReviewOnDB(
+      req.user?.id,
+      getRouteParam3(req, "id"),
+      req.body
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Product review moderated successfully.",
+      statusCode: httpStatus24.OK,
+      data: result
+    });
+  }
+);
+var ProductReviewController = {
+  createProductReview,
+  getAllProductReviews,
+  getSpecificProductReview,
+  updateProductReview,
+  deleteProductReview,
+  getProductReviewStatistics,
+  getPendingProductReviews,
+  moderateProductReview
+};
+
+// src/modules/productReview/productReview.routes.ts
+var router11 = Router11();
+router11.get(
+  "/pending",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest_default({
+    query: getProductReviewsQuerySchema
+  }),
+  ProductReviewController.getPendingProductReviews
+);
+router11.get(
+  "/stats/:productId",
+  validateRequest_default({
+    params: productReviewProductIdParamsSchema
+  }),
+  ProductReviewController.getProductReviewStatistics
+);
+router11.post(
+  "/",
+  auth(UserRoles.CUSTOMER),
+  uploadTextOnly(),
+  validateRequest_default({
+    body: createProductReviewValidationSchema
+  }),
+  ProductReviewController.createProductReview
+);
+router11.get(
+  "/",
+  validateRequest_default({
+    query: getProductReviewsQuerySchema
+  }),
+  ProductReviewController.getAllProductReviews
+);
+router11.get(
+  "/:id",
+  validateRequest_default({
+    params: productReviewIdParamsSchema
+  }),
+  ProductReviewController.getSpecificProductReview
+);
+router11.patch(
+  "/:id/moderation",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  uploadTextOnly(),
+  validateRequest_default({
+    params: productReviewIdParamsSchema,
+    body: moderateProductReviewValidationSchema
+  }),
+  ProductReviewController.moderateProductReview
+);
+router11.patch(
+  "/:id/update",
+  auth(),
+  uploadTextOnly(),
+  validateRequest_default({
+    params: productReviewIdParamsSchema,
+    body: updateProductReviewValidationSchema
+  }),
+  ProductReviewController.updateProductReview
+);
+router11.delete(
+  "/:id/delete",
+  auth(),
+  validateRequest_default({
+    params: productReviewIdParamsSchema
+  }),
+  ProductReviewController.deleteProductReview
+);
+var productReviewRoutes = router11;
+
+// src/modules/cartItems/cartItems.routes.ts
+import { Router as Router12 } from "express";
+
+// src/modules/cartItems/cartItems.controller.ts
+import httpStatus27 from "http-status";
+
+// src/modules/cartItems/cartItems.service.ts
+import httpStatus26 from "http-status";
+
+// src/modules/cart/cart.service.ts
+import httpStatus25 from "http-status";
+
+// src/modules/cart/cart.consts.ts
+var MAX_CART_TOTAL_AMOUNT = 9999999999e-2;
+var cartUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+var cartItemSelect = {
+  id: true,
+  cartId: true,
+  variantId: true,
+  quantity: true,
+  createdAt: true,
+  updatedAt: true,
+  variant: {
+    select: {
+      id: true,
+      productId: true,
+      sku: true,
+      barcode: true,
+      color: true,
+      colorCode: true,
+      size: true,
+      price: true,
+      salePrice: true,
+      stock: true,
+      reservedStock: true,
+      status: true,
+      isDeleted: true,
+      image: true,
+      product: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          image: true,
+          status: true,
+          isDeleted: true
+        }
+      }
+    }
+  }
+};
+var cartDetailSelect = {
+  id: true,
+  userId: true,
+  totalAmount: true,
+  createdAt: true,
+  updatedAt: true,
+  items: {
+    select: cartItemSelect,
+    orderBy: { createdAt: "desc" }
+  }
+};
+
+// src/modules/cart/cart.service.ts
+var requireUserId = (userId) => {
+  if (!userId) {
+    throw new appError_default(httpStatus25.UNAUTHORIZED, "Authentication is required.");
+  }
+  return userId;
+};
+var assertCartUuid = (id, label) => {
+  if (!cartUuidPattern.test(id)) {
+    throw new appError_default(httpStatus25.BAD_REQUEST, `Invalid ${label}.`);
+  }
+};
+var calculateCartItemSubtotal = (item) => {
+  const unitPrice = item.variant.salePrice ?? item.variant.price;
+  return {
+    unitPrice,
+    subtotal: new prismaNamespace_exports.Decimal(unitPrice).mul(item.quantity)
+  };
+};
+var recalculateCartTotal = async (tx, cartId) => {
+  const cart = await tx.carts.findUnique({
+    where: { id: cartId },
+    select: { totalAmount: true }
+  });
+  if (!cart) {
+    throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+  }
+  const items = await tx.cartItems.findMany({
+    where: { cartId },
+    select: {
+      quantity: true,
+      variant: {
+        select: {
+          price: true,
+          salePrice: true
+        }
+      }
+    }
+  });
+  const totalAmount = items.reduce(
+    (total, item) => total.plus(calculateCartItemSubtotal(item).subtotal),
+    new prismaNamespace_exports.Decimal(0)
+  );
+  if (totalAmount.greaterThan(MAX_CART_TOTAL_AMOUNT)) {
+    throw new appError_default(
+      httpStatus25.BAD_REQUEST,
+      "Cart total exceeds the maximum supported amount."
+    );
+  }
+  if (!cart.totalAmount.equals(totalAmount)) {
+    await tx.carts.update({
+      where: { id: cartId },
+      data: { totalAmount }
+    });
+  }
+  return totalAmount;
+};
+var addItemSubtotals = (cart) => ({
+  ...cart,
+  items: cart.items.map((item) => ({
+    ...item,
+    ...calculateCartItemSubtotal(item)
+  }))
+});
+var readCartByIdInTransaction = async (tx, cartId) => {
+  const cart = await tx.carts.findUnique({
+    where: { id: cartId },
+    select: { id: true }
+  });
+  if (!cart) {
+    throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+  }
+  await recalculateCartTotal(tx, cartId);
+  const result = await tx.carts.findUnique({
+    where: { id: cartId },
+    select: cartDetailSelect
+  });
+  if (!result) {
+    throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+  }
+  return addItemSubtotals(result);
+};
+var createCartOnDB = async (userId) => {
+  const ownerId = requireUserId(userId);
+  return prisma.$transaction(async (tx) => {
+    const creation = await tx.carts.createMany({
+      data: {
+        userId: ownerId,
+        totalAmount: new prismaNamespace_exports.Decimal(0)
+      },
+      skipDuplicates: true
+    });
+    const cart = await tx.carts.findUnique({
+      where: { userId: ownerId },
+      select: { id: true }
+    });
+    if (!cart) {
+      throw new appError_default(
+        httpStatus25.INTERNAL_SERVER_ERROR,
+        "Cart could not be created."
+      );
+    }
+    return {
+      cart: await readCartByIdInTransaction(tx, cart.id),
+      created: creation.count > 0
+    };
+  });
+};
+var getMyCartFromDB = async (userId) => {
+  const ownerId = requireUserId(userId);
+  return prisma.$transaction(async (tx) => {
+    const cart = await tx.carts.findUnique({
+      where: { userId: ownerId },
+      select: { id: true }
+    });
+    if (!cart) {
+      throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+    }
+    return readCartByIdInTransaction(tx, cart.id);
+  });
+};
+var getCartByIdFromDB = async (userId, cartId) => {
+  const ownerId = requireUserId(userId);
+  assertCartUuid(cartId, "cart ID");
+  return prisma.$transaction(async (tx) => {
+    const cart = await tx.carts.findFirst({
+      where: { id: cartId, userId: ownerId },
+      select: { id: true }
+    });
+    if (!cart) {
+      throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+    }
+    return readCartByIdInTransaction(tx, cart.id);
+  });
+};
+var deleteCartFromDB = async (userId, cartId) => {
+  const ownerId = requireUserId(userId);
+  assertCartUuid(cartId, "cart ID");
+  const deleted = await prisma.carts.deleteMany({
+    where: { id: cartId, userId: ownerId }
+  });
+  if (!deleted.count) {
+    throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+  }
+  return { id: cartId, deleted: true };
+};
+var clearCartItemsFromDB = async (userId, cartId) => {
+  const ownerId = requireUserId(userId);
+  assertCartUuid(cartId, "cart ID");
+  return prisma.$transaction(async (tx) => {
+    const cart = await tx.carts.findFirst({
+      where: { id: cartId, userId: ownerId },
+      select: { id: true }
+    });
+    if (!cart) {
+      throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+    }
+    await tx.cartItems.deleteMany({ where: { cartId: cart.id } });
+    return readCartByIdInTransaction(tx, cart.id);
+  });
+};
+var CartServices = {
+  createCartOnDB,
+  getMyCartFromDB,
+  getCartByIdFromDB,
+  deleteCartFromDB,
+  clearCartItemsFromDB
+};
+
+// src/modules/cartItems/cartItems.service.ts
+var requireUserId2 = (userId) => {
+  if (!userId) {
+    throw new appError_default(httpStatus26.UNAUTHORIZED, "Authentication is required.");
+  }
+  return userId;
+};
+var addItemSubtotal = (item) => ({
+  ...item,
+  ...calculateCartItemSubtotal(item)
+});
+var verifyAvailableStock = async (tx, variantId, quantity) => {
+  const variant = await tx.productVariants.findFirst({
+    where: {
+      id: variantId,
+      status: "ACTIVE",
+      isDeleted: false,
+      product: {
+        status: "ACTIVE",
+        isDeleted: false
+      }
+    },
+    select: {
+      stock: true,
+      reservedStock: true
+    }
+  });
+  if (!variant) {
+    throw new appError_default(
+      httpStatus26.NOT_FOUND,
+      "An active product variant for an active product was not found."
+    );
+  }
+  const availableStock = Math.max(0, variant.stock - variant.reservedStock);
+  if (quantity > availableStock) {
+    throw new appError_default(
+      httpStatus26.CONFLICT,
+      `Only ${availableStock} item(s) are currently available.`
+    );
+  }
+};
+var createCartItemOnDB = async (userId, payload) => {
+  const ownerId = requireUserId2(userId);
+  assertCartUuid(payload.variantId, "product variant ID");
+  return prisma.$transaction(async (tx) => {
+    const cart = await tx.carts.upsert({
+      where: { userId: ownerId },
+      update: {},
+      create: {
+        userId: ownerId,
+        totalAmount: new prismaNamespace_exports.Decimal(0)
+      },
+      select: { id: true }
+    });
+    const existing = await tx.cartItems.findFirst({
+      where: { cartId: cart.id, variantId: payload.variantId },
+      select: { id: true, quantity: true }
+    });
+    const nextQuantity = (existing?.quantity ?? 0) + payload.quantity;
+    await verifyAvailableStock(tx, payload.variantId, nextQuantity);
+    if (existing) {
+      await tx.cartItems.update({
+        where: { id: existing.id },
+        data: { quantity: nextQuantity }
+      });
+    } else {
+      await tx.cartItems.create({
+        data: {
+          cartId: cart.id,
+          variantId: payload.variantId,
+          quantity: nextQuantity
+        }
+      });
+    }
+    const cartTotal = await recalculateCartTotal(tx, cart.id);
+    const item = await tx.cartItems.findFirst({
+      where: { cartId: cart.id, variantId: payload.variantId },
+      select: cartItemSelect
+    });
+    if (!item) {
+      throw new appError_default(
+        httpStatus26.INTERNAL_SERVER_ERROR,
+        "Cart item could not be retrieved after it was saved."
+      );
+    }
+    return {
+      item: addItemSubtotal(item),
+      cartTotal,
+      created: !existing
+    };
+  });
+};
+var getCartItemsFromDB = async (userId, query) => {
+  const ownerId = requireUserId2(userId);
+  if (query.variantId) {
+    assertCartUuid(query.variantId, "product variant ID");
+  }
+  const cart = await prisma.carts.findUnique({
+    where: { userId: ownerId },
+    select: { id: true }
+  });
+  if (!cart) {
+    return {
+      result: [],
+      meta: { page: query.page, limit: query.limit, total: 0 }
+    };
+  }
+  const where = {
+    cartId: cart.id,
+    ...query.variantId && { variantId: query.variantId }
+  };
+  const [items, total] = await Promise.all([
+    prisma.cartItems.findMany({
+      where,
+      select: cartItemSelect,
+      orderBy: { createdAt: "desc" },
+      skip: (query.page - 1) * query.limit,
+      take: query.limit
+    }),
+    prisma.cartItems.count({ where })
+  ]);
+  return {
+    result: items.map(addItemSubtotal),
+    meta: { page: query.page, limit: query.limit, total }
+  };
+};
+var getCartItemFromDB = async (userId, itemId) => {
+  const ownerId = requireUserId2(userId);
+  assertCartUuid(itemId, "cart item ID");
+  const item = await prisma.cartItems.findFirst({
+    where: {
+      id: itemId,
+      cart: { userId: ownerId }
+    },
+    select: cartItemSelect
+  });
+  if (!item) {
+    throw new appError_default(httpStatus26.NOT_FOUND, "Cart item not found.");
+  }
+  return addItemSubtotal(item);
+};
+var updateCartItemOnDB = async (userId, itemId, payload) => {
+  const ownerId = requireUserId2(userId);
+  assertCartUuid(itemId, "cart item ID");
+  return prisma.$transaction(async (tx) => {
+    const currentItem = await tx.cartItems.findFirst({
+      where: {
+        id: itemId,
+        cart: { userId: ownerId }
+      },
+      select: {
+        id: true,
+        cartId: true,
+        variantId: true,
+        quantity: true
+      }
+    });
+    if (!currentItem) {
+      throw new appError_default(httpStatus26.NOT_FOUND, "Cart item not found.");
+    }
+    if (payload.quantity > currentItem.quantity) {
+      await verifyAvailableStock(tx, currentItem.variantId, payload.quantity);
+    }
+    const updated = await tx.cartItems.updateMany({
+      where: { id: itemId, cartId: currentItem.cartId },
+      data: { quantity: payload.quantity }
+    });
+    if (!updated.count) {
+      throw new appError_default(httpStatus26.NOT_FOUND, "Cart item not found.");
+    }
+    const cartTotal = await recalculateCartTotal(tx, currentItem.cartId);
+    const item = await tx.cartItems.findFirst({
+      where: { id: itemId, cartId: currentItem.cartId },
+      select: cartItemSelect
+    });
+    if (!item) {
+      throw new appError_default(httpStatus26.NOT_FOUND, "Cart item not found.");
+    }
+    return {
+      item: addItemSubtotal(item),
+      cartTotal
+    };
+  });
+};
+var deleteCartItemFromDB = async (userId, itemId) => {
+  const ownerId = requireUserId2(userId);
+  assertCartUuid(itemId, "cart item ID");
+  return prisma.$transaction(async (tx) => {
+    const item = await tx.cartItems.findFirst({
+      where: {
+        id: itemId,
+        cart: { userId: ownerId }
+      },
+      select: { id: true, cartId: true }
+    });
+    if (!item) {
+      throw new appError_default(httpStatus26.NOT_FOUND, "Cart item not found.");
+    }
+    const deleted = await tx.cartItems.deleteMany({
+      where: { id: item.id, cartId: item.cartId }
+    });
+    if (!deleted.count) {
+      throw new appError_default(httpStatus26.NOT_FOUND, "Cart item not found.");
+    }
+    const cartTotal = await recalculateCartTotal(tx, item.cartId);
+    return { id: item.id, deleted: true, cartTotal };
+  });
+};
+var CartItemServices = {
+  createCartItemOnDB,
+  getCartItemsFromDB,
+  getCartItemFromDB,
+  updateCartItemOnDB,
+  deleteCartItemFromDB
+};
+
+// src/modules/cartItems/cartItems.controller.ts
+var getRouteParam4 = (req, name) => {
+  const value = req.params[name];
+  if (typeof value !== "string") {
+    throw new appError_default(httpStatus27.BAD_REQUEST, `Invalid ${name}.`);
+  }
+  return value;
+};
+var createCartItem = catchAsync_default(async (req, res) => {
+  const result = await CartItemServices.createCartItemOnDB(
+    req.user?.id,
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: result.created ? "Cart item added successfully." : "Cart item quantity updated successfully.",
+    statusCode: result.created ? httpStatus27.CREATED : httpStatus27.OK,
+    data: result
+  });
+});
+var getCartItems = catchAsync_default(async (req, res) => {
+  const result = await CartItemServices.getCartItemsFromDB(
+    req.user?.id,
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Cart items retrieved successfully.",
+    statusCode: httpStatus27.OK,
+    data: result.result,
+    meta: result.meta
+  });
+});
+var getCartItem = catchAsync_default(async (req, res) => {
+  const result = await CartItemServices.getCartItemFromDB(
+    req.user?.id,
+    getRouteParam4(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Cart item retrieved successfully.",
+    statusCode: httpStatus27.OK,
+    data: result
+  });
+});
+var updateCartItem = catchAsync_default(async (req, res) => {
+  const result = await CartItemServices.updateCartItemOnDB(
+    req.user?.id,
+    getRouteParam4(req, "id"),
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Cart item updated successfully.",
+    statusCode: httpStatus27.OK,
+    data: result
+  });
+});
+var deleteCartItem = catchAsync_default(async (req, res) => {
+  const result = await CartItemServices.deleteCartItemFromDB(
+    req.user?.id,
+    getRouteParam4(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Cart item deleted successfully.",
+    statusCode: httpStatus27.OK,
+    data: result
+  });
+});
+var CartItemController = {
+  createCartItem,
+  getCartItems,
+  getCartItem,
+  updateCartItem,
+  deleteCartItem
+};
+
+// src/modules/cartItems/cartItems.validations.ts
+import { z as z15 } from "zod";
+var quantitySchema = z15.coerce.number().int("Quantity must be a whole number.").min(1, "Quantity must be at least 1.").max(2147483647, "Quantity is too large.");
+var addCartItemValidationSchema = z15.object({
+  variantId: z15.string().uuid("Invalid product variant ID."),
+  quantity: quantitySchema
+}).strict();
+var updateCartItemValidationSchema = z15.object({
+  quantity: quantitySchema
+}).strict();
+var cartItemIdParamsSchema = z15.object({
+  id: z15.string().uuid("Invalid cart item ID.")
+}).strict();
+var getCartItemsQuerySchema = z15.object({
+  page: z15.coerce.number().int().min(1).max(1e6).default(1),
+  limit: z15.coerce.number().int().min(1).max(100).default(10),
+  variantId: z15.string().uuid("Invalid product variant ID.").optional()
+}).strict();
+
+// src/modules/cartItems/cartItems.routes.ts
+var router12 = Router12();
+router12.post(
+  "/",
+  auth(),
+  uploadTextOnly(),
+  validateRequest_default({ body: addCartItemValidationSchema }),
+  CartItemController.createCartItem
+);
+router12.get(
+  "/",
+  auth(),
+  validateRequest_default({ query: getCartItemsQuerySchema }),
+  CartItemController.getCartItems
+);
+router12.get(
+  "/:id",
+  auth(),
+  validateRequest_default({ params: cartItemIdParamsSchema }),
+  CartItemController.getCartItem
+);
+router12.patch(
+  "/:id/update",
+  auth(),
+  uploadTextOnly(),
+  validateRequest_default({
+    params: cartItemIdParamsSchema,
+    body: updateCartItemValidationSchema
+  }),
+  CartItemController.updateCartItem
+);
+router12.delete(
+  "/:id/delete",
+  auth(),
+  validateRequest_default({ params: cartItemIdParamsSchema }),
+  CartItemController.deleteCartItem
+);
+var cartItemRoutes = router12;
+
+// src/modules/cart/cart.routes.ts
+import { Router as Router13 } from "express";
+
+// src/modules/cart/cart.controller.ts
+import httpStatus28 from "http-status";
+var getRouteParam5 = (req, name) => {
+  const value = req.params[name];
+  if (typeof value !== "string") {
+    throw new appError_default(httpStatus28.BAD_REQUEST, `Invalid ${name}.`);
+  }
+  return value;
+};
+var createCart = catchAsync_default(async (req, res) => {
+  const result = await CartServices.createCartOnDB(req.user?.id);
+  sendResponse(res, {
+    success: true,
+    message: result.created ? "Cart created successfully." : "Cart retrieved successfully.",
+    statusCode: result.created ? httpStatus28.CREATED : httpStatus28.OK,
+    data: result.cart
+  });
+});
+var getMyCart = catchAsync_default(async (req, res) => {
+  const result = await CartServices.getMyCartFromDB(req.user?.id);
+  sendResponse(res, {
+    success: true,
+    message: "Cart retrieved successfully.",
+    statusCode: httpStatus28.OK,
+    data: result
+  });
+});
+var getCartById = catchAsync_default(async (req, res) => {
+  const result = await CartServices.getCartByIdFromDB(
+    req.user?.id,
+    getRouteParam5(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Cart retrieved successfully.",
+    statusCode: httpStatus28.OK,
+    data: result
+  });
+});
+var deleteCart = catchAsync_default(async (req, res) => {
+  const result = await CartServices.deleteCartFromDB(
+    req.user?.id,
+    getRouteParam5(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Cart deleted successfully.",
+    statusCode: httpStatus28.OK,
+    data: result
+  });
+});
+var clearCartItems = catchAsync_default(async (req, res) => {
+  const result = await CartServices.clearCartItemsFromDB(
+    req.user?.id,
+    getRouteParam5(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Cart items cleared successfully.",
+    statusCode: httpStatus28.OK,
+    data: result
+  });
+});
+var CartController = {
+  createCart,
+  getMyCart,
+  getCartById,
+  deleteCart,
+  clearCartItems
+};
+
+// src/modules/cart/cart.validations.ts
+import { z as z16 } from "zod";
+var cartIdParamsSchema = z16.object({
+  id: z16.string().uuid("Invalid cart ID.")
+}).strict();
+
+// src/modules/cart/cart.routes.ts
+var router13 = Router13();
+router13.post("/", auth(), CartController.createCart);
+router13.get("/", auth(), CartController.getMyCart);
+router13.get(
+  "/:id",
+  auth(),
+  validateRequest_default({ params: cartIdParamsSchema }),
+  CartController.getCartById
+);
+router13.delete(
+  "/:id/items",
+  auth(),
+  validateRequest_default({ params: cartIdParamsSchema }),
+  CartController.clearCartItems
+);
+router13.delete(
+  "/:id",
+  auth(),
+  validateRequest_default({ params: cartIdParamsSchema }),
+  CartController.deleteCart
+);
+var cartRoutes = router13;
+
+// src/routes/index.ts
+var router14 = Router14();
+router14.use("/auth", authRoutes);
+router14.use("/user", userRoutes);
+router14.use("/address", addressRoutes);
+router14.use("/category", categoryRoutes);
+router14.use("/brand", brandRoutes);
+router14.use("/size-chart", sizeChartRoutes);
+router14.use("/size-chart-measurement", sizeChartMeasurementRoutes);
+router14.use("/product", productRoutes);
+router14.use("/product-image", productImageRoutes);
+router14.use("/product-variants", productVariantRoutes);
+router14.use("/product-review", productReviewRoutes);
+router14.use("/cart", cartRoutes);
+router14.use("/cart-item", cartItemRoutes);
+var routes_default = router14;
 
 // src/middlewares/globalErrorHandler.ts
-import httpStatus21 from "http-status";
+import httpStatus29 from "http-status";
 import { ZodError } from "zod";
 var globalErrorHandler = (error, req, res, next) => {
-  let statusCode = httpStatus21.INTERNAL_SERVER_ERROR;
+  let statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
   let message = "Something went wrong!";
   let errorName = "InternalServerError";
   let errors = [];
@@ -7954,7 +10210,7 @@ var globalErrorHandler = (error, req, res, next) => {
     message = error.message;
     errorName = error.name;
   } else if (error instanceof ZodError) {
-    statusCode = httpStatus21.BAD_REQUEST;
+    statusCode = httpStatus29.BAD_REQUEST;
     message = "Validation failed!";
     errorName = "ZodError";
     errors = error.issues.map((issue) => ({
@@ -7962,90 +10218,90 @@ var globalErrorHandler = (error, req, res, next) => {
       message: issue.message
     }));
   } else if (error instanceof prismaNamespace_exports.PrismaClientValidationError) {
-    statusCode = httpStatus21.BAD_REQUEST;
+    statusCode = httpStatus29.BAD_REQUEST;
     message = "Invalid database query. Please check the provided data.";
     errorName = "PrismaValidationError";
   } else if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError) {
     errorName = "PrismaKnownRequestError";
     switch (error.code) {
       case "P2000":
-        statusCode = httpStatus21.BAD_REQUEST;
+        statusCode = httpStatus29.BAD_REQUEST;
         message = "The provided value is too long for this database column.";
         break;
       case "P2001":
-        statusCode = httpStatus21.NOT_FOUND;
+        statusCode = httpStatus29.NOT_FOUND;
         message = "The requested record does not exist.";
         break;
       case "P2002":
-        statusCode = httpStatus21.CONFLICT;
+        statusCode = httpStatus29.CONFLICT;
         message = "A record with this value already exists.";
         break;
       case "P2003":
-        statusCode = httpStatus21.BAD_REQUEST;
+        statusCode = httpStatus29.BAD_REQUEST;
         message = "Foreign key constraint failed.";
         break;
       case "P2004":
-        statusCode = httpStatus21.BAD_REQUEST;
+        statusCode = httpStatus29.BAD_REQUEST;
         message = "A database constraint failed.";
         break;
       case "P2011":
-        statusCode = httpStatus21.BAD_REQUEST;
+        statusCode = httpStatus29.BAD_REQUEST;
         message = "A required database field cannot be null.";
         break;
       case "P2012":
-        statusCode = httpStatus21.BAD_REQUEST;
+        statusCode = httpStatus29.BAD_REQUEST;
         message = "A required value is missing.";
         break;
       case "P2014":
-        statusCode = httpStatus21.BAD_REQUEST;
+        statusCode = httpStatus29.BAD_REQUEST;
         message = "The requested change violates a relation constraint.";
         break;
       case "P2015":
       case "P2018":
-        statusCode = httpStatus21.NOT_FOUND;
+        statusCode = httpStatus29.NOT_FOUND;
         message = "A related record could not be found.";
         break;
       case "P2025":
-        statusCode = httpStatus21.NOT_FOUND;
+        statusCode = httpStatus29.NOT_FOUND;
         message = "The requested record was not found.";
         break;
       case "P2023":
-        statusCode = httpStatus21.BAD_REQUEST;
+        statusCode = httpStatus29.BAD_REQUEST;
         message = "Invalid data provided for a database field.";
         break;
       default:
-        statusCode = httpStatus21.INTERNAL_SERVER_ERROR;
+        statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
         message = "A database operation failed.";
     }
   } else if (error instanceof prismaNamespace_exports.PrismaClientInitializationError) {
     errorName = "PrismaInitializationError";
     switch (error.errorCode) {
       case "P1000":
-        statusCode = httpStatus21.INTERNAL_SERVER_ERROR;
+        statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
         message = "Database authentication failed.";
         break;
       case "P1001":
-        statusCode = httpStatus21.SERVICE_UNAVAILABLE;
+        statusCode = httpStatus29.SERVICE_UNAVAILABLE;
         message = "Unable to connect to the database server.";
         break;
       case "P1002":
-        statusCode = httpStatus21.SERVICE_UNAVAILABLE;
+        statusCode = httpStatus29.SERVICE_UNAVAILABLE;
         message = "Database connection timed out.";
         break;
       case "P1003":
-        statusCode = httpStatus21.INTERNAL_SERVER_ERROR;
+        statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
         message = "The requested database does not exist.";
         break;
       default:
-        statusCode = httpStatus21.INTERNAL_SERVER_ERROR;
+        statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
         message = "Database initialization failed.";
     }
   } else if (error instanceof prismaNamespace_exports.PrismaClientUnknownRequestError) {
-    statusCode = httpStatus21.INTERNAL_SERVER_ERROR;
+    statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
     message = "An unknown database query error occurred.";
     errorName = "PrismaUnknownRequestError";
   } else if (error instanceof prismaNamespace_exports.PrismaClientRustPanicError) {
-    statusCode = httpStatus21.INTERNAL_SERVER_ERROR;
+    statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
     message = "A critical database engine error occurred.";
     errorName = "PrismaRustPanicError";
   } else if (error instanceof Error) {

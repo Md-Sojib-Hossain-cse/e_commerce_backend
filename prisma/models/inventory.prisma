@@ -1,13 +1,23 @@
 model Inventories {
   id               String   @id @default(uuid()) @db.Uuid
-  variantId        String   @unique @db.Uuid
+  variantId        String   @db.Uuid
+  warehouseId      String   @db.Uuid
   quantityOnHand   Int
   quantityReserved Int
   reOrderLevel     Int
+  isDeleted        Boolean  @default(false)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt()
 
-  variant ProductVariants @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  variant   ProductVariants @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  warehouse Warehouses      @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
 
-  stocks StockManagements[]
+  stocks                    StockManagements[]
+  sourceOperationItems      StockOperationItems[] @relation("SourceInventory")
+  destinationOperationItems StockOperationItems[] @relation("DestinationInventory")
+
+  @@unique([variantId, warehouseId])
+  @@index([warehouseId])
+  @@index([quantityOnHand, quantityReserved])
 }
+

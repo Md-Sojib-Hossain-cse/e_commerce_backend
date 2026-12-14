@@ -1,0 +1,29 @@
+model StockOperations {
+  id                     String               @id @default(uuid()) @db.Uuid
+  type                   StockOperationType
+  status                 StockOperationStatus @default(COMPLETED)
+  warehouseId            String               @db.Uuid
+  destinationWarehouseId String?              @db.Uuid
+  orderId                String?              @db.Uuid
+  supplier               String?              @db.VarChar(150)
+  reference              String?              @db.VarChar(100)
+  reason                 String?              @db.VarChar(255)
+  note                   String?              @db.VarChar(500)
+  idempotencyKey         String?              @unique @db.VarChar(100)
+  createdById            String               @db.Uuid
+  isDeleted              Boolean              @default(false)
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt()
+
+  warehouse            Warehouses            @relation("SourceWarehouse", fields: [warehouseId], references: [id], onDelete: Restrict)
+  destinationWarehouse Warehouses?           @relation("TargetWarehouse", fields: [destinationWarehouseId], references: [id], onDelete: Restrict)
+  order                Orders?               @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  createdBy            Users                 @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  items                StockOperationItems[]
+  movements            StockManagements[]
+
+  @@index([type, status, createdAt])
+  @@index([warehouseId, createdAt])
+  @@index([orderId])
+  @@unique([orderId, type])
+}

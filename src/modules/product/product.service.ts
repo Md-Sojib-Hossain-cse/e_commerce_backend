@@ -14,6 +14,10 @@ import { Prisma } from "../../../generated/prisma/client";
 import { randomUUID } from "crypto";
 import { deleteCloudinaryAssets, uploadImagesSafely } from "../../helper";
 import type { TUpdateProductPayload } from "./product.validations";
+import {
+  lockDefaultWarehouse,
+  syncLegacyVariantInventory,
+} from "../stockManagement/legacyStockSync";
 
 // 1. Stage 1 — Authentication and authorization
 //    - Check performerId.
@@ -384,12 +388,35 @@ const createProductOnDB = async (
 
       //create variant data
       if (variantData.length) {
+        await lockDefaultWarehouse(tx);
         await tx.productVariants.createMany({
           data: variantData.map((variant) => ({
             ...variant,
             productId: product.id,
           })),
         });
+        const createdVariants = await tx.productVariants.findMany({
+          where: {
+            productId: product.id,
+            sku: { in: variantData.map((variant) => variant.sku) },
+            isDeleted: false,
+          },
+          select: {
+            id: true,
+            stock: true,
+            reservedStock: true,
+            lowStockThreshold: true,
+          },
+        });
+        for (const variant of createdVariants) {
+          await syncLegacyVariantInventory(tx, {
+            variantId: variant.id,
+            stock: variant.stock,
+            reservedStock: variant.reservedStock,
+            lowStockThreshold: variant.lowStockThreshold,
+            performedById: performerId,
+          });
+        }
       }
 
       //create gallery data
@@ -428,6 +455,7 @@ const verifyProductManager = async (performerId: string | undefined) => {
   const performer = await prisma.users.findUnique({
     where: { id: performerId },
     select: {
+      id: true,
       isDeleted: true,
       role: true,
       status: true,
@@ -447,6 +475,7 @@ const verifyProductManager = async (performerId: string | undefined) => {
       "You do not have permission to manage products.",
     );
   }
+  return performer.id;
 };
 
 const uploadImagesInBatches = async (
@@ -467,7 +496,7 @@ const updateProductOnDB = async (
   const uploadedPublicIds: string[] = [];
 
   try {
-    await verifyProductManager(performerId);
+    const managerId = await verifyProductManager(performerId);
 
     if (!isValidProductId(productId)) {
       throw new AppError(httpStatus.BAD_REQUEST, "Invalid product ID.");
@@ -613,6 +642,7 @@ const updateProductOnDB = async (
             salePrice: true,
             stock: true,
             reservedStock: true,
+            lowStockThreshold: true,
           },
         },
         gallery: {
@@ -904,6 +934,7 @@ const updateProductOnDB = async (
               salePrice: true,
               stock: true,
               reservedStock: true,
+              lowStockThreshold: true,
             },
           },
           gallery: {
@@ -918,6 +949,9 @@ const updateProductOnDB = async (
 
       if (!currentProduct) {
         throw new AppError(httpStatus.NOT_FOUND, "Product not found.");
+      }
+      if (variants !== undefined) {
+        await lockDefaultWarehouse(tx);
       }
 
       const nextPrice = productFields.price ?? Number(currentProduct.price);
@@ -1094,6 +1128,53 @@ const updateProductOnDB = async (
           where: removedWhere,
           select: { id: true, imagePublicId: true },
         });
+        if (removedVariants.length) {
+          const removedVariantIds = removedVariants.map((variant) => variant.id);
+          for (const variantId of [...removedVariantIds].sort()) {
+            await tx.$queryRaw<{ id: string }[]>`
+              SELECT "id" FROM "ProductVariants"
+              WHERE "id" = ${variantId}::uuid AND "isDeleted" = false
+              FOR UPDATE
+            `;
+          }
+          const inventories = await tx.inventories.findMany({
+            where: {
+              variantId: { in: removedVariantIds },
+              isDeleted: false,
+            },
+            select: {
+              variantId: true,
+              quantityOnHand: true,
+              quantityReserved: true,
+            },
+          });
+          if (
+            inventories.some(
+              (inventory) =>
+                inventory.quantityOnHand > 0 || inventory.quantityReserved > 0,
+            )
+          ) {
+            throw new AppError(
+              httpStatus.CONFLICT,
+              "Variants with physical or reserved stock cannot be removed.",
+            );
+          }
+          const activeOperation = await tx.stockOperationItems.findFirst({
+            where: {
+              variantId: { in: removedVariantIds },
+              operation: {
+                status: { in: ["PENDING", "APPROVED", "IN_TRANSIT", "RESERVED"] },
+              },
+            },
+            select: { id: true },
+          });
+          if (activeOperation) {
+            throw new AppError(
+              httpStatus.CONFLICT,
+              "Variants referenced by active stock operations cannot be removed.",
+            );
+          }
+        }
         obsoletePublicIds.push(
           ...removedVariants.map((variant) => variant.imagePublicId),
         );
@@ -1160,13 +1241,6 @@ const updateProductOnDB = async (
               ...(variant.salePrice !== undefined && {
                 salePrice: variant.salePrice,
               }),
-              ...(variant.stock !== undefined && { stock: variant.stock }),
-              ...(variant.reservedStock !== undefined && {
-                reservedStock: variant.reservedStock,
-              }),
-              ...(variant.lowStockThreshold !== undefined && {
-                lowStockThreshold: variant.lowStockThreshold,
-              }),
               ...(variant.status !== undefined && {
                 status: variant.status,
               }),
@@ -1184,6 +1258,22 @@ const updateProductOnDB = async (
                 data,
               });
             }
+            if (
+              variant.stock !== undefined ||
+              variant.reservedStock !== undefined ||
+              variant.lowStockThreshold !== undefined
+            ) {
+              await syncLegacyVariantInventory(tx, {
+                variantId: variant.id,
+                ...(variant.stock !== undefined && { stock: variant.stock }),
+                ...(variant.reservedStock !== undefined && {
+                  reservedStock: variant.reservedStock,
+                }),
+                lowStockThreshold:
+                  variant.lowStockThreshold ?? existing.lowStockThreshold,
+                performedById: managerId,
+              });
+            }
           } else {
             if (
               !uploadedImage ||
@@ -1198,7 +1288,7 @@ const updateProductOnDB = async (
             }
 
             const salePrice = variant.salePrice;
-            await tx.productVariants.create({
+            const createdVariant = await tx.productVariants.create({
               data: {
                 productId,
                 sku: variant.sku,
@@ -1219,6 +1309,14 @@ const updateProductOnDB = async (
                 }),
                 ...(variant.size !== undefined && { size: variant.size }),
               },
+              select: { id: true },
+            });
+            await syncLegacyVariantInventory(tx, {
+              variantId: createdVariant.id,
+              stock: variant.stock,
+              reservedStock: variant.reservedStock ?? 0,
+              lowStockThreshold: variant.lowStockThreshold ?? 10,
+              performedById: managerId,
             });
           }
         }
@@ -1278,35 +1376,77 @@ const deleteProductFromDB = async (
     throw new AppError(httpStatus.BAD_REQUEST, "Invalid product ID.");
   }
 
-  const updated = await prisma.products.updateMany({
-    where: { id: productId, isDeleted: false },
-    data: { isDeleted: true },
-  });
-
-  if (!updated.count) {
-    const existingProduct = await prisma.products.findUnique({
-      where: { id: productId },
-      select: { isDeleted: true },
-    });
-
-    if (!existingProduct) {
-      throw new AppError(httpStatus.NOT_FOUND, "Product not found.");
+  return prisma.$transaction(async (tx) => {
+    const productRows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "Products"
+      WHERE "id" = ${productId}::uuid AND "isDeleted" = false
+      FOR UPDATE
+    `;
+    if (!productRows[0]) {
+      const existingProduct = await tx.products.findUnique({
+        where: { id: productId },
+        select: { id: true },
+      });
+      if (!existingProduct) {
+        throw new AppError(httpStatus.NOT_FOUND, "Product not found.");
+      }
+      throw new AppError(httpStatus.CONFLICT, "Product has already been deleted.");
     }
 
-    throw new AppError(
-      httpStatus.CONFLICT,
-      "Product has already been deleted.",
-    );
-  }
+    const variants = await tx.productVariants.findMany({
+      where: { productId, isDeleted: false },
+      select: { id: true },
+      orderBy: { id: "asc" },
+    });
+    for (const variant of variants) {
+      await tx.$queryRaw<{ id: string }[]>`
+        SELECT "id" FROM "ProductVariants"
+        WHERE "id" = ${variant.id}::uuid AND "isDeleted" = false
+        FOR UPDATE
+      `;
+    }
+    const inventory = await tx.inventories.aggregate({
+      where: {
+        variantId: { in: variants.map((variant) => variant.id) },
+        isDeleted: false,
+      },
+      _sum: { quantityOnHand: true, quantityReserved: true },
+    });
+    if (
+      (inventory._sum.quantityOnHand ?? 0) > 0 ||
+      (inventory._sum.quantityReserved ?? 0) > 0
+    ) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "A product with physical or reserved stock cannot be deleted.",
+      );
+    }
+    const activeOperation = await tx.stockOperationItems.findFirst({
+      where: {
+        variantId: { in: variants.map((variant) => variant.id) },
+        operation: {
+          status: { in: ["PENDING", "APPROVED", "IN_TRANSIT", "RESERVED"] },
+        },
+      },
+      select: { id: true },
+    });
+    if (activeOperation) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "A product referenced by active stock operations cannot be deleted.",
+      );
+    }
 
-  return prisma.products.findUnique({
-    where: { id: productId },
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      isDeleted: true,
-    },
+    return tx.products.update({
+      where: { id: productId },
+      data: { isDeleted: true },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        isDeleted: true,
+      },
+    });
   });
 };
 const getALlProductsFromDB = async (query: TGetAllProductQuery) => {
