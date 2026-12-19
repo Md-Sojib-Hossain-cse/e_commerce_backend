@@ -6,7 +6,7 @@ model Products {
   slug             String        @unique @db.VarChar(60)
   shortDescription String        @db.VarChar(100)
   description      String        @db.Text()
-  price            Decimal      @db.Decimal(10, 2)
+  price            Decimal       @db.Decimal(10, 2)
   salePrice        Decimal?      @db.Decimal(10, 2)
   image            String        @db.Text()
   imagePublicId    String        @db.Text()

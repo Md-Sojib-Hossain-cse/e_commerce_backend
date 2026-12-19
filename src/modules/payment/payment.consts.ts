@@ -1,0 +1,31 @@
+export const PAYMENT_DEFAULT_PAGE = 1;
+export const PAYMENT_DEFAULT_LIMIT = 10;
+export const PAYMENT_MAX_LIMIT = 100;
+export const PAYMENT_MAX_AMOUNT = 99_999_999.99;
+export const PAYMENT_REFUND_NUMBER_PREFIX = "R";
+export const PAYMENT_REFUND_NUMBER_LENGTH = 9;
+
+export const PAYMENT_VERIFICATION_STATUSES = [
+  "PAID",
+  "FAILED",
+  "CANCELLED",
+] as const;
+
+export const REFUND_STATUS_TRANSITIONS = {
+  PENDING: ["APPROVED", "REJECTED", "CANCELLED"],
+  APPROVED: ["PROCESSING", "CANCELLED"],
+  PROCESSING: ["COMPLETED", "FAILED"],
+  COMPLETED: [],
+  REJECTED: [],
+  FAILED: [],
+  CANCELLED: [],
+} as const;
+
+export const REFUND_STATUS_UPDATE_VALUES = [
+  "APPROVED",
+  "PROCESSING",
+  "COMPLETED",
+  "REJECTED",
+  "FAILED",
+  "CANCELLED",
+] as const;

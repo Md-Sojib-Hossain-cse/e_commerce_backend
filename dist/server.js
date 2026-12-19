@@ -62,7 +62,7 @@ var notFound = (req, res) => {
 };
 
 // src/routes/index.ts
-import { Router as Router14 } from "express";
+import { Router as Router21 } from "express";
 
 // src/modules/auth/auth.routes.ts
 import { Router } from "express";
@@ -147,6 +147,37 @@ var ProductReviewStatus = {
   APPROVED: "APPROVED",
   REJECTED: "REJECTED"
 };
+var OrderStatus = {
+  PENDING: "PENDING",
+  CONFIRMED: "CONFIRMED",
+  PROCESSING: "PROCESSING",
+  READY_TO_SHIP: "READY_TO_SHIP",
+  SHIPPED: "SHIPPED",
+  OUT_FOR_DELIVERY: "OUT_FOR_DELIVERY",
+  DELIVERED: "DELIVERED",
+  CANCELLED: "CANCELLED",
+  RETURNED: "RETURNED",
+  FAILED: "FAILED"
+};
+var ShippingStatus = {
+  PENDING: "PENDING",
+  CONFIRMED: "CONFIRMED",
+  PICKED_UP: "PICKED_UP",
+  IN_TRANSIT: "IN_TRANSIT",
+  OUT_FOR_DELIVERY: "OUT_FOR_DELIVERY",
+  DELIVERED: "DELIVERED",
+  FAILED: "FAILED",
+  RETURNED: "RETURNED"
+};
+var PaymentStatus = {
+  PENDING: "PENDING",
+  PROCESSING: "PROCESSING",
+  PAID: "PAID",
+  FAILED: "FAILED",
+  CANCELLED: "CANCELLED",
+  REFUNDED: "REFUNDED",
+  PARTIALLY_REFUNDED: "PARTIALLY_REFUNDED"
+};
 var MeasurementUnit = {
   CM: "CM",
   INCH: "INCH"
@@ -159,7 +190,7 @@ var config2 = {
   "clientVersion": "7.10.1",
   "engineVersion": "d1b3f377ca835d73fd50954a5e22128b9ebdd6b8",
   "activeProvider": "postgresql",
-  "inlineSchema": 'model Addresses {\n  id                   String      @id @default(uuid()) @db.Uuid\n  userId               String      @db.Uuid\n  name                 String      @db.VarChar(50)\n  phone                String      @db.VarChar(15)\n  addressType          AddressType\n  addressLine          String      @db.VarChar(100)\n  city                 String      @db.VarChar(30)\n  district             String      @db.VarChar(30)\n  postalCode           String?     @db.VarChar(6)\n  country              String      @db.VarChar(30)\n  landmark             String?     @db.Text()\n  deliveryInstructions String      @db.VarChar(150)\n  isDefaultBilling     Boolean?    @default(false)\n  isDefaultShipping    Boolean?    @default(false)\n  createdAt            DateTime?   @default(now())\n  updatedAt            DateTime?   @updatedAt()\n\n  user Users @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  @@index([userId])\n  @@index([userId, isDefaultBilling])\n  @@index([userId, isDefaultShipping])\n}\n\nmodel Banners {\n  id           String         @id @default(uuid()) @db.Uuid\n  title        String         @db.VarChar(30)\n  subtitle     String?        @db.VarChar(50)\n  description  String?        @db.VarChar(100)\n  image        String         @db.Text()\n  mobileImage  String?        @db.Text()\n  buttonText   String?        @db.VarChar(20)\n  buttonLink   String?        @db.Text()\n  position     BannerPosition @default(HOME_HERO)\n  startsAt     DateTime?\n  endsAt       DateTime\n  displayOrder Int            @db.SmallInt\n  status       BannerStatus   @default(DRAFT)\n  altText      String?        @db.VarChar(50)\n  createdAt    DateTime       @default(now())\n  updatedAt    DateTime       @updatedAt()\n\n  @@index([status, position])\n  @@index([displayOrder])\n  @@index([startsAt, endsAt])\n}\n\nmodel Brands {\n  id              String      @id @default(uuid()) @db.Uuid\n  name            String      @unique @db.VarChar(50)\n  slug            String      @unique @db.VarChar(60)\n  description     String?     @db.VarChar(255)\n  logo            String      @db.Text()\n  logoPublicId    String      @db.Text()\n  banner          String?     @db.Text()\n  bannerPublicId  String?     @db.Text()\n  website         String?     @db.Text()\n  isFeatured      Boolean     @default(false)\n  displayOrder    Int         @db.SmallInt\n  metaTitle       String?     @db.Text()\n  metaDescription String?     @db.Text()\n  status          BrandStatus @default(INACTIVE)\n\n  products Products[]\n\n  createdAt DateTime @default(now())\n  updatedAt DateTime @updatedAt()\n\n  @@index([status])\n  @@index([isFeatured])\n  @@index([displayOrder])\n}\n\nmodel Carts {\n  id          String   @id @default(uuid()) @db.Uuid\n  userId      String   @unique @db.Uuid\n  totalAmount Decimal  @db.Decimal(10, 2)\n  createdAt   DateTime @default(now())\n  updatedAt   DateTime @updatedAt()\n\n  user Users @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  items CartItems[]\n}\n\nmodel CartItems {\n  id        String   @id @default(uuid()) @db.Uuid\n  cartId    String   @db.Uuid\n  variantId String   @db.Uuid\n  quantity  Int\n  createdAt DateTime @default(now())\n  updatedAt DateTime @updatedAt()\n\n  cart    Carts           @relation(fields: [cartId], references: [id], onDelete: Cascade)\n  variant ProductVariants @relation(fields: [variantId], references: [id], onDelete: Cascade)\n\n  @@unique([cartId, variantId])\n  @@index([variantId])\n}\n\nmodel Categories {\n  id              String         @id @default(uuid()) @db.Uuid\n  creatorId       String         @db.Uuid\n  name            String         @unique @db.VarChar(25)\n  slug            String?        @unique @db.VarChar(30)\n  description     String?        @db.VarChar(255)\n  image           String?        @db.Text()\n  imagePublicId   String?        @db.Text()\n  parentId        String?        @db.Uuid\n  isFeatured      Boolean        @default(false)\n  displayOrder    Int?           @db.SmallInt\n  metaTitle       String?        @db.Text()\n  metaDescription String?        @db.Text()\n  isDeleted       Boolean        @default(false)\n  status          CategoryStatus @default(INACTIVE)\n  createdAt       DateTime       @default(now())\n  updatedAt       DateTime       @updatedAt()\n\n  createdBy       Users              @relation(fields: [creatorId], references: [id])\n  parent          Categories?        @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)\n  children        Categories[]       @relation("CategoryHierarchy")\n  categoryProduct CategoryProducts[]\n  sizeChart       SizeCharts[]\n\n  @@index([parentId])\n  @@index([status])\n  @@index([isFeatured])\n  @@index([displayOrder])\n}\n\nmodel CategoryProducts {\n  id         String @id @db.Uuid\n  productId  String @db.Uuid\n  categoryId String @db.Uuid\n\n  category Categories @relation(fields: [categoryId], references: [id])\n  product  Products   @relation(fields: [productId], references: [id])\n}\n\nmodel ContactMessages {\n  id        String                 @id @default(uuid()) @db.Uuid\n  userId    String?                @db.Uuid\n  name      String                 @db.VarChar(50)\n  email     String                 @db.VarChar(50)\n  phone     String?                @db.VarChar(15)\n  subject   String                 @db.VarChar(50)\n  message   String                 @db.Text()\n  category  ContactMessageCategory @default(GENERAL)\n  status    ContactMessageStatus   @default(NEW)\n  adminNote String?                @db.Text()\n  repliedAt DateTime?\n  createdAt DateTime               @default(now())\n  updatedAt DateTime               @updatedAt()\n\n  user Users? @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  @@index([userId])\n  @@index([status, createdAt])\n  @@index([email])\n  @@index([createdAt])\n}\n\nmodel Coupons {\n  id             String       @id @default(uuid()) @db.Uuid\n  code           String       @unique @db.VarChar(30)\n  name           String       @db.VarChar(50)\n  description    String?      @db.VarChar(255)\n  type           CouponType\n  value          Decimal      @db.Decimal(10, 2)\n  maxDiscount    Decimal?     @db.Decimal(10, 2)\n  minOrderAmount Decimal?     @db.Decimal(10, 2)\n  usageLimit     Int?\n  usagePerUser   Int?\n  usedCount      Int?         @default(0)\n  startsAt       DateTime?\n  expiresAt      DateTime?\n  firstOrderOnly Boolean      @default(false)\n  status         CouponStatus @default(INACTIVE)\n  createdAt      DateTime     @default(now())\n  updatedAt      DateTime     @updatedAt()\n\n  usages CouponUsages[]\n\n  @@index([status])\n  @@index([expiresAt])\n}\n\nmodel CouponUsages {\n  id             String   @id @default(uuid()) @db.Uuid\n  couponId       String   @db.Uuid\n  userId         String   @db.Uuid\n  orderId        String   @unique @db.Uuid\n  usedAt         DateTime\n  couponCode     String   @db.VarChar(30)\n  discountAmount Decimal  @default(0) @db.Decimal(10, 2)\n  createdAt      DateTime @default(now())\n  updatedAt      DateTime @updatedAt()\n\n  coupon Coupons @relation(fields: [couponId], references: [id])\n  user   Users   @relation(fields: [userId], references: [id])\n  order  Orders  @relation(fields: [orderId], references: [id], onDelete: Cascade)\n\n  @@unique([couponId, userId, orderId])\n  @@index([couponId, userId])\n}\n\nenum UserRoles {\n  CUSTOMER\n  SUPER_ADMIN\n  ADMIN\n  STUFF\n}\n\nenum UserStatus {\n  ACTIVE\n  INACTIVE\n  SUSPENDED\n}\n\nenum AddressType {\n  HOME\n  OFFICE\n  OTHER\n}\n\nenum StockManagementType {\n  PURCHASE\n  SALE\n  RETURN\n  RESTOCK\n  ADJUSTMENT\n  RESERVED\n  RELEASED\n}\n\nenum ProductVariantStatus {\n  ACTIVE\n  INACTIVE\n  OUT_OF_STOCK\n}\n\nenum ProductStatus {\n  DRAFT\n  ACTIVE\n  INACTIVE\n  ARCHIVED\n}\n\nenum CategoryStatus {\n  ACTIVE\n  INACTIVE\n  ARCHIVED\n}\n\nenum BrandStatus {\n  ACTIVE\n  INACTIVE\n  ARCHIVED\n}\n\nenum ProductReviewStatus {\n  PENDING\n  APPROVED\n  REJECTED\n}\n\nenum CouponType {\n  PERCENTAGE\n  FIXED_AMOUNT\n}\n\nenum CouponStatus {\n  ACTIVE\n  INACTIVE\n  EXPIRES\n}\n\nenum OrderStatus {\n  PENDING\n  CONFIRMED\n  PROCESSING\n  READY_TO_SHIP\n  SHIPPED\n  OUT_FOR_DELIVERY\n  DELIVERED\n  CANCELLED\n  RETURNED\n  FAILED\n}\n\nenum ShippingStatus {\n  PENDING\n  CONFIRMED\n  PICKED_UP\n  IN_TRANSIT\n  OUT_FOR_DELIVERY\n  DELIVERED\n  FAILED\n  RETURNED\n}\n\nenum PaymentMethod {\n  CASH_ON\n  CARD\n  MOBILE_BANKING\n}\n\nenum PaymentStatus {\n  PENDING\n  PROCESSING\n  PAID\n  FAILED\n  CANCELLED\n  REFUNDED\n  PARTIALLY_REFUNDED\n}\n\nenum RefundStatus {\n  PENDING\n  APPROVED\n  PROCESSING\n  COMPLETED\n  REJECTED\n  FAILED\n  CANCELLED\n}\n\nenum GatewayProvider {\n  CASH_ON\n  BKASH\n  STRIPE\n  SSLCOMMERZ\n}\n\nenum BannerPosition {\n  HOME_HERO\n  HOME_MIDDLE\n  HOME_BOTTOM\n  CATEGORY\n}\n\nenum BannerStatus {\n  DRAFT\n  ARCHIVED\n  INACTIVE\n  ACTIVE\n}\n\nenum FaqStatus {\n  DRAFT\n  PUBLISHED\n  ARCHIVED\n}\n\nenum NotificationType {\n  ORDER\n  PAYMENT\n  SHIPPING\n  PROMOTION\n  ACCOUNT\n  SYSTEM\n}\n\nenum NotificationPriority {\n  LOW\n  NORMAL\n  HIGH\n  URGENT\n}\n\nenum NotificationChannels {\n  IN_APP\n  EMAIL\n  SMS\n  PUSH\n}\n\nenum ContactMessageCategory {\n  GENERAL\n  ORDER\n  PAYMENT\n  SHIPPING\n  RETURN_REFUND\n  PRODUCT\n  TECHNICAL\n  OTHER\n}\n\nenum ContactMessageStatus {\n  NEW\n  IN_PROGRESS\n  REPLIED\n  RESOLVED\n  SPAM\n}\n\nenum MeasurementUnit {\n  CM\n  INCH\n}\n\nmodel Faqs {\n  id           String    @id @default(uuid()) @db.Uuid\n  question     String    @db.VarChar(50)\n  answer       String    @db.VarChar(50)\n  category     String    @db.VarChar(30)\n  displayOrder Int       @db.SmallInt\n  status       FaqStatus @default(DRAFT)\n  createdAt    DateTime  @default(now())\n  updatedAt    DateTime  @updatedAt()\n\n  @@index([status, category])\n  @@index([displayOrder])\n}\n\nmodel Inventories {\n  id               String   @id @default(uuid()) @db.Uuid\n  variantId        String   @unique @db.Uuid\n  quantityOnHand   Int\n  quantityReserved Int\n  reOrderLevel     Int\n  createdAt        DateTime @default(now())\n  updatedAt        DateTime @updatedAt()\n\n  variant ProductVariants @relation(fields: [variantId], references: [id], onDelete: Cascade)\n\n  stocks StockManagements[]\n}\n\nmodel Notifications {\n  id            String               @id @default(uuid()) @db.Uuid\n  userId        String               @db.Uuid\n  title         String               @db.VarChar(30)\n  message       String               @db.VarChar(100)\n  type          NotificationType     @default(SYSTEM)\n  priority      NotificationPriority @default(NORMAL)\n  channel       NotificationChannels @default(IN_APP)\n  accountUrl    String               @db.Text()\n  metaData      Json                 @db.JsonB\n  isRead        Boolean              @default(false)\n  readAt        DateTime?\n  sentAt        DateTime?\n  failedAt      DateTime?\n  failureReason String?              @db.VarChar(200)\n  createdAt     DateTime             @default(now())\n  updatedAt     DateTime             @updatedAt()\n\n  user Users @relation(fields: [userId], references: [id])\n\n  @@index([userId, isRead, createdAt])\n  @@index([type, createdAt])\n  @@index([channel, sentAt])\n}\n\nmodel Orders {\n  id             String      @id @default(uuid()) @db.Uuid\n  orderNumber    String      @db.VarChar(15)\n  userId         String      @db.Uuid\n  customerName   String      @db.VarChar(50)\n  customerEmail  String      @db.VarChar(50)\n  customerPhone  String      @db.VarChar(15)\n  payment        Payments?\n  shipping       Shippings?\n  status         OrderStatus @default(PENDING)\n  subtotal       Decimal     @db.Decimal(10, 2)\n  discountAmount Decimal     @db.Decimal(10, 2)\n  shippingCost   Decimal     @db.Decimal(10, 2)\n  taxAmount      Decimal     @db.Decimal(10, 2)\n  totalAmount    Decimal     @db.Decimal(10, 2)\n  customerNote   String?     @db.VarChar(200)\n  adminNote      String?     @db.VarChar(200)\n  confirmedAt    DateTime?\n  cancelledAt    DateTime?\n  createdAt      DateTime    @default(now())\n  updatedAt      DateTime    @updatedAt()\n\n  user Users @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  couponUsages     CouponUsages?\n  refunds          Refunds?\n  shippingAddress  OrderAddresses?\n  items            OrderItems[]\n  stockManagements StockManagements[]\n\n  @@index([userId])\n  @@index([status])\n  @@index([createdAt])\n}\n\nmodel OrderAddresses {\n  id                   String   @id @default(uuid()) @db.Uuid\n  orderId              String   @unique @db.Uuid\n  name                 String   @db.VarChar(50)\n  phone                String   @db.VarChar(15)\n  addressLine          String   @db.VarChar(100)\n  city                 String   @db.VarChar(30)\n  district             String   @db.VarChar(30)\n  postalCode           String   @db.VarChar(15)\n  country              String   @db.VarChar(30)\n  landmark             String   @db.Text()\n  deliveryInstructions String?  @db.VarChar(200)\n  createdAt            DateTime @default(now())\n  updatedAt            DateTime @updatedAt()\n\n  order Orders @relation(fields: [orderId], references: [id], onDelete: Cascade)\n}\n\nmodel OrderItems {\n  id             String   @id @default(uuid()) @db.Uuid\n  orderId        String   @db.Uuid\n  variantId      String   @db.Uuid\n  description    String?  @db.VarChar(255)\n  categories     String\n  productName    String   @db.VarChar(100)\n  productSlug    String   @db.VarChar(110)\n  productImage   String   @db.Text()\n  sku            String   @db.VarChar(50)\n  variantName    String   @db.VarChar(100)\n  quantity       Int\n  unitPrice      Decimal  @db.Decimal(10, 2)\n  discountAmount Decimal  @default(0) @db.Decimal(10, 2)\n  totalPrice     Decimal  @db.Decimal(10, 2)\n  createdAt      DateTime @default(now())\n  updatedAt      DateTime @updatedAt()\n\n  order   Orders          @relation(fields: [orderId], references: [id], onDelete: Cascade)\n  variant ProductVariants @relation(fields: [variantId], references: [id], onDelete: Cascade)\n\n  stockManagements StockManagements[]\n\n  @@index([orderId])\n  @@index([variantId])\n}\n\nmodel PasswordReset {\n  id        String    @id @default(uuid()) @db.Uuid\n  userId    String    @db.Uuid\n  tokenHash String    @unique @db.Text()\n  expiresAt DateTime\n  usedAt    DateTime?\n  createdAt DateTime  @default(now())\n\n  user Users @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  @@index([userId])\n}\n\nmodel Payments {\n  id          String        @id @default(uuid()) @db.Uuid\n  orderId     String        @unique @db.Uuid\n  method      PaymentMethod @default(CASH_ON)\n  status      PaymentStatus @default(PENDING)\n  description String?       @db.Text()\n  amount      Decimal       @db.Decimal(10, 2)\n  currency    String        @default("BDT")\n  gatewayInfo Json          @db.JsonB\n  createdAt   DateTime      @default(now())\n  updatedAt   DateTime      @updatedAt()\n\n  order Orders @relation(fields: [orderId], references: [id], onDelete: Restrict)\n\n  refunds Refunds?\n\n  @@index([orderId])\n  @@index([status])\n  @@index([method])\n}\n\nmodel Products {\n  id               String        @id @default(uuid()) @db.Uuid\n  brandId          String?       @db.Uuid\n  sizeChartId      String?       @db.Uuid\n  name             String        @db.VarChar(50)\n  slug             String        @unique @db.VarChar(60)\n  shortDescription String        @db.VarChar(100)\n  description      String        @db.Text()\n  price            Decimal       @db.Decimal(10, 2)\n  salePrice        Decimal?      @db.Decimal(10, 2)\n  image            String        @db.Text()\n  imagePublicId    String        @db.Text()\n  status           ProductStatus @default(DRAFT)\n  isFeatured       Boolean       @default(false)\n  isNewArrival     Boolean       @default(false)\n  isBestSeller     Boolean       @default(false)\n  metaTitle        String?       @db.Text()\n  metaDescription  String?       @db.Text()\n  isDeleted        Boolean       @default(false)\n  publishedAt      DateTime?\n  createdAt        DateTime      @default(now())\n  updatedAt        DateTime      @updatedAt()\n\n  sizeChart SizeCharts? @relation(fields: [sizeChartId], references: [id], onDelete: SetNull)\n  brand     Brands?     @relation(fields: [brandId], references: [id], onDelete: SetNull)\n\n  gallery          ProductImages[]\n  variant          ProductVariants[]\n  review           ProductReviews[]\n  wishlistItems    WishlistItems[]\n  categoryProducts CategoryProducts[]\n\n  @@index([brandId])\n  @@index([status])\n  @@index([isFeatured])\n  @@index([createdAt])\n}\n\nmodel ProductImages {\n  id            String   @id @default(uuid()) @db.Uuid\n  productId     String   @db.Uuid\n  url           String   @db.Text()\n  imagePublicId String   @db.Text()\n  alt           String?  @db.Text()\n  logo          String?  @db.Text()\n  isPrimary     Boolean  @default(false)\n  sortOrder     Int      @db.SmallInt\n  isDeleted     Boolean  @default(false)\n  createdAt     DateTime @default(now())\n  updatedAt     DateTime @updatedAt()\n\n  product Products @relation(fields: productId, references: [id], onDelete: Cascade)\n\n  @@index([productId])\n}\n\nmodel ProductReviews {\n  id                 String              @id @default(uuid()) @db.Uuid\n  productId          String              @db.Uuid\n  userId             String              @db.Uuid\n  rating             Int\n  title              String?\n  comment            String              @db.VarChar(100)\n  isVerifiedPurchase Boolean             @default(false)\n  status             ProductReviewStatus @default(PENDING)\n  helpfulContent     Int?\n  createdAt          DateTime            @default(now())\n  updatedAt          DateTime            @updatedAt()\n\n  product Products @relation(fields: [productId], references: [id], onDelete: Cascade)\n  user    Users    @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  @@unique([userId, productId])\n  @@index([productId, status])\n  @@index([userId])\n  @@index([rating])\n}\n\nmodel ProductVariants {\n  id                String               @id @default(uuid()) @db.Uuid\n  productId         String               @db.Uuid\n  sku               String               @db.VarChar(20)\n  barcode           String?              @db.Text()\n  color             String?              @db.VarChar(15)\n  size              String?              @db.VarChar(5)\n  colorCode         String?              @db.VarChar(10)\n  unit_cost         Decimal?             @db.Decimal(10, 2)\n  price             Decimal              @db.Decimal(10, 2)\n  salePrice         Decimal?             @db.Decimal(10, 2)\n  stock             Int\n  reservedStock     Int\n  lowStockThreshold Int\n  image             String               @db.Text()\n  imagePublicId     String               @db.Text()\n  status            ProductVariantStatus @default(INACTIVE)\n  isDeleted         Boolean              @default(false)\n  createdAt         DateTime             @default(now())\n  updatedAt         DateTime             @updatedAt()\n\n  product Products @relation(fields: [productId], references: [id], onDelete: Cascade)\n\n  inventories Inventories?\n  cartItems   CartItems[]\n  orderItems  OrderItems[]\n\n  @@index([productId])\n  @@index([status])\n}\n\nmodel Refunds {\n  id                   String       @id @default(uuid()) @db.Uuid\n  orderId              String       @unique @db.Uuid\n  paymentId            String       @unique @db.Uuid\n  refundNumber         String       @db.VarChar(10)\n  amount               Decimal      @db.Decimal(10, 2)\n  currency             String       @db.VarChar(5)\n  description          String?      @db.VarChar(255)\n  status               RefundStatus @default(PENDING)\n  gatewayRefundId      String?      @db.Text()\n  transactionReference String?      @db.Text()\n  processedBy          String\n  processedAt          DateTime?\n  completedAt          DateTime?\n  createdAt            DateTime     @default(now())\n  updatedAt            DateTime     @updatedAt()\n\n  order   Orders   @relation(fields: [orderId], references: [id], onDelete: Restrict)\n  payment Payments @relation(fields: [paymentId], references: [id], onDelete: Restrict)\n\n  @@index([orderId])\n  @@index([paymentId])\n  @@index([status])\n  @@index([createdAt])\n}\n\nmodel Shippings {\n  id                String         @id @default(uuid()) @db.Uuid\n  orderId           String         @unique @db.Uuid\n  courierName       String?        @db.VarChar(30)\n  courierService    String?        @db.VarChar(30)\n  trackingNumber    String?        @unique @db.Text()\n  consignmentId     String?        @unique @db.Text()\n  status            ShippingStatus @default(PENDING)\n  estimatedDelivery DateTime?\n  shippingAt        DateTime?\n  deliveredAt       DateTime?\n  trackingUrl       String?        @db.Text()\n  deliveryNote      String?        @db.VarChar(200)\n  createdAt         DateTime       @default(now())\n  updatedAt         DateTime       @updatedAt()\n\n  order Orders @relation(fields: [orderId], references: [id], onDelete: Cascade)\n\n  @@index([orderId])\n  @@index([status])\n  @@index([consignmentId])\n}\n\nmodel SiteSettings {\n  id          String   @id @default(uuid()) @db.Uuid\n  key         String   @db.VarChar(30)\n  value       Json     @db.Json\n  group       String   @db.VarChar(30)\n  label       String?  @db.VarChar(30)\n  description String?  @db.VarChar(200)\n  isPublic    Boolean  @default(false)\n  createdAt   DateTime @default(now())\n  updatedAt   DateTime @updatedAt()\n\n  @@index([group])\n  @@index([isPublic])\n}\n\nmodel SizeCharts {\n  id          String          @id @default(uuid()) @db.Uuid\n  name        String          @unique @db.VarChar(150)\n  description String?         @db.Text()\n  categoryId  String?         @db.Uuid\n  unit        MeasurementUnit @default(CM)\n  isActive    Boolean         @default(true)\n  isDeleted   Boolean?        @default(false)\n\n  category Categories? @relation(fields: [categoryId], references: [id])\n\n  measurements SizeChartMeasurements[]\n  products     Products[]\n\n  createdAt DateTime @default(now())\n  updatedAt DateTime @updatedAt()\n}\n\nmodel SizeChartMeasurements {\n  id           String  @id @default(uuid()) @db.Uuid\n  sizeChartId  String  @db.Uuid\n  size         String  @db.VarChar(20)\n  measurements Json    @db.JsonB\n  sortOrder    Int     @db.SmallInt\n  isActive     Boolean @default(true)\n\n  sizeChart SizeCharts @relation(fields: [sizeChartId], references: [id], onDelete: Cascade)\n\n  @@unique([sizeChartId, size])\n  @@index([sizeChartId, sortOrder])\n}\n\nmodel StockManagements {\n  id            String              @id @default(uuid()) @db.Uuid\n  inventoryId   String              @db.Uuid\n  orderId       String?             @db.Uuid\n  orderItemId   String?             @db.Uuid\n  performedById String              @db.Uuid\n  type          StockManagementType\n  quantity      Int\n  stockBefore   Int\n  stockAfter    Int\n  note          String?             @db.VarChar(255)\n  createdAt     DateTime            @default(now())\n  updatedAt     DateTime            @updatedAt()\n\n  inventory   Inventories @relation(fields: [inventoryId], references: [id], onDelete: Restrict)\n  order       Orders?     @relation(fields: [orderId], references: [id], onDelete: SetNull)\n  orderItem   OrderItems? @relation(fields: [orderItemId], references: [id], onDelete: SetNull)\n  performedBy Users       @relation(fields: [performedById], references: [id], onDelete: Restrict)\n\n  @@index([inventoryId, createdAt])\n  @@index([orderId])\n  @@index([orderItemId])\n  @@index([type])\n}\n\nmodel Users {\n  id              String     @id @default(uuid()) @db.Uuid\n  email           String     @unique @db.VarChar(50)\n  name            String     @db.VarChar(50)\n  password        String?    @db.Text()\n  googleId        String?    @unique @db.Text()\n  dateOfBirth     DateTime?\n  phone           String?    @unique @db.VarChar(15)\n  image           String?    @db.Text()\n  imagePublicId   String?    @db.Text()\n  role            UserRoles  @default(CUSTOMER)\n  status          UserStatus @default(ACTIVE)\n  emailVerifiedAt DateTime?\n  phoneVerifiedAt DateTime?\n  lastLoggedInAt  DateTime?\n  isDeleted       Boolean    @default(false)\n  tokenVersion    Int?       @default(0)\n  createdAt       DateTime   @default(now())\n  updatedAt       DateTime   @updatedAt()\n\n  carts            Carts?\n  wishlists        Wishlists?\n  addresses        Addresses[]\n  contactMessages  ContactMessages[]\n  couponUsages     CouponUsages[]\n  stockManagements StockManagements[]\n  productReviews   ProductReviews[]\n  notifications    Notifications[]\n  orders           Orders[]\n  passwordReset    PasswordReset[]\n  categories       Categories[]\n\n  @@index([role])\n  @@index([status])\n  @@index([createdAt])\n  @@index([isDeleted])\n}\n\nmodel Wishlists {\n  id        String   @id @default(uuid()) @db.Uuid\n  userId    String   @unique @db.Uuid\n  createdAt DateTime @default(now())\n  updatedAt DateTime @updatedAt()\n\n  user Users @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  items WishlistItems[]\n}\n\nmodel WishlistItems {\n  id         String   @id @default(uuid()) @db.Uuid\n  wishlistId String   @db.Uuid\n  productId  String   @db.Uuid\n  createdAt  DateTime @default(now())\n  updatedAt  DateTime @updatedAt()\n\n  wishlist Wishlists @relation(fields: [wishlistId], references: [id], onDelete: Cascade)\n  product  Products  @relation(fields: [productId], references: [id], onDelete: Cascade)\n\n  @@unique([wishlistId, productId])\n  @@index([productId])\n}\n\ngenerator client {\n  provider = "prisma-client"\n  output   = "../generated/prisma"\n}\n\ndatasource db {\n  provider = "postgresql"\n}\n',
+  "inlineSchema": 'model Addresses {\n  id                   String      @id @default(uuid()) @db.Uuid\n  userId               String      @db.Uuid\n  name                 String      @db.VarChar(50)\n  phone                String      @db.VarChar(15)\n  addressType          AddressType\n  addressLine          String      @db.VarChar(100)\n  city                 String      @db.VarChar(30)\n  district             String      @db.VarChar(30)\n  postalCode           String?     @db.VarChar(6)\n  country              String      @db.VarChar(30)\n  landmark             String?     @db.Text()\n  deliveryInstructions String      @db.VarChar(150)\n  isDefaultBilling     Boolean?    @default(false)\n  isDefaultShipping    Boolean?    @default(false)\n  createdAt            DateTime?   @default(now())\n  updatedAt            DateTime?   @updatedAt()\n\n  user Users @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  @@index([userId])\n  @@index([userId, isDefaultBilling])\n  @@index([userId, isDefaultShipping])\n}\n\nmodel Banners {\n  id           String         @id @default(uuid()) @db.Uuid\n  title        String         @db.VarChar(30)\n  subtitle     String?        @db.VarChar(50)\n  description  String?        @db.VarChar(100)\n  image        String         @db.Text()\n  mobileImage  String?        @db.Text()\n  buttonText   String?        @db.VarChar(20)\n  buttonLink   String?        @db.Text()\n  position     BannerPosition @default(HOME_HERO)\n  startsAt     DateTime?\n  endsAt       DateTime\n  displayOrder Int            @db.SmallInt\n  status       BannerStatus   @default(DRAFT)\n  altText      String?        @db.VarChar(50)\n  createdAt    DateTime       @default(now())\n  updatedAt    DateTime       @updatedAt()\n\n  @@index([status, position])\n  @@index([displayOrder])\n  @@index([startsAt, endsAt])\n}\n\nmodel Brands {\n  id              String      @id @default(uuid()) @db.Uuid\n  name            String      @unique @db.VarChar(50)\n  slug            String      @unique @db.VarChar(60)\n  description     String?     @db.VarChar(255)\n  logo            String      @db.Text()\n  logoPublicId    String      @db.Text()\n  banner          String?     @db.Text()\n  bannerPublicId  String?     @db.Text()\n  website         String?     @db.Text()\n  isFeatured      Boolean     @default(false)\n  displayOrder    Int         @db.SmallInt\n  metaTitle       String?     @db.Text()\n  metaDescription String?     @db.Text()\n  status          BrandStatus @default(INACTIVE)\n\n  products Products[]\n\n  createdAt DateTime @default(now())\n  updatedAt DateTime @updatedAt()\n\n  @@index([status])\n  @@index([isFeatured])\n  @@index([displayOrder])\n}\n\nmodel Carts {\n  id          String   @id @default(uuid()) @db.Uuid\n  userId      String   @unique @db.Uuid\n  totalAmount Decimal  @db.Decimal(10, 2)\n  createdAt   DateTime @default(now())\n  updatedAt   DateTime @updatedAt()\n\n  user Users @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  items CartItems[]\n}\n\nmodel CartItems {\n  id        String   @id @default(uuid()) @db.Uuid\n  cartId    String   @db.Uuid\n  variantId String   @db.Uuid\n  quantity  Int\n  createdAt DateTime @default(now())\n  updatedAt DateTime @updatedAt()\n\n  cart    Carts           @relation(fields: [cartId], references: [id], onDelete: Cascade)\n  variant ProductVariants @relation(fields: [variantId], references: [id], onDelete: Cascade)\n\n  @@unique([cartId, variantId])\n  @@index([variantId])\n}\n\nmodel Categories {\n  id              String         @id @default(uuid()) @db.Uuid\n  creatorId       String         @db.Uuid\n  name            String         @unique @db.VarChar(25)\n  slug            String?        @unique @db.VarChar(30)\n  description     String?        @db.VarChar(255)\n  image           String?        @db.Text()\n  imagePublicId   String?        @db.Text()\n  parentId        String?        @db.Uuid\n  isFeatured      Boolean        @default(false)\n  displayOrder    Int?           @db.SmallInt\n  metaTitle       String?        @db.Text()\n  metaDescription String?        @db.Text()\n  isDeleted       Boolean        @default(false)\n  status          CategoryStatus @default(INACTIVE)\n  createdAt       DateTime       @default(now())\n  updatedAt       DateTime       @updatedAt()\n\n  createdBy       Users              @relation(fields: [creatorId], references: [id])\n  parent          Categories?        @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)\n  children        Categories[]       @relation("CategoryHierarchy")\n  categoryProduct CategoryProducts[]\n  sizeChart       SizeCharts[]\n\n  @@index([parentId])\n  @@index([status])\n  @@index([isFeatured])\n  @@index([displayOrder])\n}\n\nmodel CategoryProducts {\n  id         String @id @db.Uuid\n  productId  String @db.Uuid\n  categoryId String @db.Uuid\n\n  category Categories @relation(fields: [categoryId], references: [id])\n  product  Products   @relation(fields: [productId], references: [id])\n}\n\nmodel ContactMessages {\n  id        String                 @id @default(uuid()) @db.Uuid\n  userId    String?                @db.Uuid\n  name      String                 @db.VarChar(50)\n  email     String                 @db.VarChar(50)\n  phone     String?                @db.VarChar(15)\n  subject   String                 @db.VarChar(50)\n  message   String                 @db.Text()\n  category  ContactMessageCategory @default(GENERAL)\n  status    ContactMessageStatus   @default(NEW)\n  adminNote String?                @db.Text()\n  repliedAt DateTime?\n  createdAt DateTime               @default(now())\n  updatedAt DateTime               @updatedAt()\n\n  user Users? @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  @@index([userId])\n  @@index([status, createdAt])\n  @@index([email])\n  @@index([createdAt])\n}\n\nmodel Coupons {\n  id             String       @id @default(uuid()) @db.Uuid\n  code           String       @unique @db.VarChar(30)\n  name           String       @db.VarChar(50)\n  description    String?      @db.VarChar(255)\n  type           CouponType\n  value          Decimal      @db.Decimal(10, 2)\n  maxDiscount    Decimal?     @db.Decimal(10, 2)\n  minOrderAmount Decimal?     @db.Decimal(10, 2)\n  usageLimit     Int?\n  usagePerUser   Int?\n  usedCount      Int?         @default(0)\n  startsAt       DateTime?\n  expiresAt      DateTime?\n  firstOrderOnly Boolean      @default(false)\n  isDeleted      Boolean      @default(false)\n  status         CouponStatus @default(INACTIVE)\n  createdAt      DateTime     @default(now())\n  updatedAt      DateTime     @updatedAt()\n\n  usages CouponUsages[]\n\n  @@index([status])\n  @@index([expiresAt])\n}\n\nmodel CouponUsages {\n  id             String   @id @default(uuid()) @db.Uuid\n  couponId       String   @db.Uuid\n  userId         String?  @db.Uuid\n  orderId        String   @unique @db.Uuid\n  usedAt         DateTime\n  couponCode     String   @db.VarChar(30)\n  discountAmount Decimal  @default(0) @db.Decimal(10, 2)\n  isDeleted      Boolean  @default(false)\n  createdAt      DateTime @default(now())\n  updatedAt      DateTime @updatedAt()\n\n  coupon Coupons @relation(fields: [couponId], references: [id])\n  user   Users?  @relation(fields: [userId], references: [id])\n  order  Orders  @relation(fields: [orderId], references: [id], onDelete: Cascade)\n\n  @@unique([couponId, userId, orderId])\n  @@index([couponId, userId])\n}\n\nenum UserRoles {\n  CUSTOMER\n  SUPER_ADMIN\n  ADMIN\n  STUFF\n}\n\nenum UserStatus {\n  ACTIVE\n  INACTIVE\n  SUSPENDED\n}\n\nenum AddressType {\n  HOME\n  OFFICE\n  OTHER\n}\n\nenum StockManagementType {\n  PURCHASE\n  SALE\n  RETURN\n  RESTOCK\n  ADJUSTMENT\n  RESERVED\n  RELEASED\n  STOCK_IN\n  STOCK_OUT\n  TRANSFER_IN\n  TRANSFER_OUT\n  RESERVATION\n  RESERVATION_RELEASE\n  ORDER_DEDUCTION\n}\n\nenum StockOperationType {\n  STOCK_IN\n  STOCK_OUT\n  ADJUSTMENT\n  TRANSFER\n  RESERVATION\n}\n\nenum StockOperationStatus {\n  PENDING\n  APPROVED\n  IN_TRANSIT\n  COMPLETED\n  CANCELLED\n  RESERVED\n  RELEASED\n}\n\nenum StockAdjustmentType {\n  INCREASE\n  DECREASE\n  CORRECTION\n}\n\nenum ProductVariantStatus {\n  ACTIVE\n  INACTIVE\n  OUT_OF_STOCK\n}\n\nenum ProductStatus {\n  DRAFT\n  ACTIVE\n  INACTIVE\n  ARCHIVED\n}\n\nenum CategoryStatus {\n  ACTIVE\n  INACTIVE\n  ARCHIVED\n}\n\nenum BrandStatus {\n  ACTIVE\n  INACTIVE\n  ARCHIVED\n}\n\nenum ProductReviewStatus {\n  PENDING\n  APPROVED\n  REJECTED\n}\n\nenum CouponType {\n  PERCENTAGE\n  FIXED_AMOUNT\n}\n\nenum CouponStatus {\n  ACTIVE\n  INACTIVE\n  EXPIRES\n}\n\nenum OrderStatus {\n  PENDING\n  CONFIRMED\n  PROCESSING\n  READY_TO_SHIP\n  SHIPPED\n  OUT_FOR_DELIVERY\n  DELIVERED\n  CANCELLED\n  RETURNED\n  FAILED\n}\n\nenum ShippingStatus {\n  PENDING\n  CONFIRMED\n  PICKED_UP\n  IN_TRANSIT\n  OUT_FOR_DELIVERY\n  DELIVERED\n  FAILED\n  RETURNED\n}\n\nenum PaymentMethod {\n  CASH_ON\n  CARD\n  MOBILE_BANKING\n}\n\nenum PaymentStatus {\n  PENDING\n  PROCESSING\n  PAID\n  FAILED\n  CANCELLED\n  REFUNDED\n  PARTIALLY_REFUNDED\n}\n\nenum RefundStatus {\n  PENDING\n  APPROVED\n  PROCESSING\n  COMPLETED\n  REJECTED\n  FAILED\n  CANCELLED\n}\n\nenum GatewayProvider {\n  CASH_ON\n  BKASH\n  STRIPE\n  SSLCOMMERZ\n}\n\nenum BannerPosition {\n  HOME_HERO\n  HOME_MIDDLE\n  HOME_BOTTOM\n  CATEGORY\n}\n\nenum BannerStatus {\n  DRAFT\n  ARCHIVED\n  INACTIVE\n  ACTIVE\n}\n\nenum FaqStatus {\n  DRAFT\n  PUBLISHED\n  ARCHIVED\n}\n\nenum NotificationType {\n  ORDER\n  PAYMENT\n  SHIPPING\n  PROMOTION\n  ACCOUNT\n  SYSTEM\n}\n\nenum NotificationPriority {\n  LOW\n  NORMAL\n  HIGH\n  URGENT\n}\n\nenum NotificationChannels {\n  IN_APP\n  EMAIL\n  SMS\n  PUSH\n}\n\nenum ContactMessageCategory {\n  GENERAL\n  ORDER\n  PAYMENT\n  SHIPPING\n  RETURN_REFUND\n  PRODUCT\n  TECHNICAL\n  OTHER\n}\n\nenum ContactMessageStatus {\n  NEW\n  IN_PROGRESS\n  REPLIED\n  RESOLVED\n  SPAM\n}\n\nenum MeasurementUnit {\n  CM\n  INCH\n}\n\nmodel Faqs {\n  id           String    @id @default(uuid()) @db.Uuid\n  question     String    @db.VarChar(50)\n  answer       String    @db.VarChar(50)\n  category     String    @db.VarChar(30)\n  displayOrder Int       @db.SmallInt\n  status       FaqStatus @default(DRAFT)\n  createdAt    DateTime  @default(now())\n  updatedAt    DateTime  @updatedAt()\n\n  @@index([status, category])\n  @@index([displayOrder])\n}\n\nmodel Inventories {\n  id               String   @id @default(uuid()) @db.Uuid\n  variantId        String   @db.Uuid\n  warehouseId      String   @db.Uuid\n  quantityOnHand   Int\n  quantityReserved Int\n  reOrderLevel     Int\n  isDeleted        Boolean  @default(false)\n  createdAt        DateTime @default(now())\n  updatedAt        DateTime @updatedAt()\n\n  variant   ProductVariants @relation(fields: [variantId], references: [id], onDelete: Cascade)\n  warehouse Warehouses      @relation(fields: [warehouseId], references: [id], onDelete: Restrict)\n\n  stocks                    StockManagements[]\n  sourceOperationItems      StockOperationItems[] @relation("SourceInventory")\n  destinationOperationItems StockOperationItems[] @relation("DestinationInventory")\n\n  @@unique([variantId, warehouseId])\n  @@index([warehouseId])\n  @@index([quantityOnHand, quantityReserved])\n}\n\nmodel Notifications {\n  id            String               @id @default(uuid()) @db.Uuid\n  userId        String               @db.Uuid\n  title         String               @db.VarChar(30)\n  message       String               @db.VarChar(100)\n  type          NotificationType     @default(SYSTEM)\n  priority      NotificationPriority @default(NORMAL)\n  channel       NotificationChannels @default(IN_APP)\n  accountUrl    String               @db.Text()\n  metaData      Json                 @db.JsonB\n  isRead        Boolean              @default(false)\n  readAt        DateTime?\n  sentAt        DateTime?\n  failedAt      DateTime?\n  failureReason String?              @db.VarChar(200)\n  createdAt     DateTime             @default(now())\n  updatedAt     DateTime             @updatedAt()\n\n  user Users @relation(fields: [userId], references: [id])\n\n  @@index([userId, isRead, createdAt])\n  @@index([type, createdAt])\n  @@index([channel, sentAt])\n}\n\nmodel Orders {\n  id             String      @id @default(uuid()) @db.Uuid\n  orderNumber    String      @db.VarChar(15)\n  userId         String?     @db.Uuid\n  customerName   String      @db.VarChar(50)\n  customerEmail  String      @db.VarChar(50)\n  customerPhone  String      @db.VarChar(15)\n  payment        Payments?\n  shipping       Shippings?\n  status         OrderStatus @default(PENDING)\n  subtotal       Decimal     @db.Decimal(10, 2)\n  discountAmount Decimal     @db.Decimal(10, 2)\n  shippingCost   Decimal     @db.Decimal(10, 2)\n  taxAmount      Decimal     @db.Decimal(10, 2)\n  totalAmount    Decimal     @db.Decimal(10, 2)\n  customerNote   String?     @db.VarChar(200)\n  adminNote      String?     @db.VarChar(200)\n  isDeleted      Boolean     @default(false)\n  confirmedAt    DateTime?\n  cancelledAt    DateTime?\n  createdAt      DateTime    @default(now())\n  updatedAt      DateTime    @updatedAt()\n\n  user Users? @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  couponUsages     CouponUsages?\n  refunds          Refunds?\n  shippingAddress  OrderAddresses?\n  items            OrderItems[]\n  stockManagements StockManagements[]\n  stockOperations  StockOperations[]\n\n  @@index([userId])\n  @@index([status])\n  @@index([createdAt])\n}\n\nmodel OrderAddresses {\n  id                   String   @id @default(uuid()) @db.Uuid\n  orderId              String   @unique @db.Uuid\n  name                 String   @db.VarChar(50)\n  phone                String   @db.VarChar(15)\n  addressLine          String   @db.VarChar(100)\n  city                 String   @db.VarChar(30)\n  district             String   @db.VarChar(30)\n  postalCode           String   @db.VarChar(15)\n  country              String   @db.VarChar(30)\n  landmark             String   @db.Text()\n  deliveryInstructions String?  @db.VarChar(200)\n  isDeleted            Boolean  @default(false)\n  createdAt            DateTime @default(now())\n  updatedAt            DateTime @updatedAt()\n\n  order Orders @relation(fields: [orderId], references: [id], onDelete: Cascade)\n}\n\nmodel OrderItems {\n  id             String   @id @default(uuid()) @db.Uuid\n  orderId        String   @db.Uuid\n  variantId      String   @db.Uuid\n  description    String?  @db.VarChar(255)\n  categories     String\n  productName    String   @db.VarChar(100)\n  productSlug    String   @db.VarChar(110)\n  productImage   String   @db.Text()\n  sku            String   @db.VarChar(50)\n  variantName    String   @db.VarChar(100)\n  quantity       Int\n  unitPrice      Decimal  @db.Decimal(10, 2)\n  discountAmount Decimal  @default(0) @db.Decimal(10, 2)\n  totalPrice     Decimal  @db.Decimal(10, 2)\n  isDeleted      Boolean  @default(false)\n  createdAt      DateTime @default(now())\n  updatedAt      DateTime @updatedAt()\n\n  order   Orders          @relation(fields: [orderId], references: [id], onDelete: Cascade)\n  variant ProductVariants @relation(fields: [variantId], references: [id], onDelete: Cascade)\n\n  stockManagements StockManagements[]\n\n  @@index([orderId])\n  @@index([variantId])\n}\n\nmodel PasswordReset {\n  id        String    @id @default(uuid()) @db.Uuid\n  userId    String    @db.Uuid\n  tokenHash String    @unique @db.Text()\n  expiresAt DateTime\n  usedAt    DateTime?\n  createdAt DateTime  @default(now())\n\n  user Users @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  @@index([userId])\n}\n\nmodel Payments {\n  id          String        @id @default(uuid()) @db.Uuid\n  orderId     String        @unique @db.Uuid\n  method      PaymentMethod @default(CASH_ON)\n  status      PaymentStatus @default(PENDING)\n  description String?       @db.Text()\n  amount      Decimal       @db.Decimal(10, 2)\n  currency    String        @default("BDT")\n  gatewayInfo Json          @db.JsonB\n  createdAt   DateTime      @default(now())\n  updatedAt   DateTime      @updatedAt()\n\n  order Orders @relation(fields: [orderId], references: [id], onDelete: Restrict)\n\n  refunds Refunds?\n\n  @@index([orderId])\n  @@index([status])\n  @@index([method])\n}\n\nmodel Products {\n  id               String        @id @default(uuid()) @db.Uuid\n  brandId          String?       @db.Uuid\n  sizeChartId      String?       @db.Uuid\n  name             String        @db.VarChar(50)\n  slug             String        @unique @db.VarChar(60)\n  shortDescription String        @db.VarChar(100)\n  description      String        @db.Text()\n  price            Decimal       @db.Decimal(10, 2)\n  salePrice        Decimal?      @db.Decimal(10, 2)\n  image            String        @db.Text()\n  imagePublicId    String        @db.Text()\n  status           ProductStatus @default(DRAFT)\n  isFeatured       Boolean       @default(false)\n  isNewArrival     Boolean       @default(false)\n  isBestSeller     Boolean       @default(false)\n  metaTitle        String?       @db.Text()\n  metaDescription  String?       @db.Text()\n  isDeleted        Boolean       @default(false)\n  publishedAt      DateTime?\n  createdAt        DateTime      @default(now())\n  updatedAt        DateTime      @updatedAt()\n\n  sizeChart SizeCharts? @relation(fields: [sizeChartId], references: [id], onDelete: SetNull)\n  brand     Brands?     @relation(fields: [brandId], references: [id], onDelete: SetNull)\n\n  gallery          ProductImages[]\n  variant          ProductVariants[]\n  review           ProductReviews[]\n  wishlistItems    WishlistItems[]\n  categoryProducts CategoryProducts[]\n\n  @@index([brandId])\n  @@index([status])\n  @@index([isFeatured])\n  @@index([createdAt])\n}\n\nmodel ProductImages {\n  id            String   @id @default(uuid()) @db.Uuid\n  productId     String   @db.Uuid\n  url           String   @db.Text()\n  imagePublicId String   @db.Text()\n  alt           String?  @db.Text()\n  logo          String?  @db.Text()\n  isPrimary     Boolean  @default(false)\n  sortOrder     Int      @db.SmallInt\n  isDeleted     Boolean  @default(false)\n  createdAt     DateTime @default(now())\n  updatedAt     DateTime @updatedAt()\n\n  product Products @relation(fields: productId, references: [id], onDelete: Cascade)\n\n  @@index([productId])\n}\n\nmodel ProductReviews {\n  id                 String              @id @default(uuid()) @db.Uuid\n  productId          String              @db.Uuid\n  userId             String              @db.Uuid\n  rating             Int\n  title              String?\n  comment            String              @db.VarChar(100)\n  isVerifiedPurchase Boolean             @default(false)\n  status             ProductReviewStatus @default(PENDING)\n  helpfulContent     Int?\n  createdAt          DateTime            @default(now())\n  updatedAt          DateTime            @updatedAt()\n\n  product Products @relation(fields: [productId], references: [id], onDelete: Cascade)\n  user    Users    @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  @@unique([userId, productId])\n  @@index([productId, status])\n  @@index([userId])\n  @@index([rating])\n}\n\nmodel ProductVariants {\n  id                String               @id @default(uuid()) @db.Uuid\n  productId         String               @db.Uuid\n  sku               String               @db.VarChar(20)\n  barcode           String?              @db.Text()\n  color             String?              @db.VarChar(15)\n  size              String?              @db.VarChar(5)\n  colorCode         String?              @db.VarChar(10)\n  unit_cost         Decimal?             @db.Decimal(10, 2)\n  price             Decimal              @db.Decimal(10, 2)\n  salePrice         Decimal?             @db.Decimal(10, 2)\n  stock             Int\n  reservedStock     Int\n  lowStockThreshold Int\n  image             String               @db.Text()\n  imagePublicId     String               @db.Text()\n  status            ProductVariantStatus @default(INACTIVE)\n  isDeleted         Boolean              @default(false)\n  createdAt         DateTime             @default(now())\n  updatedAt         DateTime             @updatedAt()\n\n  product Products @relation(fields: [productId], references: [id], onDelete: Cascade)\n\n  inventories         Inventories[]\n  stockOperationItems StockOperationItems[]\n  cartItems           CartItems[]\n  orderItems          OrderItems[]\n\n  @@index([productId])\n  @@index([status])\n}\n\nmodel Refunds {\n  id                   String       @id @default(uuid()) @db.Uuid\n  orderId              String       @unique @db.Uuid\n  paymentId            String       @unique @db.Uuid\n  refundNumber         String       @db.VarChar(10)\n  amount               Decimal      @db.Decimal(10, 2)\n  currency             String       @db.VarChar(5)\n  description          String?      @db.VarChar(255)\n  status               RefundStatus @default(PENDING)\n  gatewayRefundId      String?      @db.Text()\n  transactionReference String?      @db.Text()\n  processedBy          String\n  processedAt          DateTime?\n  completedAt          DateTime?\n  isDeleted            Boolean      @default(false)\n  createdAt            DateTime     @default(now())\n  updatedAt            DateTime     @updatedAt()\n\n  order   Orders   @relation(fields: [orderId], references: [id], onDelete: Restrict)\n  payment Payments @relation(fields: [paymentId], references: [id], onDelete: Restrict)\n\n  @@index([orderId])\n  @@index([paymentId])\n  @@index([status])\n  @@index([createdAt])\n}\n\nmodel Shippings {\n  id                String         @id @default(uuid()) @db.Uuid\n  orderId           String         @unique @db.Uuid\n  courierName       String?        @db.VarChar(30)\n  courierService    String?        @db.VarChar(30)\n  trackingNumber    String?        @unique @db.Text()\n  consignmentId     String?        @unique @db.Text()\n  status            ShippingStatus @default(PENDING)\n  estimatedDelivery DateTime?\n  shippingAt        DateTime?\n  deliveredAt       DateTime?\n  trackingUrl       String?        @db.Text()\n  deliveryNote      String?        @db.VarChar(200)\n  isDeleted         Boolean        @default(false)\n  createdAt         DateTime       @default(now())\n  updatedAt         DateTime       @updatedAt()\n\n  order Orders @relation(fields: [orderId], references: [id], onDelete: Cascade)\n\n  @@index([orderId])\n  @@index([status])\n  @@index([consignmentId])\n}\n\nmodel SiteSettings {\n  id          String   @id @default(uuid()) @db.Uuid\n  key         String   @db.VarChar(30)\n  value       Json     @db.Json\n  group       String   @db.VarChar(30)\n  label       String?  @db.VarChar(30)\n  description String?  @db.VarChar(200)\n  isPublic    Boolean  @default(false)\n  createdAt   DateTime @default(now())\n  updatedAt   DateTime @updatedAt()\n\n  @@index([group])\n  @@index([isPublic])\n}\n\nmodel SizeCharts {\n  id          String          @id @default(uuid()) @db.Uuid\n  name        String          @unique @db.VarChar(150)\n  description String?         @db.Text()\n  categoryId  String?         @db.Uuid\n  unit        MeasurementUnit @default(CM)\n  isActive    Boolean         @default(true)\n  isDeleted   Boolean?        @default(false)\n\n  category Categories? @relation(fields: [categoryId], references: [id])\n\n  measurements SizeChartMeasurements[]\n  products     Products[]\n\n  createdAt DateTime @default(now())\n  updatedAt DateTime @updatedAt()\n}\n\nmodel SizeChartMeasurements {\n  id           String  @id @default(uuid()) @db.Uuid\n  sizeChartId  String  @db.Uuid\n  size         String  @db.VarChar(20)\n  measurements Json    @db.JsonB\n  sortOrder    Int     @db.SmallInt\n  isActive     Boolean @default(true)\n\n  sizeChart SizeCharts @relation(fields: [sizeChartId], references: [id], onDelete: Cascade)\n\n  @@unique([sizeChartId, size])\n  @@index([sizeChartId, sortOrder])\n}\n\nmodel StockManagements {\n  id             String              @id @default(uuid()) @db.Uuid\n  inventoryId    String              @db.Uuid\n  orderId        String?             @db.Uuid\n  orderItemId    String?             @db.Uuid\n  performedById  String?             @db.Uuid\n  type           StockManagementType\n  quantity       Int\n  stockBefore    Int\n  stockAfter     Int\n  reservedBefore Int?\n  reservedAfter  Int?\n  note           String?             @db.VarChar(255)\n  isDeleted      Boolean             @default(false)\n  operationId    String?             @db.Uuid\n  referenceId    String?             @db.VarChar(100)\n  referenceType  String?             @db.VarChar(30)\n  reason         String?             @db.VarChar(255)\n  idempotencyKey String?             @unique @db.VarChar(100)\n  createdAt      DateTime            @default(now())\n  updatedAt      DateTime            @updatedAt()\n\n  inventory   Inventories      @relation(fields: [inventoryId], references: [id], onDelete: Restrict)\n  order       Orders?          @relation(fields: [orderId], references: [id], onDelete: SetNull)\n  orderItem   OrderItems?      @relation(fields: [orderItemId], references: [id], onDelete: SetNull)\n  performedBy Users?           @relation(fields: [performedById], references: [id], onDelete: Restrict)\n  operation   StockOperations? @relation(fields: [operationId], references: [id], onDelete: Restrict)\n\n  @@index([inventoryId, createdAt])\n  @@index([orderId])\n  @@index([orderItemId])\n  @@index([type])\n  @@index([referenceId, referenceType])\n}\n\nmodel StockOperations {\n  id                     String               @id @default(uuid()) @db.Uuid\n  type                   StockOperationType\n  status                 StockOperationStatus @default(COMPLETED)\n  warehouseId            String               @db.Uuid\n  destinationWarehouseId String?              @db.Uuid\n  orderId                String?              @db.Uuid\n  supplier               String?              @db.VarChar(150)\n  reference              String?              @db.VarChar(100)\n  reason                 String?              @db.VarChar(255)\n  note                   String?              @db.VarChar(500)\n  idempotencyKey         String?              @unique @db.VarChar(100)\n  createdById            String?              @db.Uuid\n  isDeleted              Boolean              @default(false)\n  createdAt              DateTime             @default(now())\n  updatedAt              DateTime             @updatedAt()\n\n  warehouse            Warehouses            @relation("SourceWarehouse", fields: [warehouseId], references: [id], onDelete: Restrict)\n  destinationWarehouse Warehouses?           @relation("TargetWarehouse", fields: [destinationWarehouseId], references: [id], onDelete: Restrict)\n  order                Orders?               @relation(fields: [orderId], references: [id], onDelete: Restrict)\n  createdBy            Users?                @relation(fields: [createdById], references: [id], onDelete: Restrict)\n  items                StockOperationItems[]\n  movements            StockManagements[]\n\n  @@unique([orderId, type])\n  @@index([type, status, createdAt])\n  @@index([warehouseId, createdAt])\n  @@index([orderId])\n}\n\nmodel StockOperationItems {\n  id                     String               @id @default(uuid()) @db.Uuid\n  operationId            String               @db.Uuid\n  inventoryId            String               @db.Uuid\n  destinationInventoryId String?              @db.Uuid\n  variantId              String               @db.Uuid\n  quantity               Int\n  unitCost               Decimal?             @db.Decimal(10, 2)\n  adjustmentType         StockAdjustmentType?\n  previousQuantity       Int?\n  adjustedQuantity       Int?\n  resultingQuantity      Int?\n  createdAt              DateTime             @default(now())\n\n  operation            StockOperations @relation(fields: [operationId], references: [id], onDelete: Restrict)\n  inventory            Inventories     @relation("SourceInventory", fields: [inventoryId], references: [id], onDelete: Restrict)\n  destinationInventory Inventories?    @relation("DestinationInventory", fields: [destinationInventoryId], references: [id], onDelete: Restrict)\n  variant              ProductVariants @relation(fields: [variantId], references: [id], onDelete: Restrict)\n\n  @@index([operationId])\n  @@index([inventoryId])\n  @@index([variantId])\n}\n\nmodel Users {\n  id              String     @id @default(uuid()) @db.Uuid\n  email           String     @unique @db.VarChar(50)\n  name            String     @db.VarChar(50)\n  password        String?    @db.Text()\n  googleId        String?    @unique @db.Text()\n  dateOfBirth     DateTime?\n  phone           String?    @unique @db.VarChar(15)\n  image           String?    @db.Text()\n  imagePublicId   String?    @db.Text()\n  role            UserRoles  @default(CUSTOMER)\n  status          UserStatus @default(ACTIVE)\n  emailVerifiedAt DateTime?\n  phoneVerifiedAt DateTime?\n  lastLoggedInAt  DateTime?\n  isDeleted       Boolean    @default(false)\n  tokenVersion    Int?       @default(0)\n  createdAt       DateTime   @default(now())\n  updatedAt       DateTime   @updatedAt()\n\n  carts            Carts?\n  wishlists        Wishlists?\n  addresses        Addresses[]\n  contactMessages  ContactMessages[]\n  couponUsages     CouponUsages[]\n  stockManagements StockManagements[]\n  stockOperations  StockOperations[]\n  productReviews   ProductReviews[]\n  notifications    Notifications[]\n  orders           Orders[]\n  passwordReset    PasswordReset[]\n  categories       Categories[]\n\n  @@index([role])\n  @@index([status])\n  @@index([createdAt])\n  @@index([isDeleted])\n}\n\nmodel Warehouses {\n  id        String   @id @default(uuid()) @db.Uuid\n  name      String   @unique @db.VarChar(100)\n  code      String   @unique @db.VarChar(30)\n  isDefault Boolean  @default(false)\n  isDeleted Boolean  @default(false)\n  createdAt DateTime @default(now())\n  updatedAt DateTime @updatedAt()\n\n  inventories      Inventories[]\n  sourceOperations StockOperations[] @relation("SourceWarehouse")\n  targetOperations StockOperations[] @relation("TargetWarehouse")\n\n  @@index([isDefault, isDeleted])\n}\n\nmodel Wishlists {\n  id        String   @id @default(uuid()) @db.Uuid\n  userId    String   @unique @db.Uuid\n  createdAt DateTime @default(now())\n  updatedAt DateTime @updatedAt()\n\n  user Users @relation(fields: [userId], references: [id], onDelete: Cascade)\n\n  items WishlistItems[]\n}\n\nmodel WishlistItems {\n  id         String   @id @default(uuid()) @db.Uuid\n  wishlistId String   @db.Uuid\n  productId  String   @db.Uuid\n  createdAt  DateTime @default(now())\n  updatedAt  DateTime @updatedAt()\n\n  wishlist Wishlists @relation(fields: [wishlistId], references: [id], onDelete: Cascade)\n  product  Products  @relation(fields: [productId], references: [id], onDelete: Cascade)\n\n  @@unique([wishlistId, productId])\n  @@index([productId])\n}\n\ngenerator client {\n  provider = "prisma-client"\n  output   = "../generated/prisma"\n}\n\ndatasource db {\n  provider = "postgresql"\n}\n',
   "runtimeDataModel": {
     "models": {},
     "enums": {},
@@ -170,10 +201,10 @@ var config2 = {
     "graph": ""
   }
 };
-config2.runtimeDataModel = JSON.parse('{"models":{"Addresses":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"phone","kind":"scalar","type":"String"},{"name":"addressType","kind":"enum","type":"AddressType"},{"name":"addressLine","kind":"scalar","type":"String"},{"name":"city","kind":"scalar","type":"String"},{"name":"district","kind":"scalar","type":"String"},{"name":"postalCode","kind":"scalar","type":"String"},{"name":"country","kind":"scalar","type":"String"},{"name":"landmark","kind":"scalar","type":"String"},{"name":"deliveryInstructions","kind":"scalar","type":"String"},{"name":"isDefaultBilling","kind":"scalar","type":"Boolean"},{"name":"isDefaultShipping","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"AddressesToUsers"}],"dbName":null,"schema":null},"Banners":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"title","kind":"scalar","type":"String"},{"name":"subtitle","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"image","kind":"scalar","type":"String"},{"name":"mobileImage","kind":"scalar","type":"String"},{"name":"buttonText","kind":"scalar","type":"String"},{"name":"buttonLink","kind":"scalar","type":"String"},{"name":"position","kind":"enum","type":"BannerPosition"},{"name":"startsAt","kind":"scalar","type":"DateTime"},{"name":"endsAt","kind":"scalar","type":"DateTime"},{"name":"displayOrder","kind":"scalar","type":"Int"},{"name":"status","kind":"enum","type":"BannerStatus"},{"name":"altText","kind":"scalar","type":"String"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"}],"dbName":null,"schema":null},"Brands":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"slug","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"logo","kind":"scalar","type":"String"},{"name":"logoPublicId","kind":"scalar","type":"String"},{"name":"banner","kind":"scalar","type":"String"},{"name":"bannerPublicId","kind":"scalar","type":"String"},{"name":"website","kind":"scalar","type":"String"},{"name":"isFeatured","kind":"scalar","type":"Boolean"},{"name":"displayOrder","kind":"scalar","type":"Int"},{"name":"metaTitle","kind":"scalar","type":"String"},{"name":"metaDescription","kind":"scalar","type":"String"},{"name":"status","kind":"enum","type":"BrandStatus"},{"name":"products","kind":"object","type":"Products","relationName":"BrandsToProducts"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"}],"dbName":null,"schema":null},"Carts":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"totalAmount","kind":"scalar","type":"Decimal"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"CartsToUsers"},{"name":"items","kind":"object","type":"CartItems","relationName":"CartItemsToCarts"}],"dbName":null,"schema":null},"CartItems":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"cartId","kind":"scalar","type":"String"},{"name":"variantId","kind":"scalar","type":"String"},{"name":"quantity","kind":"scalar","type":"Int"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"cart","kind":"object","type":"Carts","relationName":"CartItemsToCarts"},{"name":"variant","kind":"object","type":"ProductVariants","relationName":"CartItemsToProductVariants"}],"dbName":null,"schema":null},"Categories":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"creatorId","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"slug","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"image","kind":"scalar","type":"String"},{"name":"imagePublicId","kind":"scalar","type":"String"},{"name":"parentId","kind":"scalar","type":"String"},{"name":"isFeatured","kind":"scalar","type":"Boolean"},{"name":"displayOrder","kind":"scalar","type":"Int"},{"name":"metaTitle","kind":"scalar","type":"String"},{"name":"metaDescription","kind":"scalar","type":"String"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"status","kind":"enum","type":"CategoryStatus"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"createdBy","kind":"object","type":"Users","relationName":"CategoriesToUsers"},{"name":"parent","kind":"object","type":"Categories","relationName":"CategoryHierarchy"},{"name":"children","kind":"object","type":"Categories","relationName":"CategoryHierarchy"},{"name":"categoryProduct","kind":"object","type":"CategoryProducts","relationName":"CategoriesToCategoryProducts"},{"name":"sizeChart","kind":"object","type":"SizeCharts","relationName":"CategoriesToSizeCharts"}],"dbName":null,"schema":null},"CategoryProducts":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"productId","kind":"scalar","type":"String"},{"name":"categoryId","kind":"scalar","type":"String"},{"name":"category","kind":"object","type":"Categories","relationName":"CategoriesToCategoryProducts"},{"name":"product","kind":"object","type":"Products","relationName":"CategoryProductsToProducts"}],"dbName":null,"schema":null},"ContactMessages":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"email","kind":"scalar","type":"String"},{"name":"phone","kind":"scalar","type":"String"},{"name":"subject","kind":"scalar","type":"String"},{"name":"message","kind":"scalar","type":"String"},{"name":"category","kind":"enum","type":"ContactMessageCategory"},{"name":"status","kind":"enum","type":"ContactMessageStatus"},{"name":"adminNote","kind":"scalar","type":"String"},{"name":"repliedAt","kind":"scalar","type":"DateTime"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"ContactMessagesToUsers"}],"dbName":null,"schema":null},"Coupons":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"code","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"type","kind":"enum","type":"CouponType"},{"name":"value","kind":"scalar","type":"Decimal"},{"name":"maxDiscount","kind":"scalar","type":"Decimal"},{"name":"minOrderAmount","kind":"scalar","type":"Decimal"},{"name":"usageLimit","kind":"scalar","type":"Int"},{"name":"usagePerUser","kind":"scalar","type":"Int"},{"name":"usedCount","kind":"scalar","type":"Int"},{"name":"startsAt","kind":"scalar","type":"DateTime"},{"name":"expiresAt","kind":"scalar","type":"DateTime"},{"name":"firstOrderOnly","kind":"scalar","type":"Boolean"},{"name":"status","kind":"enum","type":"CouponStatus"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"usages","kind":"object","type":"CouponUsages","relationName":"CouponUsagesToCoupons"}],"dbName":null,"schema":null},"CouponUsages":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"couponId","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"usedAt","kind":"scalar","type":"DateTime"},{"name":"couponCode","kind":"scalar","type":"String"},{"name":"discountAmount","kind":"scalar","type":"Decimal"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"coupon","kind":"object","type":"Coupons","relationName":"CouponUsagesToCoupons"},{"name":"user","kind":"object","type":"Users","relationName":"CouponUsagesToUsers"},{"name":"order","kind":"object","type":"Orders","relationName":"CouponUsagesToOrders"}],"dbName":null,"schema":null},"Faqs":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"question","kind":"scalar","type":"String"},{"name":"answer","kind":"scalar","type":"String"},{"name":"category","kind":"scalar","type":"String"},{"name":"displayOrder","kind":"scalar","type":"Int"},{"name":"status","kind":"enum","type":"FaqStatus"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"}],"dbName":null,"schema":null},"Inventories":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"variantId","kind":"scalar","type":"String"},{"name":"quantityOnHand","kind":"scalar","type":"Int"},{"name":"quantityReserved","kind":"scalar","type":"Int"},{"name":"reOrderLevel","kind":"scalar","type":"Int"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"variant","kind":"object","type":"ProductVariants","relationName":"InventoriesToProductVariants"},{"name":"stocks","kind":"object","type":"StockManagements","relationName":"InventoriesToStockManagements"}],"dbName":null,"schema":null},"Notifications":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"title","kind":"scalar","type":"String"},{"name":"message","kind":"scalar","type":"String"},{"name":"type","kind":"enum","type":"NotificationType"},{"name":"priority","kind":"enum","type":"NotificationPriority"},{"name":"channel","kind":"enum","type":"NotificationChannels"},{"name":"accountUrl","kind":"scalar","type":"String"},{"name":"metaData","kind":"scalar","type":"Json"},{"name":"isRead","kind":"scalar","type":"Boolean"},{"name":"readAt","kind":"scalar","type":"DateTime"},{"name":"sentAt","kind":"scalar","type":"DateTime"},{"name":"failedAt","kind":"scalar","type":"DateTime"},{"name":"failureReason","kind":"scalar","type":"String"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"NotificationsToUsers"}],"dbName":null,"schema":null},"Orders":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"orderNumber","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"customerName","kind":"scalar","type":"String"},{"name":"customerEmail","kind":"scalar","type":"String"},{"name":"customerPhone","kind":"scalar","type":"String"},{"name":"payment","kind":"object","type":"Payments","relationName":"OrdersToPayments"},{"name":"shipping","kind":"object","type":"Shippings","relationName":"OrdersToShippings"},{"name":"status","kind":"enum","type":"OrderStatus"},{"name":"subtotal","kind":"scalar","type":"Decimal"},{"name":"discountAmount","kind":"scalar","type":"Decimal"},{"name":"shippingCost","kind":"scalar","type":"Decimal"},{"name":"taxAmount","kind":"scalar","type":"Decimal"},{"name":"totalAmount","kind":"scalar","type":"Decimal"},{"name":"customerNote","kind":"scalar","type":"String"},{"name":"adminNote","kind":"scalar","type":"String"},{"name":"confirmedAt","kind":"scalar","type":"DateTime"},{"name":"cancelledAt","kind":"scalar","type":"DateTime"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"OrdersToUsers"},{"name":"couponUsages","kind":"object","type":"CouponUsages","relationName":"CouponUsagesToOrders"},{"name":"refunds","kind":"object","type":"Refunds","relationName":"OrdersToRefunds"},{"name":"shippingAddress","kind":"object","type":"OrderAddresses","relationName":"OrderAddressesToOrders"},{"name":"items","kind":"object","type":"OrderItems","relationName":"OrderItemsToOrders"},{"name":"stockManagements","kind":"object","type":"StockManagements","relationName":"OrdersToStockManagements"}],"dbName":null,"schema":null},"OrderAddresses":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"phone","kind":"scalar","type":"String"},{"name":"addressLine","kind":"scalar","type":"String"},{"name":"city","kind":"scalar","type":"String"},{"name":"district","kind":"scalar","type":"String"},{"name":"postalCode","kind":"scalar","type":"String"},{"name":"country","kind":"scalar","type":"String"},{"name":"landmark","kind":"scalar","type":"String"},{"name":"deliveryInstructions","kind":"scalar","type":"String"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"order","kind":"object","type":"Orders","relationName":"OrderAddressesToOrders"}],"dbName":null,"schema":null},"OrderItems":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"variantId","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"categories","kind":"scalar","type":"String"},{"name":"productName","kind":"scalar","type":"String"},{"name":"productSlug","kind":"scalar","type":"String"},{"name":"productImage","kind":"scalar","type":"String"},{"name":"sku","kind":"scalar","type":"String"},{"name":"variantName","kind":"scalar","type":"String"},{"name":"quantity","kind":"scalar","type":"Int"},{"name":"unitPrice","kind":"scalar","type":"Decimal"},{"name":"discountAmount","kind":"scalar","type":"Decimal"},{"name":"totalPrice","kind":"scalar","type":"Decimal"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"order","kind":"object","type":"Orders","relationName":"OrderItemsToOrders"},{"name":"variant","kind":"object","type":"ProductVariants","relationName":"OrderItemsToProductVariants"},{"name":"stockManagements","kind":"object","type":"StockManagements","relationName":"OrderItemsToStockManagements"}],"dbName":null,"schema":null},"PasswordReset":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"tokenHash","kind":"scalar","type":"String"},{"name":"expiresAt","kind":"scalar","type":"DateTime"},{"name":"usedAt","kind":"scalar","type":"DateTime"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"PasswordResetToUsers"}],"dbName":null,"schema":null},"Payments":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"method","kind":"enum","type":"PaymentMethod"},{"name":"status","kind":"enum","type":"PaymentStatus"},{"name":"description","kind":"scalar","type":"String"},{"name":"amount","kind":"scalar","type":"Decimal"},{"name":"currency","kind":"scalar","type":"String"},{"name":"gatewayInfo","kind":"scalar","type":"Json"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"order","kind":"object","type":"Orders","relationName":"OrdersToPayments"},{"name":"refunds","kind":"object","type":"Refunds","relationName":"PaymentsToRefunds"}],"dbName":null,"schema":null},"Products":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"brandId","kind":"scalar","type":"String"},{"name":"sizeChartId","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"slug","kind":"scalar","type":"String"},{"name":"shortDescription","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"price","kind":"scalar","type":"Decimal"},{"name":"salePrice","kind":"scalar","type":"Decimal"},{"name":"image","kind":"scalar","type":"String"},{"name":"imagePublicId","kind":"scalar","type":"String"},{"name":"status","kind":"enum","type":"ProductStatus"},{"name":"isFeatured","kind":"scalar","type":"Boolean"},{"name":"isNewArrival","kind":"scalar","type":"Boolean"},{"name":"isBestSeller","kind":"scalar","type":"Boolean"},{"name":"metaTitle","kind":"scalar","type":"String"},{"name":"metaDescription","kind":"scalar","type":"String"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"publishedAt","kind":"scalar","type":"DateTime"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"sizeChart","kind":"object","type":"SizeCharts","relationName":"ProductsToSizeCharts"},{"name":"brand","kind":"object","type":"Brands","relationName":"BrandsToProducts"},{"name":"gallery","kind":"object","type":"ProductImages","relationName":"ProductImagesToProducts"},{"name":"variant","kind":"object","type":"ProductVariants","relationName":"ProductVariantsToProducts"},{"name":"review","kind":"object","type":"ProductReviews","relationName":"ProductReviewsToProducts"},{"name":"wishlistItems","kind":"object","type":"WishlistItems","relationName":"ProductsToWishlistItems"},{"name":"categoryProducts","kind":"object","type":"CategoryProducts","relationName":"CategoryProductsToProducts"}],"dbName":null,"schema":null},"ProductImages":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"productId","kind":"scalar","type":"String"},{"name":"url","kind":"scalar","type":"String"},{"name":"imagePublicId","kind":"scalar","type":"String"},{"name":"alt","kind":"scalar","type":"String"},{"name":"logo","kind":"scalar","type":"String"},{"name":"isPrimary","kind":"scalar","type":"Boolean"},{"name":"sortOrder","kind":"scalar","type":"Int"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"product","kind":"object","type":"Products","relationName":"ProductImagesToProducts"}],"dbName":null,"schema":null},"ProductReviews":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"productId","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"rating","kind":"scalar","type":"Int"},{"name":"title","kind":"scalar","type":"String"},{"name":"comment","kind":"scalar","type":"String"},{"name":"isVerifiedPurchase","kind":"scalar","type":"Boolean"},{"name":"status","kind":"enum","type":"ProductReviewStatus"},{"name":"helpfulContent","kind":"scalar","type":"Int"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"product","kind":"object","type":"Products","relationName":"ProductReviewsToProducts"},{"name":"user","kind":"object","type":"Users","relationName":"ProductReviewsToUsers"}],"dbName":null,"schema":null},"ProductVariants":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"productId","kind":"scalar","type":"String"},{"name":"sku","kind":"scalar","type":"String"},{"name":"barcode","kind":"scalar","type":"String"},{"name":"color","kind":"scalar","type":"String"},{"name":"size","kind":"scalar","type":"String"},{"name":"colorCode","kind":"scalar","type":"String"},{"name":"unit_cost","kind":"scalar","type":"Decimal"},{"name":"price","kind":"scalar","type":"Decimal"},{"name":"salePrice","kind":"scalar","type":"Decimal"},{"name":"stock","kind":"scalar","type":"Int"},{"name":"reservedStock","kind":"scalar","type":"Int"},{"name":"lowStockThreshold","kind":"scalar","type":"Int"},{"name":"image","kind":"scalar","type":"String"},{"name":"imagePublicId","kind":"scalar","type":"String"},{"name":"status","kind":"enum","type":"ProductVariantStatus"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"product","kind":"object","type":"Products","relationName":"ProductVariantsToProducts"},{"name":"inventories","kind":"object","type":"Inventories","relationName":"InventoriesToProductVariants"},{"name":"cartItems","kind":"object","type":"CartItems","relationName":"CartItemsToProductVariants"},{"name":"orderItems","kind":"object","type":"OrderItems","relationName":"OrderItemsToProductVariants"}],"dbName":null,"schema":null},"Refunds":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"paymentId","kind":"scalar","type":"String"},{"name":"refundNumber","kind":"scalar","type":"String"},{"name":"amount","kind":"scalar","type":"Decimal"},{"name":"currency","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"status","kind":"enum","type":"RefundStatus"},{"name":"gatewayRefundId","kind":"scalar","type":"String"},{"name":"transactionReference","kind":"scalar","type":"String"},{"name":"processedBy","kind":"scalar","type":"String"},{"name":"processedAt","kind":"scalar","type":"DateTime"},{"name":"completedAt","kind":"scalar","type":"DateTime"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"order","kind":"object","type":"Orders","relationName":"OrdersToRefunds"},{"name":"payment","kind":"object","type":"Payments","relationName":"PaymentsToRefunds"}],"dbName":null,"schema":null},"Shippings":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"courierName","kind":"scalar","type":"String"},{"name":"courierService","kind":"scalar","type":"String"},{"name":"trackingNumber","kind":"scalar","type":"String"},{"name":"consignmentId","kind":"scalar","type":"String"},{"name":"status","kind":"enum","type":"ShippingStatus"},{"name":"estimatedDelivery","kind":"scalar","type":"DateTime"},{"name":"shippingAt","kind":"scalar","type":"DateTime"},{"name":"deliveredAt","kind":"scalar","type":"DateTime"},{"name":"trackingUrl","kind":"scalar","type":"String"},{"name":"deliveryNote","kind":"scalar","type":"String"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"order","kind":"object","type":"Orders","relationName":"OrdersToShippings"}],"dbName":null,"schema":null},"SiteSettings":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"key","kind":"scalar","type":"String"},{"name":"value","kind":"scalar","type":"Json"},{"name":"group","kind":"scalar","type":"String"},{"name":"label","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"isPublic","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"}],"dbName":null,"schema":null},"SizeCharts":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"categoryId","kind":"scalar","type":"String"},{"name":"unit","kind":"enum","type":"MeasurementUnit"},{"name":"isActive","kind":"scalar","type":"Boolean"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"category","kind":"object","type":"Categories","relationName":"CategoriesToSizeCharts"},{"name":"measurements","kind":"object","type":"SizeChartMeasurements","relationName":"SizeChartMeasurementsToSizeCharts"},{"name":"products","kind":"object","type":"Products","relationName":"ProductsToSizeCharts"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"}],"dbName":null,"schema":null},"SizeChartMeasurements":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"sizeChartId","kind":"scalar","type":"String"},{"name":"size","kind":"scalar","type":"String"},{"name":"measurements","kind":"scalar","type":"Json"},{"name":"sortOrder","kind":"scalar","type":"Int"},{"name":"isActive","kind":"scalar","type":"Boolean"},{"name":"sizeChart","kind":"object","type":"SizeCharts","relationName":"SizeChartMeasurementsToSizeCharts"}],"dbName":null,"schema":null},"StockManagements":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"inventoryId","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"orderItemId","kind":"scalar","type":"String"},{"name":"performedById","kind":"scalar","type":"String"},{"name":"type","kind":"enum","type":"StockManagementType"},{"name":"quantity","kind":"scalar","type":"Int"},{"name":"stockBefore","kind":"scalar","type":"Int"},{"name":"stockAfter","kind":"scalar","type":"Int"},{"name":"note","kind":"scalar","type":"String"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"inventory","kind":"object","type":"Inventories","relationName":"InventoriesToStockManagements"},{"name":"order","kind":"object","type":"Orders","relationName":"OrdersToStockManagements"},{"name":"orderItem","kind":"object","type":"OrderItems","relationName":"OrderItemsToStockManagements"},{"name":"performedBy","kind":"object","type":"Users","relationName":"StockManagementsToUsers"}],"dbName":null,"schema":null},"Users":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"email","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"password","kind":"scalar","type":"String"},{"name":"googleId","kind":"scalar","type":"String"},{"name":"dateOfBirth","kind":"scalar","type":"DateTime"},{"name":"phone","kind":"scalar","type":"String"},{"name":"image","kind":"scalar","type":"String"},{"name":"imagePublicId","kind":"scalar","type":"String"},{"name":"role","kind":"enum","type":"UserRoles"},{"name":"status","kind":"enum","type":"UserStatus"},{"name":"emailVerifiedAt","kind":"scalar","type":"DateTime"},{"name":"phoneVerifiedAt","kind":"scalar","type":"DateTime"},{"name":"lastLoggedInAt","kind":"scalar","type":"DateTime"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"tokenVersion","kind":"scalar","type":"Int"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"carts","kind":"object","type":"Carts","relationName":"CartsToUsers"},{"name":"wishlists","kind":"object","type":"Wishlists","relationName":"UsersToWishlists"},{"name":"addresses","kind":"object","type":"Addresses","relationName":"AddressesToUsers"},{"name":"contactMessages","kind":"object","type":"ContactMessages","relationName":"ContactMessagesToUsers"},{"name":"couponUsages","kind":"object","type":"CouponUsages","relationName":"CouponUsagesToUsers"},{"name":"stockManagements","kind":"object","type":"StockManagements","relationName":"StockManagementsToUsers"},{"name":"productReviews","kind":"object","type":"ProductReviews","relationName":"ProductReviewsToUsers"},{"name":"notifications","kind":"object","type":"Notifications","relationName":"NotificationsToUsers"},{"name":"orders","kind":"object","type":"Orders","relationName":"OrdersToUsers"},{"name":"passwordReset","kind":"object","type":"PasswordReset","relationName":"PasswordResetToUsers"},{"name":"categories","kind":"object","type":"Categories","relationName":"CategoriesToUsers"}],"dbName":null,"schema":null},"Wishlists":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"UsersToWishlists"},{"name":"items","kind":"object","type":"WishlistItems","relationName":"WishlistItemsToWishlists"}],"dbName":null,"schema":null},"WishlistItems":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"wishlistId","kind":"scalar","type":"String"},{"name":"productId","kind":"scalar","type":"String"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"wishlist","kind":"object","type":"Wishlists","relationName":"WishlistItemsToWishlists"},{"name":"product","kind":"object","type":"Products","relationName":"ProductsToWishlistItems"}],"dbName":null,"schema":null}},"enums":{},"types":{}}');
+config2.runtimeDataModel = JSON.parse('{"models":{"Addresses":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"phone","kind":"scalar","type":"String"},{"name":"addressType","kind":"enum","type":"AddressType"},{"name":"addressLine","kind":"scalar","type":"String"},{"name":"city","kind":"scalar","type":"String"},{"name":"district","kind":"scalar","type":"String"},{"name":"postalCode","kind":"scalar","type":"String"},{"name":"country","kind":"scalar","type":"String"},{"name":"landmark","kind":"scalar","type":"String"},{"name":"deliveryInstructions","kind":"scalar","type":"String"},{"name":"isDefaultBilling","kind":"scalar","type":"Boolean"},{"name":"isDefaultShipping","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"AddressesToUsers"}],"dbName":null,"schema":null},"Banners":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"title","kind":"scalar","type":"String"},{"name":"subtitle","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"image","kind":"scalar","type":"String"},{"name":"mobileImage","kind":"scalar","type":"String"},{"name":"buttonText","kind":"scalar","type":"String"},{"name":"buttonLink","kind":"scalar","type":"String"},{"name":"position","kind":"enum","type":"BannerPosition"},{"name":"startsAt","kind":"scalar","type":"DateTime"},{"name":"endsAt","kind":"scalar","type":"DateTime"},{"name":"displayOrder","kind":"scalar","type":"Int"},{"name":"status","kind":"enum","type":"BannerStatus"},{"name":"altText","kind":"scalar","type":"String"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"}],"dbName":null,"schema":null},"Brands":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"slug","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"logo","kind":"scalar","type":"String"},{"name":"logoPublicId","kind":"scalar","type":"String"},{"name":"banner","kind":"scalar","type":"String"},{"name":"bannerPublicId","kind":"scalar","type":"String"},{"name":"website","kind":"scalar","type":"String"},{"name":"isFeatured","kind":"scalar","type":"Boolean"},{"name":"displayOrder","kind":"scalar","type":"Int"},{"name":"metaTitle","kind":"scalar","type":"String"},{"name":"metaDescription","kind":"scalar","type":"String"},{"name":"status","kind":"enum","type":"BrandStatus"},{"name":"products","kind":"object","type":"Products","relationName":"BrandsToProducts"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"}],"dbName":null,"schema":null},"Carts":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"totalAmount","kind":"scalar","type":"Decimal"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"CartsToUsers"},{"name":"items","kind":"object","type":"CartItems","relationName":"CartItemsToCarts"}],"dbName":null,"schema":null},"CartItems":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"cartId","kind":"scalar","type":"String"},{"name":"variantId","kind":"scalar","type":"String"},{"name":"quantity","kind":"scalar","type":"Int"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"cart","kind":"object","type":"Carts","relationName":"CartItemsToCarts"},{"name":"variant","kind":"object","type":"ProductVariants","relationName":"CartItemsToProductVariants"}],"dbName":null,"schema":null},"Categories":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"creatorId","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"slug","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"image","kind":"scalar","type":"String"},{"name":"imagePublicId","kind":"scalar","type":"String"},{"name":"parentId","kind":"scalar","type":"String"},{"name":"isFeatured","kind":"scalar","type":"Boolean"},{"name":"displayOrder","kind":"scalar","type":"Int"},{"name":"metaTitle","kind":"scalar","type":"String"},{"name":"metaDescription","kind":"scalar","type":"String"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"status","kind":"enum","type":"CategoryStatus"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"createdBy","kind":"object","type":"Users","relationName":"CategoriesToUsers"},{"name":"parent","kind":"object","type":"Categories","relationName":"CategoryHierarchy"},{"name":"children","kind":"object","type":"Categories","relationName":"CategoryHierarchy"},{"name":"categoryProduct","kind":"object","type":"CategoryProducts","relationName":"CategoriesToCategoryProducts"},{"name":"sizeChart","kind":"object","type":"SizeCharts","relationName":"CategoriesToSizeCharts"}],"dbName":null,"schema":null},"CategoryProducts":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"productId","kind":"scalar","type":"String"},{"name":"categoryId","kind":"scalar","type":"String"},{"name":"category","kind":"object","type":"Categories","relationName":"CategoriesToCategoryProducts"},{"name":"product","kind":"object","type":"Products","relationName":"CategoryProductsToProducts"}],"dbName":null,"schema":null},"ContactMessages":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"email","kind":"scalar","type":"String"},{"name":"phone","kind":"scalar","type":"String"},{"name":"subject","kind":"scalar","type":"String"},{"name":"message","kind":"scalar","type":"String"},{"name":"category","kind":"enum","type":"ContactMessageCategory"},{"name":"status","kind":"enum","type":"ContactMessageStatus"},{"name":"adminNote","kind":"scalar","type":"String"},{"name":"repliedAt","kind":"scalar","type":"DateTime"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"ContactMessagesToUsers"}],"dbName":null,"schema":null},"Coupons":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"code","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"type","kind":"enum","type":"CouponType"},{"name":"value","kind":"scalar","type":"Decimal"},{"name":"maxDiscount","kind":"scalar","type":"Decimal"},{"name":"minOrderAmount","kind":"scalar","type":"Decimal"},{"name":"usageLimit","kind":"scalar","type":"Int"},{"name":"usagePerUser","kind":"scalar","type":"Int"},{"name":"usedCount","kind":"scalar","type":"Int"},{"name":"startsAt","kind":"scalar","type":"DateTime"},{"name":"expiresAt","kind":"scalar","type":"DateTime"},{"name":"firstOrderOnly","kind":"scalar","type":"Boolean"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"status","kind":"enum","type":"CouponStatus"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"usages","kind":"object","type":"CouponUsages","relationName":"CouponUsagesToCoupons"}],"dbName":null,"schema":null},"CouponUsages":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"couponId","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"usedAt","kind":"scalar","type":"DateTime"},{"name":"couponCode","kind":"scalar","type":"String"},{"name":"discountAmount","kind":"scalar","type":"Decimal"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"coupon","kind":"object","type":"Coupons","relationName":"CouponUsagesToCoupons"},{"name":"user","kind":"object","type":"Users","relationName":"CouponUsagesToUsers"},{"name":"order","kind":"object","type":"Orders","relationName":"CouponUsagesToOrders"}],"dbName":null,"schema":null},"Faqs":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"question","kind":"scalar","type":"String"},{"name":"answer","kind":"scalar","type":"String"},{"name":"category","kind":"scalar","type":"String"},{"name":"displayOrder","kind":"scalar","type":"Int"},{"name":"status","kind":"enum","type":"FaqStatus"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"}],"dbName":null,"schema":null},"Inventories":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"variantId","kind":"scalar","type":"String"},{"name":"warehouseId","kind":"scalar","type":"String"},{"name":"quantityOnHand","kind":"scalar","type":"Int"},{"name":"quantityReserved","kind":"scalar","type":"Int"},{"name":"reOrderLevel","kind":"scalar","type":"Int"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"variant","kind":"object","type":"ProductVariants","relationName":"InventoriesToProductVariants"},{"name":"warehouse","kind":"object","type":"Warehouses","relationName":"InventoriesToWarehouses"},{"name":"stocks","kind":"object","type":"StockManagements","relationName":"InventoriesToStockManagements"},{"name":"sourceOperationItems","kind":"object","type":"StockOperationItems","relationName":"SourceInventory"},{"name":"destinationOperationItems","kind":"object","type":"StockOperationItems","relationName":"DestinationInventory"}],"dbName":null,"schema":null},"Notifications":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"title","kind":"scalar","type":"String"},{"name":"message","kind":"scalar","type":"String"},{"name":"type","kind":"enum","type":"NotificationType"},{"name":"priority","kind":"enum","type":"NotificationPriority"},{"name":"channel","kind":"enum","type":"NotificationChannels"},{"name":"accountUrl","kind":"scalar","type":"String"},{"name":"metaData","kind":"scalar","type":"Json"},{"name":"isRead","kind":"scalar","type":"Boolean"},{"name":"readAt","kind":"scalar","type":"DateTime"},{"name":"sentAt","kind":"scalar","type":"DateTime"},{"name":"failedAt","kind":"scalar","type":"DateTime"},{"name":"failureReason","kind":"scalar","type":"String"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"NotificationsToUsers"}],"dbName":null,"schema":null},"Orders":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"orderNumber","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"customerName","kind":"scalar","type":"String"},{"name":"customerEmail","kind":"scalar","type":"String"},{"name":"customerPhone","kind":"scalar","type":"String"},{"name":"payment","kind":"object","type":"Payments","relationName":"OrdersToPayments"},{"name":"shipping","kind":"object","type":"Shippings","relationName":"OrdersToShippings"},{"name":"status","kind":"enum","type":"OrderStatus"},{"name":"subtotal","kind":"scalar","type":"Decimal"},{"name":"discountAmount","kind":"scalar","type":"Decimal"},{"name":"shippingCost","kind":"scalar","type":"Decimal"},{"name":"taxAmount","kind":"scalar","type":"Decimal"},{"name":"totalAmount","kind":"scalar","type":"Decimal"},{"name":"customerNote","kind":"scalar","type":"String"},{"name":"adminNote","kind":"scalar","type":"String"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"confirmedAt","kind":"scalar","type":"DateTime"},{"name":"cancelledAt","kind":"scalar","type":"DateTime"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"OrdersToUsers"},{"name":"couponUsages","kind":"object","type":"CouponUsages","relationName":"CouponUsagesToOrders"},{"name":"refunds","kind":"object","type":"Refunds","relationName":"OrdersToRefunds"},{"name":"shippingAddress","kind":"object","type":"OrderAddresses","relationName":"OrderAddressesToOrders"},{"name":"items","kind":"object","type":"OrderItems","relationName":"OrderItemsToOrders"},{"name":"stockManagements","kind":"object","type":"StockManagements","relationName":"OrdersToStockManagements"},{"name":"stockOperations","kind":"object","type":"StockOperations","relationName":"OrdersToStockOperations"}],"dbName":null,"schema":null},"OrderAddresses":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"phone","kind":"scalar","type":"String"},{"name":"addressLine","kind":"scalar","type":"String"},{"name":"city","kind":"scalar","type":"String"},{"name":"district","kind":"scalar","type":"String"},{"name":"postalCode","kind":"scalar","type":"String"},{"name":"country","kind":"scalar","type":"String"},{"name":"landmark","kind":"scalar","type":"String"},{"name":"deliveryInstructions","kind":"scalar","type":"String"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"order","kind":"object","type":"Orders","relationName":"OrderAddressesToOrders"}],"dbName":null,"schema":null},"OrderItems":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"variantId","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"categories","kind":"scalar","type":"String"},{"name":"productName","kind":"scalar","type":"String"},{"name":"productSlug","kind":"scalar","type":"String"},{"name":"productImage","kind":"scalar","type":"String"},{"name":"sku","kind":"scalar","type":"String"},{"name":"variantName","kind":"scalar","type":"String"},{"name":"quantity","kind":"scalar","type":"Int"},{"name":"unitPrice","kind":"scalar","type":"Decimal"},{"name":"discountAmount","kind":"scalar","type":"Decimal"},{"name":"totalPrice","kind":"scalar","type":"Decimal"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"order","kind":"object","type":"Orders","relationName":"OrderItemsToOrders"},{"name":"variant","kind":"object","type":"ProductVariants","relationName":"OrderItemsToProductVariants"},{"name":"stockManagements","kind":"object","type":"StockManagements","relationName":"OrderItemsToStockManagements"}],"dbName":null,"schema":null},"PasswordReset":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"tokenHash","kind":"scalar","type":"String"},{"name":"expiresAt","kind":"scalar","type":"DateTime"},{"name":"usedAt","kind":"scalar","type":"DateTime"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"PasswordResetToUsers"}],"dbName":null,"schema":null},"Payments":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"method","kind":"enum","type":"PaymentMethod"},{"name":"status","kind":"enum","type":"PaymentStatus"},{"name":"description","kind":"scalar","type":"String"},{"name":"amount","kind":"scalar","type":"Decimal"},{"name":"currency","kind":"scalar","type":"String"},{"name":"gatewayInfo","kind":"scalar","type":"Json"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"order","kind":"object","type":"Orders","relationName":"OrdersToPayments"},{"name":"refunds","kind":"object","type":"Refunds","relationName":"PaymentsToRefunds"}],"dbName":null,"schema":null},"Products":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"brandId","kind":"scalar","type":"String"},{"name":"sizeChartId","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"slug","kind":"scalar","type":"String"},{"name":"shortDescription","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"price","kind":"scalar","type":"Decimal"},{"name":"salePrice","kind":"scalar","type":"Decimal"},{"name":"image","kind":"scalar","type":"String"},{"name":"imagePublicId","kind":"scalar","type":"String"},{"name":"status","kind":"enum","type":"ProductStatus"},{"name":"isFeatured","kind":"scalar","type":"Boolean"},{"name":"isNewArrival","kind":"scalar","type":"Boolean"},{"name":"isBestSeller","kind":"scalar","type":"Boolean"},{"name":"metaTitle","kind":"scalar","type":"String"},{"name":"metaDescription","kind":"scalar","type":"String"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"publishedAt","kind":"scalar","type":"DateTime"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"sizeChart","kind":"object","type":"SizeCharts","relationName":"ProductsToSizeCharts"},{"name":"brand","kind":"object","type":"Brands","relationName":"BrandsToProducts"},{"name":"gallery","kind":"object","type":"ProductImages","relationName":"ProductImagesToProducts"},{"name":"variant","kind":"object","type":"ProductVariants","relationName":"ProductVariantsToProducts"},{"name":"review","kind":"object","type":"ProductReviews","relationName":"ProductReviewsToProducts"},{"name":"wishlistItems","kind":"object","type":"WishlistItems","relationName":"ProductsToWishlistItems"},{"name":"categoryProducts","kind":"object","type":"CategoryProducts","relationName":"CategoryProductsToProducts"}],"dbName":null,"schema":null},"ProductImages":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"productId","kind":"scalar","type":"String"},{"name":"url","kind":"scalar","type":"String"},{"name":"imagePublicId","kind":"scalar","type":"String"},{"name":"alt","kind":"scalar","type":"String"},{"name":"logo","kind":"scalar","type":"String"},{"name":"isPrimary","kind":"scalar","type":"Boolean"},{"name":"sortOrder","kind":"scalar","type":"Int"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"product","kind":"object","type":"Products","relationName":"ProductImagesToProducts"}],"dbName":null,"schema":null},"ProductReviews":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"productId","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"rating","kind":"scalar","type":"Int"},{"name":"title","kind":"scalar","type":"String"},{"name":"comment","kind":"scalar","type":"String"},{"name":"isVerifiedPurchase","kind":"scalar","type":"Boolean"},{"name":"status","kind":"enum","type":"ProductReviewStatus"},{"name":"helpfulContent","kind":"scalar","type":"Int"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"product","kind":"object","type":"Products","relationName":"ProductReviewsToProducts"},{"name":"user","kind":"object","type":"Users","relationName":"ProductReviewsToUsers"}],"dbName":null,"schema":null},"ProductVariants":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"productId","kind":"scalar","type":"String"},{"name":"sku","kind":"scalar","type":"String"},{"name":"barcode","kind":"scalar","type":"String"},{"name":"color","kind":"scalar","type":"String"},{"name":"size","kind":"scalar","type":"String"},{"name":"colorCode","kind":"scalar","type":"String"},{"name":"unit_cost","kind":"scalar","type":"Decimal"},{"name":"price","kind":"scalar","type":"Decimal"},{"name":"salePrice","kind":"scalar","type":"Decimal"},{"name":"stock","kind":"scalar","type":"Int"},{"name":"reservedStock","kind":"scalar","type":"Int"},{"name":"lowStockThreshold","kind":"scalar","type":"Int"},{"name":"image","kind":"scalar","type":"String"},{"name":"imagePublicId","kind":"scalar","type":"String"},{"name":"status","kind":"enum","type":"ProductVariantStatus"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"product","kind":"object","type":"Products","relationName":"ProductVariantsToProducts"},{"name":"inventories","kind":"object","type":"Inventories","relationName":"InventoriesToProductVariants"},{"name":"stockOperationItems","kind":"object","type":"StockOperationItems","relationName":"ProductVariantsToStockOperationItems"},{"name":"cartItems","kind":"object","type":"CartItems","relationName":"CartItemsToProductVariants"},{"name":"orderItems","kind":"object","type":"OrderItems","relationName":"OrderItemsToProductVariants"}],"dbName":null,"schema":null},"Refunds":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"paymentId","kind":"scalar","type":"String"},{"name":"refundNumber","kind":"scalar","type":"String"},{"name":"amount","kind":"scalar","type":"Decimal"},{"name":"currency","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"status","kind":"enum","type":"RefundStatus"},{"name":"gatewayRefundId","kind":"scalar","type":"String"},{"name":"transactionReference","kind":"scalar","type":"String"},{"name":"processedBy","kind":"scalar","type":"String"},{"name":"processedAt","kind":"scalar","type":"DateTime"},{"name":"completedAt","kind":"scalar","type":"DateTime"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"order","kind":"object","type":"Orders","relationName":"OrdersToRefunds"},{"name":"payment","kind":"object","type":"Payments","relationName":"PaymentsToRefunds"}],"dbName":null,"schema":null},"Shippings":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"courierName","kind":"scalar","type":"String"},{"name":"courierService","kind":"scalar","type":"String"},{"name":"trackingNumber","kind":"scalar","type":"String"},{"name":"consignmentId","kind":"scalar","type":"String"},{"name":"status","kind":"enum","type":"ShippingStatus"},{"name":"estimatedDelivery","kind":"scalar","type":"DateTime"},{"name":"shippingAt","kind":"scalar","type":"DateTime"},{"name":"deliveredAt","kind":"scalar","type":"DateTime"},{"name":"trackingUrl","kind":"scalar","type":"String"},{"name":"deliveryNote","kind":"scalar","type":"String"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"order","kind":"object","type":"Orders","relationName":"OrdersToShippings"}],"dbName":null,"schema":null},"SiteSettings":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"key","kind":"scalar","type":"String"},{"name":"value","kind":"scalar","type":"Json"},{"name":"group","kind":"scalar","type":"String"},{"name":"label","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"isPublic","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"}],"dbName":null,"schema":null},"SizeCharts":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"description","kind":"scalar","type":"String"},{"name":"categoryId","kind":"scalar","type":"String"},{"name":"unit","kind":"enum","type":"MeasurementUnit"},{"name":"isActive","kind":"scalar","type":"Boolean"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"category","kind":"object","type":"Categories","relationName":"CategoriesToSizeCharts"},{"name":"measurements","kind":"object","type":"SizeChartMeasurements","relationName":"SizeChartMeasurementsToSizeCharts"},{"name":"products","kind":"object","type":"Products","relationName":"ProductsToSizeCharts"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"}],"dbName":null,"schema":null},"SizeChartMeasurements":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"sizeChartId","kind":"scalar","type":"String"},{"name":"size","kind":"scalar","type":"String"},{"name":"measurements","kind":"scalar","type":"Json"},{"name":"sortOrder","kind":"scalar","type":"Int"},{"name":"isActive","kind":"scalar","type":"Boolean"},{"name":"sizeChart","kind":"object","type":"SizeCharts","relationName":"SizeChartMeasurementsToSizeCharts"}],"dbName":null,"schema":null},"StockManagements":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"inventoryId","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"orderItemId","kind":"scalar","type":"String"},{"name":"performedById","kind":"scalar","type":"String"},{"name":"type","kind":"enum","type":"StockManagementType"},{"name":"quantity","kind":"scalar","type":"Int"},{"name":"stockBefore","kind":"scalar","type":"Int"},{"name":"stockAfter","kind":"scalar","type":"Int"},{"name":"reservedBefore","kind":"scalar","type":"Int"},{"name":"reservedAfter","kind":"scalar","type":"Int"},{"name":"note","kind":"scalar","type":"String"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"operationId","kind":"scalar","type":"String"},{"name":"referenceId","kind":"scalar","type":"String"},{"name":"referenceType","kind":"scalar","type":"String"},{"name":"reason","kind":"scalar","type":"String"},{"name":"idempotencyKey","kind":"scalar","type":"String"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"inventory","kind":"object","type":"Inventories","relationName":"InventoriesToStockManagements"},{"name":"order","kind":"object","type":"Orders","relationName":"OrdersToStockManagements"},{"name":"orderItem","kind":"object","type":"OrderItems","relationName":"OrderItemsToStockManagements"},{"name":"performedBy","kind":"object","type":"Users","relationName":"StockManagementsToUsers"},{"name":"operation","kind":"object","type":"StockOperations","relationName":"StockManagementsToStockOperations"}],"dbName":null,"schema":null},"StockOperations":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"type","kind":"enum","type":"StockOperationType"},{"name":"status","kind":"enum","type":"StockOperationStatus"},{"name":"warehouseId","kind":"scalar","type":"String"},{"name":"destinationWarehouseId","kind":"scalar","type":"String"},{"name":"orderId","kind":"scalar","type":"String"},{"name":"supplier","kind":"scalar","type":"String"},{"name":"reference","kind":"scalar","type":"String"},{"name":"reason","kind":"scalar","type":"String"},{"name":"note","kind":"scalar","type":"String"},{"name":"idempotencyKey","kind":"scalar","type":"String"},{"name":"createdById","kind":"scalar","type":"String"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"warehouse","kind":"object","type":"Warehouses","relationName":"SourceWarehouse"},{"name":"destinationWarehouse","kind":"object","type":"Warehouses","relationName":"TargetWarehouse"},{"name":"order","kind":"object","type":"Orders","relationName":"OrdersToStockOperations"},{"name":"createdBy","kind":"object","type":"Users","relationName":"StockOperationsToUsers"},{"name":"items","kind":"object","type":"StockOperationItems","relationName":"StockOperationItemsToStockOperations"},{"name":"movements","kind":"object","type":"StockManagements","relationName":"StockManagementsToStockOperations"}],"dbName":null,"schema":null},"StockOperationItems":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"operationId","kind":"scalar","type":"String"},{"name":"inventoryId","kind":"scalar","type":"String"},{"name":"destinationInventoryId","kind":"scalar","type":"String"},{"name":"variantId","kind":"scalar","type":"String"},{"name":"quantity","kind":"scalar","type":"Int"},{"name":"unitCost","kind":"scalar","type":"Decimal"},{"name":"adjustmentType","kind":"enum","type":"StockAdjustmentType"},{"name":"previousQuantity","kind":"scalar","type":"Int"},{"name":"adjustedQuantity","kind":"scalar","type":"Int"},{"name":"resultingQuantity","kind":"scalar","type":"Int"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"operation","kind":"object","type":"StockOperations","relationName":"StockOperationItemsToStockOperations"},{"name":"inventory","kind":"object","type":"Inventories","relationName":"SourceInventory"},{"name":"destinationInventory","kind":"object","type":"Inventories","relationName":"DestinationInventory"},{"name":"variant","kind":"object","type":"ProductVariants","relationName":"ProductVariantsToStockOperationItems"}],"dbName":null,"schema":null},"Users":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"email","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"password","kind":"scalar","type":"String"},{"name":"googleId","kind":"scalar","type":"String"},{"name":"dateOfBirth","kind":"scalar","type":"DateTime"},{"name":"phone","kind":"scalar","type":"String"},{"name":"image","kind":"scalar","type":"String"},{"name":"imagePublicId","kind":"scalar","type":"String"},{"name":"role","kind":"enum","type":"UserRoles"},{"name":"status","kind":"enum","type":"UserStatus"},{"name":"emailVerifiedAt","kind":"scalar","type":"DateTime"},{"name":"phoneVerifiedAt","kind":"scalar","type":"DateTime"},{"name":"lastLoggedInAt","kind":"scalar","type":"DateTime"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"tokenVersion","kind":"scalar","type":"Int"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"carts","kind":"object","type":"Carts","relationName":"CartsToUsers"},{"name":"wishlists","kind":"object","type":"Wishlists","relationName":"UsersToWishlists"},{"name":"addresses","kind":"object","type":"Addresses","relationName":"AddressesToUsers"},{"name":"contactMessages","kind":"object","type":"ContactMessages","relationName":"ContactMessagesToUsers"},{"name":"couponUsages","kind":"object","type":"CouponUsages","relationName":"CouponUsagesToUsers"},{"name":"stockManagements","kind":"object","type":"StockManagements","relationName":"StockManagementsToUsers"},{"name":"stockOperations","kind":"object","type":"StockOperations","relationName":"StockOperationsToUsers"},{"name":"productReviews","kind":"object","type":"ProductReviews","relationName":"ProductReviewsToUsers"},{"name":"notifications","kind":"object","type":"Notifications","relationName":"NotificationsToUsers"},{"name":"orders","kind":"object","type":"Orders","relationName":"OrdersToUsers"},{"name":"passwordReset","kind":"object","type":"PasswordReset","relationName":"PasswordResetToUsers"},{"name":"categories","kind":"object","type":"Categories","relationName":"CategoriesToUsers"}],"dbName":null,"schema":null},"Warehouses":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"name","kind":"scalar","type":"String"},{"name":"code","kind":"scalar","type":"String"},{"name":"isDefault","kind":"scalar","type":"Boolean"},{"name":"isDeleted","kind":"scalar","type":"Boolean"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"inventories","kind":"object","type":"Inventories","relationName":"InventoriesToWarehouses"},{"name":"sourceOperations","kind":"object","type":"StockOperations","relationName":"SourceWarehouse"},{"name":"targetOperations","kind":"object","type":"StockOperations","relationName":"TargetWarehouse"}],"dbName":null,"schema":null},"Wishlists":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"userId","kind":"scalar","type":"String"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"user","kind":"object","type":"Users","relationName":"UsersToWishlists"},{"name":"items","kind":"object","type":"WishlistItems","relationName":"WishlistItemsToWishlists"}],"dbName":null,"schema":null},"WishlistItems":{"fields":[{"name":"id","kind":"scalar","type":"String"},{"name":"wishlistId","kind":"scalar","type":"String"},{"name":"productId","kind":"scalar","type":"String"},{"name":"createdAt","kind":"scalar","type":"DateTime"},{"name":"updatedAt","kind":"scalar","type":"DateTime"},{"name":"wishlist","kind":"object","type":"Wishlists","relationName":"WishlistItemsToWishlists"},{"name":"product","kind":"object","type":"Products","relationName":"ProductsToWishlistItems"}],"dbName":null,"schema":null}},"enums":{},"types":{}}');
 config2.parameterizationSchema = {
-  strings: JSON.parse('["where","user","orderBy","cursor","cart","createdBy","parent","children","category","product","categoryProduct","sizeChart","_count","measurements","products","brand","gallery","variant","review","items","wishlist","wishlistItems","categoryProducts","inventory","order","payment","refunds","shipping","usages","coupon","couponUsages","shippingAddress","stockManagements","orderItem","performedBy","stocks","inventories","cartItems","orderItems","carts","wishlists","addresses","contactMessages","productReviews","notifications","orders","passwordReset","categories","Addresses.findUnique","Addresses.findUniqueOrThrow","Addresses.findFirst","Addresses.findFirstOrThrow","Addresses.findMany","data","Addresses.createOne","Addresses.createMany","Addresses.createManyAndReturn","Addresses.updateOne","Addresses.updateMany","Addresses.updateManyAndReturn","create","update","Addresses.upsertOne","Addresses.deleteOne","Addresses.deleteMany","having","_min","_max","Addresses.groupBy","Addresses.aggregate","Banners.findUnique","Banners.findUniqueOrThrow","Banners.findFirst","Banners.findFirstOrThrow","Banners.findMany","Banners.createOne","Banners.createMany","Banners.createManyAndReturn","Banners.updateOne","Banners.updateMany","Banners.updateManyAndReturn","Banners.upsertOne","Banners.deleteOne","Banners.deleteMany","_avg","_sum","Banners.groupBy","Banners.aggregate","Brands.findUnique","Brands.findUniqueOrThrow","Brands.findFirst","Brands.findFirstOrThrow","Brands.findMany","Brands.createOne","Brands.createMany","Brands.createManyAndReturn","Brands.updateOne","Brands.updateMany","Brands.updateManyAndReturn","Brands.upsertOne","Brands.deleteOne","Brands.deleteMany","Brands.groupBy","Brands.aggregate","Carts.findUnique","Carts.findUniqueOrThrow","Carts.findFirst","Carts.findFirstOrThrow","Carts.findMany","Carts.createOne","Carts.createMany","Carts.createManyAndReturn","Carts.updateOne","Carts.updateMany","Carts.updateManyAndReturn","Carts.upsertOne","Carts.deleteOne","Carts.deleteMany","Carts.groupBy","Carts.aggregate","CartItems.findUnique","CartItems.findUniqueOrThrow","CartItems.findFirst","CartItems.findFirstOrThrow","CartItems.findMany","CartItems.createOne","CartItems.createMany","CartItems.createManyAndReturn","CartItems.updateOne","CartItems.updateMany","CartItems.updateManyAndReturn","CartItems.upsertOne","CartItems.deleteOne","CartItems.deleteMany","CartItems.groupBy","CartItems.aggregate","Categories.findUnique","Categories.findUniqueOrThrow","Categories.findFirst","Categories.findFirstOrThrow","Categories.findMany","Categories.createOne","Categories.createMany","Categories.createManyAndReturn","Categories.updateOne","Categories.updateMany","Categories.updateManyAndReturn","Categories.upsertOne","Categories.deleteOne","Categories.deleteMany","Categories.groupBy","Categories.aggregate","CategoryProducts.findUnique","CategoryProducts.findUniqueOrThrow","CategoryProducts.findFirst","CategoryProducts.findFirstOrThrow","CategoryProducts.findMany","CategoryProducts.createOne","CategoryProducts.createMany","CategoryProducts.createManyAndReturn","CategoryProducts.updateOne","CategoryProducts.updateMany","CategoryProducts.updateManyAndReturn","CategoryProducts.upsertOne","CategoryProducts.deleteOne","CategoryProducts.deleteMany","CategoryProducts.groupBy","CategoryProducts.aggregate","ContactMessages.findUnique","ContactMessages.findUniqueOrThrow","ContactMessages.findFirst","ContactMessages.findFirstOrThrow","ContactMessages.findMany","ContactMessages.createOne","ContactMessages.createMany","ContactMessages.createManyAndReturn","ContactMessages.updateOne","ContactMessages.updateMany","ContactMessages.updateManyAndReturn","ContactMessages.upsertOne","ContactMessages.deleteOne","ContactMessages.deleteMany","ContactMessages.groupBy","ContactMessages.aggregate","Coupons.findUnique","Coupons.findUniqueOrThrow","Coupons.findFirst","Coupons.findFirstOrThrow","Coupons.findMany","Coupons.createOne","Coupons.createMany","Coupons.createManyAndReturn","Coupons.updateOne","Coupons.updateMany","Coupons.updateManyAndReturn","Coupons.upsertOne","Coupons.deleteOne","Coupons.deleteMany","Coupons.groupBy","Coupons.aggregate","CouponUsages.findUnique","CouponUsages.findUniqueOrThrow","CouponUsages.findFirst","CouponUsages.findFirstOrThrow","CouponUsages.findMany","CouponUsages.createOne","CouponUsages.createMany","CouponUsages.createManyAndReturn","CouponUsages.updateOne","CouponUsages.updateMany","CouponUsages.updateManyAndReturn","CouponUsages.upsertOne","CouponUsages.deleteOne","CouponUsages.deleteMany","CouponUsages.groupBy","CouponUsages.aggregate","Faqs.findUnique","Faqs.findUniqueOrThrow","Faqs.findFirst","Faqs.findFirstOrThrow","Faqs.findMany","Faqs.createOne","Faqs.createMany","Faqs.createManyAndReturn","Faqs.updateOne","Faqs.updateMany","Faqs.updateManyAndReturn","Faqs.upsertOne","Faqs.deleteOne","Faqs.deleteMany","Faqs.groupBy","Faqs.aggregate","Inventories.findUnique","Inventories.findUniqueOrThrow","Inventories.findFirst","Inventories.findFirstOrThrow","Inventories.findMany","Inventories.createOne","Inventories.createMany","Inventories.createManyAndReturn","Inventories.updateOne","Inventories.updateMany","Inventories.updateManyAndReturn","Inventories.upsertOne","Inventories.deleteOne","Inventories.deleteMany","Inventories.groupBy","Inventories.aggregate","Notifications.findUnique","Notifications.findUniqueOrThrow","Notifications.findFirst","Notifications.findFirstOrThrow","Notifications.findMany","Notifications.createOne","Notifications.createMany","Notifications.createManyAndReturn","Notifications.updateOne","Notifications.updateMany","Notifications.updateManyAndReturn","Notifications.upsertOne","Notifications.deleteOne","Notifications.deleteMany","Notifications.groupBy","Notifications.aggregate","Orders.findUnique","Orders.findUniqueOrThrow","Orders.findFirst","Orders.findFirstOrThrow","Orders.findMany","Orders.createOne","Orders.createMany","Orders.createManyAndReturn","Orders.updateOne","Orders.updateMany","Orders.updateManyAndReturn","Orders.upsertOne","Orders.deleteOne","Orders.deleteMany","Orders.groupBy","Orders.aggregate","OrderAddresses.findUnique","OrderAddresses.findUniqueOrThrow","OrderAddresses.findFirst","OrderAddresses.findFirstOrThrow","OrderAddresses.findMany","OrderAddresses.createOne","OrderAddresses.createMany","OrderAddresses.createManyAndReturn","OrderAddresses.updateOne","OrderAddresses.updateMany","OrderAddresses.updateManyAndReturn","OrderAddresses.upsertOne","OrderAddresses.deleteOne","OrderAddresses.deleteMany","OrderAddresses.groupBy","OrderAddresses.aggregate","OrderItems.findUnique","OrderItems.findUniqueOrThrow","OrderItems.findFirst","OrderItems.findFirstOrThrow","OrderItems.findMany","OrderItems.createOne","OrderItems.createMany","OrderItems.createManyAndReturn","OrderItems.updateOne","OrderItems.updateMany","OrderItems.updateManyAndReturn","OrderItems.upsertOne","OrderItems.deleteOne","OrderItems.deleteMany","OrderItems.groupBy","OrderItems.aggregate","PasswordReset.findUnique","PasswordReset.findUniqueOrThrow","PasswordReset.findFirst","PasswordReset.findFirstOrThrow","PasswordReset.findMany","PasswordReset.createOne","PasswordReset.createMany","PasswordReset.createManyAndReturn","PasswordReset.updateOne","PasswordReset.updateMany","PasswordReset.updateManyAndReturn","PasswordReset.upsertOne","PasswordReset.deleteOne","PasswordReset.deleteMany","PasswordReset.groupBy","PasswordReset.aggregate","Payments.findUnique","Payments.findUniqueOrThrow","Payments.findFirst","Payments.findFirstOrThrow","Payments.findMany","Payments.createOne","Payments.createMany","Payments.createManyAndReturn","Payments.updateOne","Payments.updateMany","Payments.updateManyAndReturn","Payments.upsertOne","Payments.deleteOne","Payments.deleteMany","Payments.groupBy","Payments.aggregate","Products.findUnique","Products.findUniqueOrThrow","Products.findFirst","Products.findFirstOrThrow","Products.findMany","Products.createOne","Products.createMany","Products.createManyAndReturn","Products.updateOne","Products.updateMany","Products.updateManyAndReturn","Products.upsertOne","Products.deleteOne","Products.deleteMany","Products.groupBy","Products.aggregate","ProductImages.findUnique","ProductImages.findUniqueOrThrow","ProductImages.findFirst","ProductImages.findFirstOrThrow","ProductImages.findMany","ProductImages.createOne","ProductImages.createMany","ProductImages.createManyAndReturn","ProductImages.updateOne","ProductImages.updateMany","ProductImages.updateManyAndReturn","ProductImages.upsertOne","ProductImages.deleteOne","ProductImages.deleteMany","ProductImages.groupBy","ProductImages.aggregate","ProductReviews.findUnique","ProductReviews.findUniqueOrThrow","ProductReviews.findFirst","ProductReviews.findFirstOrThrow","ProductReviews.findMany","ProductReviews.createOne","ProductReviews.createMany","ProductReviews.createManyAndReturn","ProductReviews.updateOne","ProductReviews.updateMany","ProductReviews.updateManyAndReturn","ProductReviews.upsertOne","ProductReviews.deleteOne","ProductReviews.deleteMany","ProductReviews.groupBy","ProductReviews.aggregate","ProductVariants.findUnique","ProductVariants.findUniqueOrThrow","ProductVariants.findFirst","ProductVariants.findFirstOrThrow","ProductVariants.findMany","ProductVariants.createOne","ProductVariants.createMany","ProductVariants.createManyAndReturn","ProductVariants.updateOne","ProductVariants.updateMany","ProductVariants.updateManyAndReturn","ProductVariants.upsertOne","ProductVariants.deleteOne","ProductVariants.deleteMany","ProductVariants.groupBy","ProductVariants.aggregate","Refunds.findUnique","Refunds.findUniqueOrThrow","Refunds.findFirst","Refunds.findFirstOrThrow","Refunds.findMany","Refunds.createOne","Refunds.createMany","Refunds.createManyAndReturn","Refunds.updateOne","Refunds.updateMany","Refunds.updateManyAndReturn","Refunds.upsertOne","Refunds.deleteOne","Refunds.deleteMany","Refunds.groupBy","Refunds.aggregate","Shippings.findUnique","Shippings.findUniqueOrThrow","Shippings.findFirst","Shippings.findFirstOrThrow","Shippings.findMany","Shippings.createOne","Shippings.createMany","Shippings.createManyAndReturn","Shippings.updateOne","Shippings.updateMany","Shippings.updateManyAndReturn","Shippings.upsertOne","Shippings.deleteOne","Shippings.deleteMany","Shippings.groupBy","Shippings.aggregate","SiteSettings.findUnique","SiteSettings.findUniqueOrThrow","SiteSettings.findFirst","SiteSettings.findFirstOrThrow","SiteSettings.findMany","SiteSettings.createOne","SiteSettings.createMany","SiteSettings.createManyAndReturn","SiteSettings.updateOne","SiteSettings.updateMany","SiteSettings.updateManyAndReturn","SiteSettings.upsertOne","SiteSettings.deleteOne","SiteSettings.deleteMany","SiteSettings.groupBy","SiteSettings.aggregate","SizeCharts.findUnique","SizeCharts.findUniqueOrThrow","SizeCharts.findFirst","SizeCharts.findFirstOrThrow","SizeCharts.findMany","SizeCharts.createOne","SizeCharts.createMany","SizeCharts.createManyAndReturn","SizeCharts.updateOne","SizeCharts.updateMany","SizeCharts.updateManyAndReturn","SizeCharts.upsertOne","SizeCharts.deleteOne","SizeCharts.deleteMany","SizeCharts.groupBy","SizeCharts.aggregate","SizeChartMeasurements.findUnique","SizeChartMeasurements.findUniqueOrThrow","SizeChartMeasurements.findFirst","SizeChartMeasurements.findFirstOrThrow","SizeChartMeasurements.findMany","SizeChartMeasurements.createOne","SizeChartMeasurements.createMany","SizeChartMeasurements.createManyAndReturn","SizeChartMeasurements.updateOne","SizeChartMeasurements.updateMany","SizeChartMeasurements.updateManyAndReturn","SizeChartMeasurements.upsertOne","SizeChartMeasurements.deleteOne","SizeChartMeasurements.deleteMany","SizeChartMeasurements.groupBy","SizeChartMeasurements.aggregate","StockManagements.findUnique","StockManagements.findUniqueOrThrow","StockManagements.findFirst","StockManagements.findFirstOrThrow","StockManagements.findMany","StockManagements.createOne","StockManagements.createMany","StockManagements.createManyAndReturn","StockManagements.updateOne","StockManagements.updateMany","StockManagements.updateManyAndReturn","StockManagements.upsertOne","StockManagements.deleteOne","StockManagements.deleteMany","StockManagements.groupBy","StockManagements.aggregate","Users.findUnique","Users.findUniqueOrThrow","Users.findFirst","Users.findFirstOrThrow","Users.findMany","Users.createOne","Users.createMany","Users.createManyAndReturn","Users.updateOne","Users.updateMany","Users.updateManyAndReturn","Users.upsertOne","Users.deleteOne","Users.deleteMany","Users.groupBy","Users.aggregate","Wishlists.findUnique","Wishlists.findUniqueOrThrow","Wishlists.findFirst","Wishlists.findFirstOrThrow","Wishlists.findMany","Wishlists.createOne","Wishlists.createMany","Wishlists.createManyAndReturn","Wishlists.updateOne","Wishlists.updateMany","Wishlists.updateManyAndReturn","Wishlists.upsertOne","Wishlists.deleteOne","Wishlists.deleteMany","Wishlists.groupBy","Wishlists.aggregate","WishlistItems.findUnique","WishlistItems.findUniqueOrThrow","WishlistItems.findFirst","WishlistItems.findFirstOrThrow","WishlistItems.findMany","WishlistItems.createOne","WishlistItems.createMany","WishlistItems.createManyAndReturn","WishlistItems.updateOne","WishlistItems.updateMany","WishlistItems.updateManyAndReturn","WishlistItems.upsertOne","WishlistItems.deleteOne","WishlistItems.deleteMany","WishlistItems.groupBy","WishlistItems.aggregate","AND","OR","NOT","id","wishlistId","productId","createdAt","updatedAt","equals","in","notIn","lt","lte","gt","gte","not","contains","startsWith","endsWith","userId","every","some","none","email","name","password","googleId","dateOfBirth","phone","image","imagePublicId","UserRoles","role","UserStatus","status","emailVerifiedAt","phoneVerifiedAt","lastLoggedInAt","isDeleted","tokenVersion","inventoryId","orderId","orderItemId","performedById","StockManagementType","type","quantity","stockBefore","stockAfter","note","sizeChartId","size","sortOrder","isActive","string_contains","string_starts_with","string_ends_with","array_starts_with","array_ends_with","array_contains","description","categoryId","MeasurementUnit","unit","key","value","group","label","isPublic","courierName","courierService","trackingNumber","consignmentId","ShippingStatus","estimatedDelivery","shippingAt","deliveredAt","trackingUrl","deliveryNote","paymentId","refundNumber","amount","currency","RefundStatus","gatewayRefundId","transactionReference","processedBy","processedAt","completedAt","sku","barcode","color","colorCode","unit_cost","price","salePrice","stock","reservedStock","lowStockThreshold","ProductVariantStatus","rating","title","comment","isVerifiedPurchase","ProductReviewStatus","helpfulContent","url","alt","logo","isPrimary","brandId","slug","shortDescription","ProductStatus","isFeatured","isNewArrival","isBestSeller","metaTitle","metaDescription","publishedAt","PaymentMethod","method","PaymentStatus","gatewayInfo","tokenHash","expiresAt","usedAt","variantId","productName","productSlug","productImage","variantName","unitPrice","discountAmount","totalPrice","addressLine","city","district","postalCode","country","landmark","deliveryInstructions","orderNumber","customerName","customerEmail","customerPhone","OrderStatus","subtotal","shippingCost","taxAmount","totalAmount","customerNote","adminNote","confirmedAt","cancelledAt","message","NotificationType","NotificationPriority","priority","NotificationChannels","channel","accountUrl","metaData","isRead","readAt","sentAt","failedAt","failureReason","quantityOnHand","quantityReserved","reOrderLevel","question","answer","displayOrder","FaqStatus","couponId","couponCode","code","CouponType","maxDiscount","minOrderAmount","usageLimit","usagePerUser","usedCount","startsAt","firstOrderOnly","CouponStatus","subject","ContactMessageCategory","ContactMessageStatus","repliedAt","creatorId","parentId","CategoryStatus","cartId","logoPublicId","banner","bannerPublicId","website","BrandStatus","subtitle","mobileImage","buttonText","buttonLink","BannerPosition","position","endsAt","BannerStatus","altText","AddressType","addressType","isDefaultBilling","isDefaultShipping","couponId_userId_orderId","wishlistId_productId","userId_productId","sizeChartId_size","cartId_variantId","is","isNot","connectOrCreate","upsert","createMany","set","disconnect","delete","connect","updateMany","deleteMany","increment","decrement","multiply","divide"]'),
-  graph: "jRCtAvADFAEAAOsGACCoBAAAuggAMKkEAABqABCqBAAAuggAMKsEAQAAAAGuBEAAhgcAIa8EQACGBwAhuwQBAKsHACHABAEAhAcAIcQEAQCEBwAhrwUBAIQHACGwBQEAhAcAIbEFAQCEBwAhsgUBAIUHACGzBQEAhAcAIbQFAQCFBwAhtQUBAIQHACH6BQAAuwj6BSL7BSAAvAgAIfwFIAC8CAAhAQAAAAEAIAoBAADrBgAgEwAAkggAIKgEAACRCAAwqQQAAAMAEKoEAACRCAAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhuwQBAKsHACG-BRAAvQcAIQEAAAADACALBAAA5ggAIBEAAPAHACCoBAAA5QgAMKkEAAAFABCqBAAA5QgAMKsEAQCrBwAhrgRAAOoGACGvBEAA6gYAIdYEAgDvBwAhpwUBAKsHACHqBQEAqwcAIQIEAADeDAAgEQAAzQ0AIAwEAADmCAAgEQAA8AcAIKgEAADlCAAwqQQAAAUAEKoEAADlCAAwqwQBAAAAAa4EQADqBgAhrwRAAOoGACHWBAIA7wcAIacFAQCrBwAh6gUBAKsHACGBBgAA5AgAIAMAAAAFACACAAAGADADAAAHACAPCAAA3QgAIA0AAN4IACAOAACZCAAgqAQAANsIADCpBAAACQAQqgQAANsIADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACHABAEAhAcAIc4EIAC8CAAh3QQgAIkHACHkBAEAhQcAIeUEAQC1CAAh5wQAANwI5wQiAQAAAAkAIBgFAADrBgAgBgAA3QgAIAcAAJUHACAKAADXCAAgCwAA4wgAIKgEAADhCAAwqQQAAAsAEKoEAADhCAAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhwAQBAIQHACHFBAEAhQcAIcYEAQCFBwAhygQAAOII6gUizgQgAIkHACHkBAEAhQcAIZcFAQCFBwAhmgUgAIkHACGdBQEAhQcAIZ4FAQCFBwAh1QUCAIoHACHnBQEAqwcAIegFAQC1CAAhAQAAAAsAIAEAAAALACANBQAAgwkAIAYAALAOACAHAADoDAAgCgAArw4AIAsAALIOACDFBAAAhQkAIMYEAACFCQAg5AQAAIUJACCXBQAAhQkAIJ0FAACFCQAgngUAAIUJACDVBQAAhQkAIOgFAACFCQAgGAUAAOsGACAGAADdCAAgBwAAlQcAIAoAANcIACALAADjCAAgqAQAAOEIADCpBAAACwAQqgQAAOEIADCrBAEAAAABrgRAAOoGACGvBEAA6gYAIcAEAQAAAAHFBAEAhQcAIcYEAQCFBwAhygQAAOII6gUizgQgAIkHACHkBAEAhQcAIZcFAQAAAAGaBSAAiQcAIZ0FAQCFBwAhngUBAIUHACHVBQIAigcAIecFAQCrBwAh6AUBALUIACEDAAAACwAgAgAADgAwAwAADwAgCAgAAOAIACAJAADJCAAgqAQAAN8IADCpBAAAEQAQqgQAAN8IADCrBAEAqwcAIa0EAQCrBwAh5QQBAKsHACECCAAAsA4AIAkAAKoOACAICAAA4AgAIAkAAMkIACCoBAAA3wgAMKkEAAARABCqBAAA3wgAMKsEAQAAAAGtBAEAqwcAIeUEAQCrBwAhAwAAABEAIAIAABIAMAMAABMAIAYIAACwDgAgDQAAsQ4AIA4AAJYOACDOBAAAhQkAIOQEAACFCQAg5QQAAIUJACAPCAAA3QgAIA0AAN4IACAOAACZCAAgqAQAANsIADCpBAAACQAQqgQAANsIADCrBAEAAAABrgRAAOoGACGvBEAA6gYAIcAEAQAAAAHOBCAAvAgAId0EIACJBwAh5AQBAIUHACHlBAEAtQgAIecEAADcCOcEIgMAAAAJACACAAAVADADAAAWACABAAAACwAgAQAAABEAIAEAAAAJACAKCwAA2ggAIA0AAKwHACCoBAAA2QgAMKkEAAAbABCqBAAA2QgAMKsEAQCrBwAh2gQBAKsHACHbBAEAhAcAIdwEAgDvBwAh3QQgAIkHACEBCwAAqw4AIAsLAADaCAAgDQAArAcAIKgEAADZCAAwqQQAABsAEKoEAADZCAAwqwQBAAAAAdoEAQCrBwAh2wQBAIQHACHcBAIA7wcAId0EIACJBwAhgAYAANgIACADAAAAGwAgAgAAHAAwAwAAHQAgHwsAANMIACAPAADUCAAgEAAA1QgAIBEAANYIACASAACRBwAgFQAA7AYAIBYAANcIACCoBAAA0QgAMKkEAAAfABCqBAAA0QgAMKsEAQCrBwAhrgRAAOoGACGvBEAA6gYAIcAEAQCEBwAhxQQBAIQHACHGBAEAhAcAIcoEAADSCJoFIs4EIACJBwAh2gQBALUIACHkBAEAhAcAIYYFEAC9BwAhhwUQAIEIACGWBQEAtQgAIZcFAQCEBwAhmAUBAIQHACGaBSAAiQcAIZsFIACJBwAhnAUgAIkHACGdBQEAhQcAIZ4FAQCFBwAhnwVAAIYHACENCwAAqw4AIA8AAKwOACAQAACtDgAgEQAArg4AIBIAAOQMACAVAACECQAgFgAArw4AINoEAACFCQAghwUAAIUJACCWBQAAhQkAIJ0FAACFCQAgngUAAIUJACCfBQAAhQkAIB8LAADTCAAgDwAA1AgAIBAAANUIACARAADWCAAgEgAAkQcAIBUAAOwGACAWAADXCAAgqAQAANEIADCpBAAAHwAQqgQAANEIADCrBAEAAAABrgRAAOoGACGvBEAA6gYAIcAEAQCEBwAhxQQBAIQHACHGBAEAhAcAIcoEAADSCJoFIs4EIACJBwAh2gQBALUIACHkBAEAhAcAIYYFEAC9BwAhhwUQAIEIACGWBQEAtQgAIZcFAQAAAAGYBQEAhAcAIZoFIACJBwAhmwUgAIkHACGcBSAAiQcAIZ0FAQCFBwAhngUBAIUHACGfBUAAhgcAIQMAAAAfACACAAAgADADAAAhACABAAAAGwAgAQAAAB8AIBQOAACZCAAgqAQAAJcIADCpBAAAJQAQqgQAAJcIADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACHABAEAhAcAIcoEAACYCPAFIuQEAQCFBwAhlAUBAIQHACGXBQEAhAcAIZoFIACJBwAhnQUBAIUHACGeBQEAhQcAIdUFAgDvBwAh6wUBAIQHACHsBQEAhQcAIe0FAQCFBwAh7gUBAIUHACEBAAAAJQAgAwAAAB8AIAIAACAAMAMAACEAIAEAAAAfACAPCQAAyQgAIKgEAADQCAAwqQQAACkAEKoEAADQCAAwqwQBAKsHACGtBAEAqwcAIa4EQADqBgAhrwRAAOoGACHGBAEAhAcAIc4EIACJBwAh3AQCAO8HACGSBQEAhAcAIZMFAQCFBwAhlAUBAIUHACGVBSAAiQcAIQMJAACqDgAgkwUAAIUJACCUBQAAhQkAIA8JAADJCAAgqAQAANAIADCpBAAAKQAQqgQAANAIADCrBAEAAAABrQQBAKsHACGuBEAA6gYAIa8EQADqBgAhxgQBAIQHACHOBCAAiQcAIdwEAgDvBwAhkgUBAIQHACGTBQEAhQcAIZQFAQCFBwAhlQUgAIkHACEDAAAAKQAgAgAAKgAwAwAAKwAgGgkAAMkIACAkAADPCAAgJQAAkggAICYAAK8IACCoBAAAzQgAMKkEAAAtABCqBAAAzQgAMKsEAQCrBwAhrQQBAKsHACGuBEAA6gYAIa8EQADqBgAhxQQBAIQHACHGBAEAhAcAIcoEAADOCIwFIs4EIACJBwAh2wQBAIUHACGBBQEAhAcAIYIFAQCFBwAhgwUBAIUHACGEBQEAhQcAIYUFEACBCAAhhgUQAL0HACGHBRAAgQgAIYgFAgDvBwAhiQUCAO8HACGKBQIA7wcAIQoJAACqDgAgJAAAqA4AICUAAIQOACAmAACmDgAg2wQAAIUJACCCBQAAhQkAIIMFAACFCQAghAUAAIUJACCFBQAAhQkAIIcFAACFCQAgGgkAAMkIACAkAADPCAAgJQAAkggAICYAAK8IACCoBAAAzQgAMKkEAAAtABCqBAAAzQgAMKsEAQAAAAGtBAEAqwcAIa4EQADqBgAhrwRAAOoGACHFBAEAhAcAIcYEAQCEBwAhygQAAM4IjAUizgQgAIkHACHbBAEAhQcAIYEFAQCEBwAhggUBAIUHACGDBQEAhQcAIYQFAQCFBwAhhQUQAIEIACGGBRAAvQcAIYcFEACBCAAhiAUCAO8HACGJBQIA7wcAIYoFAgDvBwAhAwAAAC0AIAIAAC4AMAMAAC8AIBABAADrBgAgCQAAyQgAIKgEAADLCAAwqQQAADEAEKoEAADLCAAwqwQBAKsHACGtBAEAqwcAIa4EQADqBgAhrwRAAOoGACG7BAEAqwcAIcoEAADMCJEFIowFAgDvBwAhjQUBAIUHACGOBQEAhAcAIY8FIACJBwAhkQUCAIoHACEEAQAAgwkAIAkAAKoOACCNBQAAhQkAIJEFAACFCQAgEQEAAOsGACAJAADJCAAgqAQAAMsIADCpBAAAMQAQqgQAAMsIADCrBAEAAAABrQQBAKsHACGuBEAA6gYAIa8EQADqBgAhuwQBAKsHACHKBAAAzAiRBSKMBQIA7wcAIY0FAQCFBwAhjgUBAIQHACGPBSAAiQcAIZEFAgCKBwAh_wUAAMoIACADAAAAMQAgAgAAMgAwAwAAMwAgCgkAAMkIACAUAADICAAgqAQAAMcIADCpBAAANQAQqgQAAMcIADCrBAEAqwcAIawEAQCrBwAhrQQBAKsHACGuBEAA6gYAIa8EQADqBgAhAgkAAKoOACAUAADfDAAgCwkAAMkIACAUAADICAAgqAQAAMcIADCpBAAANQAQqgQAAMcIADCrBAEAAAABrAQBAKsHACGtBAEAqwcAIa4EQADqBgAhrwRAAOoGACH-BQAAxggAIAMAAAA1ACACAAA2ADADAAA3ACADAAAANQAgAgAANgAwAwAANwAgAQAAADUAIAMAAAARACACAAASADADAAATACABAAAAKQAgAQAAAC0AIAEAAAAxACABAAAANQAgAQAAABEAIAwRAADwBwAgIwAAkAcAIKgEAADuBwAwqQQAAEEAEKoEAADuBwAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhpwUBAKsHACHQBQIA7wcAIdEFAgDvBwAh0gUCAO8HACEBAAAAQQAgExcAAMMIACAYAADECAAgIQAAxQgAICIAAOsGACCoBAAAwQgAMKkEAABDABCqBAAAwQgAMKsEAQCrBwAhrgRAAOoGACGvBEAA6gYAIdAEAQCrBwAh0QQBALUIACHSBAEAtQgAIdMEAQCrBwAh1QQAAMII1QQi1gQCAO8HACHXBAIA7wcAIdgEAgDvBwAh2QQBAIUHACEHFwAAqA4AIBgAAIINACAhAACpDgAgIgAAgwkAINEEAACFCQAg0gQAAIUJACDZBAAAhQkAIBMXAADDCAAgGAAAxAgAICEAAMUIACAiAADrBgAgqAQAAMEIADCpBAAAQwAQqgQAAMEIADCrBAEAAAABrgRAAOoGACGvBEAA6gYAIdAEAQCrBwAh0QQBALUIACHSBAEAtQgAIdMEAQCrBwAh1QQAAMII1QQi1gQCAO8HACHXBAIA7wcAIdgEAgDvBwAh2QQBAIUHACEDAAAAQwAgAgAARAAwAwAARQAgHQEAAOsGACATAACvCAAgGQAAqwgAIBoAANoHACAbAACsCAAgHgAArQgAIB8AAK4IACAgAACQBwAgqAQAAKkIADCpBAAARwAQqgQAAKkIADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACG7BAEAqwcAIcoEAACqCLsFIq0FEAC9BwAhtgUBAIQHACG3BQEAhAcAIbgFAQCEBwAhuQUBAIQHACG7BRAAvQcAIbwFEAC9BwAhvQUQAL0HACG-BRAAvQcAIb8FAQCFBwAhwAUBAIUHACHBBUAAhgcAIcIFQACGBwAhAQAAAEcAIA8YAAC0BwAgGgAA2gcAIKgEAADXBwAwqQQAAEkAEKoEAADXBwAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhygQAANkHowUi0QQBAKsHACHkBAEAhQcAIfkEEAC9BwAh-gQBAIQHACGhBQAA2AehBSKjBQAArAcAIAEAAABJACAUGAAAtAcAIBkAAL8HACCoBAAAvAcAMKkEAABLABCqBAAAvAcAMKsEAQCrBwAhrgRAAOoGACGvBEAA6gYAIcoEAAC-B_wEItEEAQCrBwAh5AQBAIUHACH3BAEAqwcAIfgEAQCEBwAh-QQQAL0HACH6BAEAhAcAIfwEAQCFBwAh_QQBAIUHACH-BAEAhAcAIf8EQACGBwAhgAVAAIYHACEBAAAASwAgEhgAALQHACCoBAAAsgcAMKkEAABNABCqBAAAsgcAMKsEAQCrBwAhrgRAAOoGACGvBEAA6gYAIcoEAACzB_IEItEEAQCrBwAh7QQBAIUHACHuBAEAhQcAIe8EAQCFBwAh8AQBAIUHACHyBEAAhgcAIfMEQACGBwAh9ARAAIYHACH1BAEAhQcAIfYEAQCFBwAhAQAAAE0AIA8BAADrBgAgGAAAtAcAIB0AAMAIACCoBAAAvwgAMKkEAABPABCqBAAAvwgAMKsEAQCrBwAhrgRAAOoGACGvBEAA6gYAIbsEAQCrBwAh0QQBAKsHACGmBUAA6gYAIa0FEAC9BwAh1wUBAKsHACHYBQEAhAcAIQEAAABPACADAQAAgwkAIBgAAIINACAdAACnDgAgEAEAAOsGACAYAAC0BwAgHQAAwAgAIKgEAAC_CAAwqQQAAE8AEKoEAAC_CAAwqwQBAAAAAa4EQADqBgAhrwRAAOoGACG7BAEAqwcAIdEEAQAAAAGmBUAA6gYAIa0FEAC9BwAh1wUBAKsHACHYBQEAhAcAIf0FAAC-CAAgAwAAAE8AIAIAAFEAMAMAAFIAIAEAAABPACABAAAASwAgERgAALQHACCoBAAA3gcAMKkEAABWABCqBAAA3gcAMKsEAQCrBwAhrgRAAOoGACGvBEAA6gYAIcAEAQCEBwAhxAQBAIQHACHRBAEAqwcAIa8FAQCEBwAhsAUBAIQHACGxBQEAhAcAIbIFAQCEBwAhswUBAIQHACG0BQEAhAcAIbUFAQCFBwAhAQAAAFYAIBYRAADwBwAgGAAAtAcAICAAAJAHACAvAQCEBwAhqAQAAL0IADCpBAAAWAAQqgQAAL0IADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACHRBAEAqwcAIdYEAgDvBwAh5AQBAIUHACGBBQEAhAcAIacFAQCrBwAhqAUBAIQHACGpBQEAhAcAIaoFAQCEBwAhqwUBAIQHACGsBRAAvQcAIa0FEAC9BwAhrgUQAL0HACEEEQAAzQ0AIBgAAIINACAgAADjDAAg5AQAAIUJACAWEQAA8AcAIBgAALQHACAgAACQBwAgLwEAhAcAIagEAAC9CAAwqQQAAFgAEKoEAAC9CAAwqwQBAAAAAa4EQADqBgAhrwRAAOoGACHRBAEAqwcAIdYEAgDvBwAh5AQBAIUHACGBBQEAhAcAIacFAQCrBwAhqAUBAIQHACGpBQEAhAcAIaoFAQCEBwAhqwUBAIQHACGsBRAAvQcAIa0FEAC9BwAhrgUQAL0HACEDAAAAWAAgAgAAWQAwAwAAWgAgAwAAAEMAIAIAAEQAMAMAAEUAIAEAAABDACADAAAAQwAgAgAARAAwAwAARQAgAQAAAFgAIAEAAABDACABAAAAWAAgAQAAAEMAIAMAAAAFACACAAAGADADAAAHACADAAAAWAAgAgAAWQAwAwAAWgAgAQAAAAUAIAEAAABYACABAAAABQAgCQEAAOsGACATAADsBgAgqAQAAOkGADCpBAAAaAAQqgQAAOkGADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACG7BAEAqwcAIQEAAABoACAUAQAA6wYAIKgEAAC6CAAwqQQAAGoAEKoEAAC6CAAwqwQBAKsHACGuBEAAhgcAIa8EQACGBwAhuwQBAKsHACHABAEAhAcAIcQEAQCEBwAhrwUBAIQHACGwBQEAhAcAIbEFAQCEBwAhsgUBAIUHACGzBQEAhAcAIbQFAQCFBwAhtQUBAIQHACH6BQAAuwj6BSL7BSAAvAgAIfwFIAC8CAAhBwEAAIMJACCuBAAAhQkAIK8EAACFCQAgsgUAAIUJACC0BQAAhQkAIPsFAACFCQAg_AUAAIUJACADAAAAagAgAgAAawAwAwAAAQAgEQEAALgIACAIAAC2COUFIqgEAAC0CAAwqQQAAG0AEKoEAAC0CAAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhuwQBALUIACG_BAEAhAcAIcAEAQCEBwAhxAQBAIUHACHKBAAAtwjmBSLABQEAhQcAIcMFAQCEBwAh4wUBAIQHACHmBUAAhgcAIQUBAACDCQAguwQAAIUJACDEBAAAhQkAIMAFAACFCQAg5gUAAIUJACARAQAAuAgAIAgAALYI5QUiqAQAALQIADCpBAAAbQAQqgQAALQIADCrBAEAAAABrgRAAOoGACGvBEAA6gYAIbsEAQC1CAAhvwQBAIQHACHABAEAhAcAIcQEAQCFBwAhygQAALcI5gUiwAUBAIUHACHDBQEAhAcAIeMFAQCEBwAh5gVAAIYHACEDAAAAbQAgAgAAbgAwAwAAbwAgIB4AAI8HACAgAACQBwAgJwAAiwcAICgAAIwHACApAACNBwAgKgAAjgcAICsAAJEHACAsAACSBwAgLQAAkwcAIC4AAJQHACAvAACVBwAgqAQAAIMHADCpBAAAcQAQqgQAAIMHADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACG_BAEAhAcAIcAEAQCEBwAhwQQBAIUHACHCBAEAhQcAIcMEQACGBwAhxAQBAIUHACHFBAEAhQcAIcYEAQCFBwAhyAQAAIcHyAQiygQAAIgHygQiywRAAIYHACHMBEAAhgcAIc0EQACGBwAhzgQgAIkHACHPBAIAigcAIQEAAABxACADAAAATwAgAgAAUQAwAwAAUgAgAwAAAEMAIAIAAEQAMAMAAEUAIAMAAAAxACACAAAyADADAAAzACAUAQAA6wYAIKgEAACwCAAwqQQAAHYAEKoEAACwCAAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhuwQBAKsHACHVBAAAsQjFBSKNBQEAhAcAIcMFAQCEBwAhxgUAALIIxgUiyAUAALMIyAUiyQUBAIQHACHKBQAArAcAIMsFIACJBwAhzAVAAIYHACHNBUAAhgcAIc4FQACGBwAhzwUBAIUHACEFAQAAgwkAIMwFAACFCQAgzQUAAIUJACDOBQAAhQkAIM8FAACFCQAgFAEAAOsGACCoBAAAsAgAMKkEAAB2ABCqBAAAsAgAMKsEAQAAAAGuBEAA6gYAIa8EQADqBgAhuwQBAKsHACHVBAAAsQjFBSKNBQEAhAcAIcMFAQCEBwAhxgUAALIIxgUiyAUAALMIyAUiyQUBAIQHACHKBQAArAcAIMsFIACJBwAhzAVAAIYHACHNBUAAhgcAIc4FQACGBwAhzwUBAIUHACEDAAAAdgAgAgAAdwAwAwAAeAAgDAEAAIMJACATAACmDgAgGQAAiA0AIBoAAKoNACAbAACjDgAgHgAApA4AIB8AAKUOACAgAADjDAAgvwUAAIUJACDABQAAhQkAIMEFAACFCQAgwgUAAIUJACAdAQAA6wYAIBMAAK8IACAZAACrCAAgGgAA2gcAIBsAAKwIACAeAACtCAAgHwAArggAICAAAJAHACCoBAAAqQgAMKkEAABHABCqBAAAqQgAMKsEAQAAAAGuBEAA6gYAIa8EQADqBgAhuwQBAKsHACHKBAAAqgi7BSKtBRAAvQcAIbYFAQCEBwAhtwUBAIQHACG4BQEAhAcAIbkFAQCEBwAhuwUQAL0HACG8BRAAvQcAIb0FEAC9BwAhvgUQAL0HACG_BQEAhQcAIcAFAQCFBwAhwQVAAIYHACHCBUAAhgcAIQMAAABHACACAAB6ADADAAB7ACAKAQAA6wYAIKgEAACoCAAwqQQAAH0AEKoEAACoCAAwqwQBAKsHACGuBEAA6gYAIbsEAQCrBwAhpAUBAIQHACGlBUAA6gYAIaYFQACGBwAhAgEAAIMJACCmBQAAhQkAIAoBAADrBgAgqAQAAKgIADCpBAAAfQAQqgQAAKgIADCrBAEAAAABrgRAAOoGACG7BAEAqwcAIaQFAQAAAAGlBUAA6gYAIaYFQACGBwAhAwAAAH0AIAIAAH4AMAMAAH8AIAMAAAALACACAAAOADADAAAPACABAAAAagAgAQAAAG0AIAEAAABPACABAAAAQwAgAQAAADEAIAEAAAB2ACABAAAARwAgAQAAAH0AIAEAAAALACABAAAAAQAgAwAAAGoAIAIAAGsAMAMAAAEAIAMAAABqACACAABrADADAAABACADAAAAagAgAgAAawAwAwAAAQAgEQEAAKIOACCrBAEAAAABrgRAAAAAAa8EQAAAAAG7BAEAAAABwAQBAAAAAcQEAQAAAAGvBQEAAAABsAUBAAAAAbEFAQAAAAGyBQEAAAABswUBAAAAAbQFAQAAAAG1BQEAAAAB-gUAAAD6BQL7BSAAAAAB_AUgAAAAAQE1AACPAQAgEKsEAQAAAAGuBEAAAAABrwRAAAAAAbsEAQAAAAHABAEAAAABxAQBAAAAAa8FAQAAAAGwBQEAAAABsQUBAAAAAbIFAQAAAAGzBQEAAAABtAUBAAAAAbUFAQAAAAH6BQAAAPoFAvsFIAAAAAH8BSAAAAABATUAAJEBADABNQAAkQEAMBEBAAChDgAgqwQBAOoIACGuBEAAjAkAIa8EQACMCQAhuwQBAOoIACHABAEA6ggAIcQEAQDqCAAhrwUBAOoIACGwBQEA6ggAIbEFAQDqCAAhsgUBAIsJACGzBQEA6ggAIbQFAQCLCQAhtQUBAOoIACH6BQAAuQz6BSL7BSAAtwkAIfwFIAC3CQAhAgAAAAEAIDUAAJQBACAQqwQBAOoIACGuBEAAjAkAIa8EQACMCQAhuwQBAOoIACHABAEA6ggAIcQEAQDqCAAhrwUBAOoIACGwBQEA6ggAIbEFAQDqCAAhsgUBAIsJACGzBQEA6ggAIbQFAQCLCQAhtQUBAOoIACH6BQAAuQz6BSL7BSAAtwkAIfwFIAC3CQAhAgAAAGoAIDUAAJYBACACAAAAagAgNQAAlgEAIAMAAAABACA8AACPAQAgPQAAlAEAIAEAAAABACABAAAAagAgCQwAAJ4OACBCAACgDgAgQwAAnw4AIK4EAACFCQAgrwQAAIUJACCyBQAAhQkAILQFAACFCQAg-wUAAIUJACD8BQAAhQkAIBOoBAAApAgAMKkEAACdAQAQqgQAAKQIADCrBAEA4QYAIa4EQADwBgAhrwRAAPAGACG7BAEA4QYAIcAEAQDuBgAhxAQBAO4GACGvBQEA7gYAIbAFAQDuBgAhsQUBAO4GACGyBQEA7wYAIbMFAQDuBgAhtAUBAO8GACG1BQEA7gYAIfoFAAClCPoFIvsFIACkBwAh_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_Q0AIEIAAIAOACBDAAD_DQAgVAAA_g0AIFUAAIEOACAIqAQAAJAIADCpBAAA5gEAEKoEAACQCAAwqwQBAOEGACGuBEAA4gYAIa8EQADiBgAhuwQBAOEGACG-BRAAtgcAIQMAAAADACACAADlAQAwQQAA5gEAIAMAAAADACACAADUAQAwAwAA0QEAIAEAAAAHACABAAAABwAgAwAAAAUAIAIAAAYAMAMAAAcAIAMAAAAFACACAAAGADADAAAHACADAAAABQAgAgAABgAwAwAABwAgCAQAALUKACARAADRDAAgqwQBAAAAAa4EQAAAAAGvBEAAAAAB1gQCAAAAAacFAQAAAAHqBQEAAAABATUAAO4BACAGqwQBAAAAAa4EQAAAAAGvBEAAAAAB1gQCAAAAAacFAQAAAAHqBQEAAAABATUAAPABADABNQAA8AEAMAgEAACzCgAgEQAAzwwAIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIdYEAgDwCQAhpwUBAOoIACHqBQEA6ggAIQIAAAAHACA1AADzAQAgBqsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIdYEAgDwCQAhpwUBAOoIACHqBQEA6ggAIQIAAAAFACA1AAD1AQAgAgAAAAUAIDUAAPUBACADAAAABwAgPAAA7gEAID0AAPMBACABAAAABwAgAQAAAAUAIAUMAAD4DQAgQgAA-w0AIEMAAPoNACBUAAD5DQAgVQAA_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_BAEAAAABwAQBAAAAAcQEAQAAAAHKBAAAAOYFAsAFAQAAAAHDBQEAAAAB4wUBAAAAAeYFQAAAAAEBNQAAtAIAMAE1AAC0AgAwAQAAAHEAIA4BAADuDQAgCAAAqwzlBSKrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG7BAEAiwkAIb8EAQDqCAAhwAQBAOoIACHEBAEAiwkAIcoEAACsDOYFIsAFAQCLCQAhwwUBAOoIACHjBQEA6ggAIeYFQACMCQAhAgAAAG8AIDUAALgCACANCAAAqwzlBSKrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG7BAEAiwkAIb8EAQDqCAAhwAQBAOoIACHEBAEAiwkAIcoEAACsDOYFIsAFAQCLCQAhwwUBAOoIACHjBQEA6ggAIeYFQACMCQAhAgAAAG0AIDUAALoCACACAAAAbQAgNQAAugIAIAEAAABxACADAAAAbwAgPAAAsgIAID0AALgCACABAAAAbwAgAQAAAG0AIAcMAADrDQAgQgAA7Q0AIEMAAOwNACC7BAAAhQkAIMQEAACFCQAgwAUAAIUJACDmBQAAhQkAIBAIAACECOUFIqgEAACDCAAwqQQAAMICABCqBAAAgwgAMKsEAQDhBgAhrgRAAOIGACGvBEAA4gYAIbsEAQCXBwAhvwQBAO4GACHABAEA7gYAIcQEAQDvBgAhygQAAIUI5gUiwAUBAO8GACHDBQEA7gYAIeMFAQDuBgAh5gVAAPAGACEDAAAAbQAgAgAAwQIAMEEAAMICACADAAAAbQAgAgAAbgAwAwAAbwAgFRwAAI8HACCoBAAA_wcAMKkEAADIAgAQqgQAAP8HADCrBAEAAAABrgRAAOoGACGvBEAA6gYAIcAEAQCEBwAhygQAAIII4wUi1QQAAIAI2wUi5AQBAIUHACHpBBAAvQcAIaUFQACGBwAh2QUBAAAAAdsFEACBCAAh3AUQAIEIACHdBQIAigcAId4FAgCKBwAh3wUCAIoHACHgBUAAhgcAIeEFIACJBwAhAQAAAMUCACABAAAAxQIAIBUcAACPBwAgqAQAAP8HADCpBAAAyAIAEKoEAAD_BwAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhwAQBAIQHACHKBAAAggjjBSLVBAAAgAjbBSLkBAEAhQcAIekEEAC9BwAhpQVAAIYHACHZBQEAhAcAIdsFEACBCAAh3AUQAIEIACHdBQIAigcAId4FAgCKBwAh3wUCAIoHACHgBUAAhgcAIeEFIACJBwAhCRwAAOIMACDkBAAAhQkAIKUFAACFCQAg2wUAAIUJACDcBQAAhQkAIN0FAACFCQAg3gUAAIUJACDfBQAAhQkAIOAFAACFCQAgAwAAAMgCACACAADJAgAwAwAAxQIAIAMAAADIAgAgAgAAyQIAMAMAAMUCACADAAAAyAIAIAIAAMkCADADAADFAgAgEhwAAOoNACCrBAEAAAABrgRAAAAAAa8EQAAAAAHABAEAAAABygQAAADjBQLVBAAAANsFAuQEAQAAAAHpBBAAAAABpQVAAAAAAdkFAQAAAAHbBRAAAAAB3AUQAAAAAd0FAgAAAAHeBQIAAAAB3wUCAAAAAeAFQAAAAAHhBSAAAAABATUAAM0CACARqwQBAAAAAa4EQAAAAAGvBEAAAAABwAQBAAAAAcoEAAAA4wUC1QQAAADbBQLkBAEAAAAB6QQQAAAAAaUFQAAAAAHZBQEAAAAB2wUQAAAAAdwFEAAAAAHdBQIAAAAB3gUCAAAAAd8FAgAAAAHgBUAAAAAB4QUgAAAAAQE1AADPAgAwATUAAM8CADASHAAA4A0AIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIcAEAQDqCAAhygQAAN8N4wUi1QQAAN4N2wUi5AQBAIsJACHpBBAAxQkAIaUFQACMCQAh2QUBAOoIACHbBRAAxgkAIdwFEADGCQAh3QUCAJAJACHeBQIAkAkAId8FAgCQCQAh4AVAAIwJACHhBSAAjwkAIQIAAADFAgAgNQAA0gIAIBGrBAEA6ggAIa4EQADrCAAhrwRAAOsIACHABAEA6ggAIcoEAADfDeMFItUEAADeDdsFIuQEAQCLCQAh6QQQAMUJACGlBUAAjAkAIdkFAQDqCAAh2wUQAMYJACHcBRAAxgkAId0FAgCQCQAh3gUCAJAJACHfBQIAkAkAIeAFQACMCQAh4QUgAI8JACECAAAAyAIAIDUAANQCACACAAAAyAIAIDUAANQCACADAAAAxQIAIDwAAM0CACA9AADSAgAgAQAAAMUCACABAAAAyAIAIA0MAADZDQAgQgAA3A0AIEMAANsNACBUAADaDQAgVQAA3Q0AIOQEAACFCQAgpQUAAIUJACDbBQAAhQkAINwFAACFCQAg3QUAAIUJACDeBQAAhQkAIN8FAACFCQAg4AUAAIUJACAUqAQAAPgHADCpBAAA2wIAEKoEAAD4BwAwqwQBAOEGACGuBEAA4gYAIa8EQADiBgAhwAQBAO4GACHKBAAA-gfjBSLVBAAA-QfbBSLkBAEA7wYAIekEEAC2BwAhpQVAAPAGACHZBQEA7gYAIdsFEADBBwAh3AUQAMEHACHdBQIA9AYAId4FAgD0BgAh3wUCAPQGACHgBUAA8AYAIeEFIADzBgAhAwAAAMgCACACAADaAgAwQQAA2wIAIAMAAADIAgAgAgAAyQIAMAMAAMUCACABAAAAUgAgAQAAAFIAIAMAAABPACACAABRADADAABSACADAAAATwAgAgAAUQAwAwAAUgAgAwAAAE8AIAIAAFEAMAMAAFIAIAwBAADRCwAgGAAAoAwAIB0AANALACCrBAEAAAABrgRAAAAAAa8EQAAAAAG7BAEAAAAB0QQBAAAAAaYFQAAAAAGtBRAAAAAB1wUBAAAAAdgFAQAAAAEBNQAA4wIAIAmrBAEAAAABrgRAAAAAAa8EQAAAAAG7BAEAAAAB0QQBAAAAAaYFQAAAAAGtBRAAAAAB1wUBAAAAAdgFAQAAAAEBNQAA5QIAMAE1AADlAgAwDAEAAM8LACAYAACeDAAgHQAAzgsAIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIbsEAQDqCAAh0QQBAOoIACGmBUAA6wgAIa0FEADFCQAh1wUBAOoIACHYBQEA6ggAIQIAAABSACA1AADoAgAgCasEAQDqCAAhrgRAAOsIACGvBEAA6wgAIbsEAQDqCAAh0QQBAOoIACGmBUAA6wgAIa0FEADFCQAh1wUBAOoIACHYBQEA6ggAIQIAAABPACA1AADqAgAgAgAAAE8AIDUAAOoCACADAAAAUgAgPAAA4wIAID0AAOgCACABAAAAUgAgAQAAAE8AIAUMAADUDQAgQgAA1w0AIEMAANYNACBUAADVDQAgVQAA2A0AIAyoBAAA9wcAMKkEAADxAgAQqgQAAPcHADCrBAEA4QYAIa4EQADiBgAhrwRAAOIGACG7BAEA4QYAIdEEAQDhBgAhpgVAAOIGACGtBRAAtgcAIdcFAQDhBgAh2AUBAO4GACEDAAAATwAgAgAA8AIAMEEAAPECACADAAAATwAgAgAAUQAwAwAAUgAgCwgBAIQHACGoBAAA9QcAMKkEAAD3AgAQqgQAAPUHADCrBAEAAAABrgRAAOoGACGvBEAA6gYAIcoEAAD2B9cFItMFAQCEBwAh1AUBAIQHACHVBQIA7wcAIQEAAAD0AgAgAQAAAPQCACALCAEAhAcAIagEAAD1BwAwqQQAAPcCABCqBAAA9QcAMKsEAQCrBwAhrgRAAOoGACGvBEAA6gYAIcoEAAD2B9cFItMFAQCEBwAh1AUBAIQHACHVBQIA7wcAIQADAAAA9wIAIAIAAPgCADADAAD0AgAgAwAAAPcCACACAAD4AgAwAwAA9AIAIAMAAAD3AgAgAgAA-AIAMAMAAPQCACAICAEAAAABqwQBAAAAAa4EQAAAAAGvBEAAAAABygQAAADXBQLTBQEAAAAB1AUBAAAAAdUFAgAAAAEBNQAA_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-wvGBSLIBQAA_AvIBSLJBQEA6ggAIcoFgAAAAAHLBSAAjwkAIcwFQACMCQAhzQVAAIwJACHOBUAAjAkAIc8FAQCLCQAhAgAAAHYAIDUAALEDACACAAAAdgAgNQAAsQMAIAMAAAB4ACA8AACqAwAgPQAArwMAIAEAAAB4ACABAAAAdgAgBwwAAMENACBCAADDDQAgQwAAwg0AIMwFAACFCQAgzQUAAIUJACDOBQAAhQkAIM8FAACFCQAgE6gEAADjBwAwqQQAALgDABCqBAAA4wcAMKsEAQDhBgAhrgRAAOIGACGvBEAA4gYAIbsEAQDhBgAh1QQAAOQHxQUijQUBAO4GACHDBQEA7gYAIcYFAADlB8YFIsgFAADmB8gFIskFAQDuBgAhygUAAKAHACDLBSAA8wYAIcwFQADwBgAhzQVAAPAGACHOBUAA8AYAIc8FAQDvBgAhAwAAAHYAIAIAALcDADBBAAC4AwAgAwAAAHYAIAIAAHcAMAMAAHgAIAEAAAB7ACABAAAAewAgAwAAAEcAIAIAAHoAMAMAAHsAIAMAAABHACACAAB6ADADAAB7ACADAAAARwAgAgAAegAwAwAAewAgGgEAAMANACATAADuCwAgGQAA6QsAIBoAAOwLACAbAADqCwAgHgAA6wsAIB8AAO0LACAgAADvCwAgqwQBAAAAAa4EQAAAAAGvBEAAAAABuwQBAAAAAcoEAAAAuwUCrQUQAAAAAbYFAQAAAAG3BQEAAAABuAUBAAAAAbkFAQAAAAG7BRAAAAABvAUQAAAAAb0FEAAAAAG-BRAAAAABvwUBAAAAAcAFAQAAAAHBBUAAAAABwgVAAAAAAQE1AADAAwAgEqsEAQAAAAGuBEAAAAABrwRAAAAAAbsEAQAAAAHKBAAAALsFAq0FEAAAAAG2BQEAAAABtwUBAAAAAbgFAQAAAAG5BQEAAAABuwUQAAAAAbwFEAAAAAG9BRAAAAABvgUQAAAAAb8FAQAAAAHABQEAAAABwQVAAAAAAcIFQAAAAAEBNQAAwgMAMAE1AADCAwAwGgEAAL8NACATAACmCwAgGQAAoQsAIBoAAKQLACAbAACiCwAgHgAAowsAIB8AAKULACAgAACnCwAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhuwQBAOoIACHKBAAAnwu7BSKtBRAAxQkAIbYFAQDqCAAhtwUBAOoIACG4BQEA6ggAIbkFAQDqCAAhuwUQAMUJACG8BRAAxQkAIb0FEADFCQAhvgUQAMUJACG_BQEAiwkAIcAFAQCLCQAhwQVAAIwJACHCBUAAjAkAIQIAAAB7ACA1AADFAwAgEqsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIbsEAQDqCAAhygQAAJ8LuwUirQUQAMUJACG2BQEA6ggAIbcFAQDqCAAhuAUBAOoIACG5BQEA6ggAIbsFEADFCQAhvAUQAMUJACG9BRAAxQkAIb4FEADFCQAhvwUBAIsJACHABQEAiwkAIcEFQACMCQAhwgVAAIwJACECAAAARwAgNQAAxwMAIAIAAABHACA1AADHAwAgAwAAAHsAIDwAAMADACA9AADFAwAgAQAAAHsAIAEAAABHACAJDAAAug0AIEIAAL0NACBDAAC8DQAgVAAAuw0AIFUAAL4NACC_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_ACADAAAAfQAgAgAAfgAwAwAAfwAgAwAAAH0AIAIAAH4AMAMAAH8AIAMAAAB9ACACAAB-ADADAAB_ACAHAQAArw0AIKsEAQAAAAGuBEAAAAABuwQBAAAAAaQFAQAAAAGlBUAAAAABpgVAAAAAAQE1AACEBAAgBqsEAQAAAAGuBEAAAAABuwQBAAAAAaQFAQAAAAGlBUAAAAABpgVAAAAAAQE1AACGBAAwATUAAIYEADAHAQAArg0AIKsEAQDqCAAhrgRAAOsIACG7BAEA6ggAIaQFAQDqCAAhpQVAAOsIACGmBUAAjAkAIQIAAAB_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_BAAgAgAAAC0AIDUAAP8EACADAAAALwAgPAAA-AQAID0AAP0EACABAAAALwAgAQAAAC0AIAsMAACJDQAgQgAAjA0AIEMAAIsNACBUAACKDQAgVQAAjQ0AINsEAACFCQAgggUAAIUJACCDBQAAhQkAIIQFAACFCQAghQUAAIUJACCHBQAAhQkAIBaoBAAAwAcAMKkEAACGBQAQqgQAAMAHADCrBAEA4QYAIa0EAQDhBgAhrgRAAOIGACGvBEAA4gYAIcUEAQDuBgAhxgQBAO4GACHKBAAAwgeMBSLOBCAA8wYAIdsEAQDvBgAhgQUBAO4GACGCBQEA7wYAIYMFAQDvBgAhhAUBAO8GACGFBRAAwQcAIYYFEAC2BwAhhwUQAMEHACGIBQIAmQcAIYkFAgCZBwAhigUCAJkHACEDAAAALQAgAgAAhQUAMEEAAIYFACADAAAALQAgAgAALgAwAwAALwAgFBgAALQHACAZAAC_BwAgqAQAALwHADCpBAAASwAQqgQAALwHADCrBAEAAAABrgRAAOoGACGvBEAA6gYAIcoEAAC-B_wEItEEAQAAAAHkBAEAhQcAIfcEAQAAAAH4BAEAhAcAIfkEEAC9BwAh-gQBAIQHACH8BAEAhQcAIf0EAQCFBwAh_gQBAIQHACH_BEAAhgcAIYAFQACGBwAhAQAAAIkFACABAAAAiQUAIAcYAACCDQAgGQAAiA0AIOQEAACFCQAg_AQAAIUJACD9BAAAhQkAIP8EAACFCQAggAUAAIUJACADAAAASwAgAgAAjAUAMAMAAIkFACADAAAASwAgAgAAjAUAMAMAAIkFACADAAAASwAgAgAAjAUAMAMAAIkFACARGAAA5gsAIBkAAMgLACCrBAEAAAABrgRAAAAAAa8EQAAAAAHKBAAAAPwEAtEEAQAAAAHkBAEAAAAB9wQBAAAAAfgEAQAAAAH5BBAAAAAB-gQBAAAAAfwEAQAAAAH9BAEAAAAB_gQBAAAAAf8EQAAAAAGABUAAAAABATUAAJAFACAPqwQBAAAAAa4EQAAAAAGvBEAAAAABygQAAAD8BALRBAEAAAAB5AQBAAAAAfcEAQAAAAH4BAEAAAAB-QQQAAAAAfoEAQAAAAH8BAEAAAAB_QQBAAAAAf4EAQAAAAH_BEAAAAABgAVAAAAAAQE1AACSBQAwATUAAJIFADARGAAA5QsAIBkAAMcLACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACHKBAAAxgv8BCLRBAEA6ggAIeQEAQCLCQAh9wQBAOoIACH4BAEA6ggAIfkEEADFCQAh-gQBAOoIACH8BAEAiwkAIf0EAQCLCQAh_gQBAOoIACH_BEAAjAkAIYAFQACMCQAhAgAAAIkFACA1AACVBQAgD6sEAQDqCAAhrgRAAOsIACGvBEAA6wgAIcoEAADGC_wEItEEAQDqCAAh5AQBAIsJACH3BAEA6ggAIfgEAQDqCAAh-QQQAMUJACH6BAEA6ggAIfwEAQCLCQAh_QQBAIsJACH-BAEA6ggAIf8EQACMCQAhgAVAAIwJACECAAAASwAgNQAAlwUAIAIAAABLACA1AACXBQAgAwAAAIkFACA8AACQBQAgPQAAlQUAIAEAAACJBQAgAQAAAEsAIAoMAACDDQAgQgAAhg0AIEMAAIUNACBUAACEDQAgVQAAhw0AIOQEAACFCQAg_AQAAIUJACD9BAAAhQkAIP8EAACFCQAggAUAAIUJACASqAQAALUHADCpBAAAngUAEKoEAAC1BwAwqwQBAOEGACGuBEAA4gYAIa8EQADiBgAhygQAALcH_AQi0QQBAOEGACHkBAEA7wYAIfcEAQDhBgAh-AQBAO4GACH5BBAAtgcAIfoEAQDuBgAh_AQBAO8GACH9BAEA7wYAIf4EAQDuBgAh_wRAAPAGACGABUAA8AYAIQMAAABLACACAACdBQAwQQAAngUAIAMAAABLACACAACMBQAwAwAAiQUAIBIYAAC0BwAgqAQAALIHADCpBAAATQAQqgQAALIHADCrBAEAAAABrgRAAOoGACGvBEAA6gYAIcoEAACzB_IEItEEAQAAAAHtBAEAhQcAIe4EAQCFBwAh7wQBAAAAAfAEAQAAAAHyBEAAhgcAIfMEQACGBwAh9ARAAIYHACH1BAEAhQcAIfYEAQCFBwAhAQAAAKEFACABAAAAoQUAIAoYAACCDQAg7QQAAIUJACDuBAAAhQkAIO8EAACFCQAg8AQAAIUJACDyBAAAhQkAIPMEAACFCQAg9AQAAIUJACD1BAAAhQkAIPYEAACFCQAgAwAAAE0AIAIAAKQFADADAAChBQAgAwAAAE0AIAIAAKQFADADAAChBQAgAwAAAE0AIAIAAKQFADADAAChBQAgDxgAAIENACCrBAEAAAABrgRAAAAAAa8EQAAAAAHKBAAAAPIEAtEEAQAAAAHtBAEAAAAB7gQBAAAAAe8EAQAAAAHwBAEAAAAB8gRAAAAAAfMEQAAAAAH0BEAAAAAB9QQBAAAAAfYEAQAAAAEBNQAAqAUAIA6rBAEAAAABrgRAAAAAAa8EQAAAAAHKBAAAAPIEAtEEAQAAAAHtBAEAAAAB7gQBAAAAAe8EAQAAAAHwBAEAAAAB8gRAAAAAAfMEQAAAAAH0BEAAAAAB9QQBAAAAAfYEAQAAAAEBNQAAqgUAMAE1AACqBQAwDxgAAIANACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACHKBAAA1wvyBCLRBAEA6ggAIe0EAQCLCQAh7gQBAIsJACHvBAEAiwkAIfAEAQCLCQAh8gRAAIwJACHzBEAAjAkAIfQEQACMCQAh9QQBAIsJACH2BAEAiwkAIQIAAAChBQAgNQAArQUAIA6rBAEA6ggAIa4EQADrCAAhrwRAAOsIACHKBAAA1wvyBCLRBAEA6ggAIe0EAQCLCQAh7gQBAIsJACHvBAEAiwkAIfAEAQCLCQAh8gRAAIwJACHzBEAAjAkAIfQEQACMCQAh9QQBAIsJACH2BAEAiwkAIQIAAABNACA1AACvBQAgAgAAAE0AIDUAAK8FACADAAAAoQUAIDwAAKgFACA9AACtBQAgAQAAAKEFACABAAAATQAgDAwAAP0MACBCAAD_DAAgQwAA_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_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_BgAgsARAAAAAAbEEQAAAAAWyBEAAAAAFswRAAAAAAbQEQAAAAAG1BEAAAAABtgRAAAAAAbcEQAD-BgAhBwwAAOQGACBCAAD9BgAgQwAA_QYAILAEAAAAyAQCsQQAAADIBAiyBAAAAMgECLcEAAD8BsgEIgcMAADkBgAgQgAA-wYAIEMAAPsGACCwBAAAAMoEArEEAAAAygQIsgQAAADKBAi3BAAA-gbKBCIFDAAA5AYAIEIAAPkGACBDAAD5BgAgsAQgAAAAAbcEIAD4BgAhDQwAAPYGACBCAAD2BgAgQwAA9gYAIFQAAPcGACBVAAD2BgAgsAQCAAAAAbEEAgAAAAWyBAIAAAAFswQCAAAAAbQEAgAAAAG1BAIAAAABtgQCAAAAAbcEAgD1BgAhDQwAAPYGACBCAAD2BgAgQwAA9gYAIFQAAPcGACBVAAD2BgAgsAQCAAAAAbEEAgAAAAWyBAIAAAAFswQCAAAAAbQEAgAAAAG1BAIAAAABtgQCAAAAAbcEAgD1BgAhCLAEAgAAAAGxBAIAAAAFsgQCAAAABbMEAgAAAAG0BAIAAAABtQQCAAAAAbYEAgAAAAG3BAIA9gYAIQiwBAgAAAABsQQIAAAABbIECAAAAAWzBAgAAAABtAQIAAAAAbUECAAAAAG2BAgAAAABtwQIAPcGACEFDAAA5AYAIEIAAPkGACBDAAD5BgAgsAQgAAAAAbcEIAD4BgAhArAEIAAAAAG3BCAA-QYAIQcMAADkBgAgQgAA-wYAIEMAAPsGACCwBAAAAMoEArEEAAAAygQIsgQAAADKBAi3BAAA-gbKBCIEsAQAAADKBAKxBAAAAMoECLIEAAAAygQItwQAAPsGygQiBwwAAOQGACBCAAD9BgAgQwAA_QYAILAEAAAAyAQCsQQAAADIBAiyBAAAAMgECLcEAAD8BsgEIgSwBAAAAMgEArEEAAAAyAQIsgQAAADIBAi3BAAA_QbIBCILDAAA9gYAIEIAAP8GACBDAAD_BgAgsARAAAAAAbEEQAAAAAWyBEAAAAAFswRAAAAAAbQEQAAAAAG1BEAAAAABtgRAAAAAAbcEQAD-BgAhCLAEQAAAAAGxBEAAAAAFsgRAAAAABbMEQAAAAAG0BEAAAAABtQRAAAAAAbYEQAAAAAG3BEAA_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_QUAEKoEAACfBwAwqwQBAOEGACHaBAEA4QYAIdsEAQDuBgAh3AQCAJkHACHdBCAA8wYAIQ8MAADkBgAgQgAAoQcAIEMAAKEHACCwBIAAAAABswSAAAAAAbQEgAAAAAG1BIAAAAABtgSAAAAAAbcEgAAAAAHeBAEAAAAB3wQBAAAAAeAEAQAAAAHhBIAAAAAB4gSAAAAAAeMEgAAAAAEMsASAAAAAAbMEgAAAAAG0BIAAAAABtQSAAAAAAbYEgAAAAAG3BIAAAAAB3gQBAAAAAd8EAQAAAAHgBAEAAAAB4QSAAAAAAeIEgAAAAAHjBIAAAAABDKgEAACiBwAwqQQAAOcFABCqBAAAogcAMKsEAQDhBgAhrgRAAOIGACGvBEAA4gYAIcAEAQDuBgAhzgQgAKQHACHdBCAA8wYAIeQEAQDvBgAh5QQBAJcHACHnBAAAowfnBCIHDAAA5AYAIEIAAKgHACBDAACoBwAgsAQAAADnBAKxBAAAAOcECLIEAAAA5wQItwQAAKcH5wQiBQwAAPYGACBCAACmBwAgQwAApgcAILAEIAAAAAG3BCAApQcAIQUMAAD2BgAgQgAApgcAIEMAAKYHACCwBCAAAAABtwQgAKUHACECsAQgAAAAAbcEIACmBwAhBwwAAOQGACBCAACoBwAgQwAAqAcAILAEAAAA5wQCsQQAAADnBAiyBAAAAOcECLcEAACnB-cEIgSwBAAAAOcEArEEAAAA5wQIsgQAAADnBAi3BAAAqAfnBCIMqAQAAKkHADCpBAAAzwUAEKoEAACpBwAwqwQBAOEGACGuBEAA4gYAIa8EQADiBgAh5AQBAO8GACHoBAEA7gYAIekEAACgBwAg6gQBAO4GACHrBAEA7wYAIewEIADzBgAhDKgEAACqBwAwqQQAALwFABCqBAAAqgcAMKsEAQCrBwAhrgRAAOoGACGvBEAA6gYAIeQEAQCFBwAh6AQBAIQHACHpBAAArAcAIOoEAQCEBwAh6wQBAIUHACHsBCAAiQcAIQiwBAEAAAABsQQBAAAABLIEAQAAAASzBAEAAAABtAQBAAAAAbUEAQAAAAG2BAEAAAABtwQBAK0HACEMsASAAAAAAbMEgAAAAAG0BIAAAAABtQSAAAAAAbYEgAAAAAG3BIAAAAAB3gQBAAAAAd8EAQAAAAHgBAEAAAAB4QSAAAAAAeIEgAAAAAHjBIAAAAABCLAEAQAAAAGxBAEAAAAEsgQBAAAABLMEAQAAAAG0BAEAAAABtQQBAAAAAbYEAQAAAAG3BAEArQcAIRGoBAAArgcAMKkEAAC2BQAQqgQAAK4HADCrBAEA4QYAIa4EQADiBgAhrwRAAOIGACHKBAAArwfyBCLRBAEA4QYAIe0EAQDvBgAh7gQBAO8GACHvBAEA7wYAIfAEAQDvBgAh8gRAAPAGACHzBEAA8AYAIfQEQADwBgAh9QQBAO8GACH2BAEA7wYAIQcMAADkBgAgQgAAsQcAIEMAALEHACCwBAAAAPIEArEEAAAA8gQIsgQAAADyBAi3BAAAsAfyBCIHDAAA5AYAIEIAALEHACBDAACxBwAgsAQAAADyBAKxBAAAAPIECLIEAAAA8gQItwQAALAH8gQiBLAEAAAA8gQCsQQAAADyBAiyBAAAAPIECLcEAACxB_IEIhIYAAC0BwAgqAQAALIHADCpBAAATQAQqgQAALIHADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACHKBAAAswfyBCLRBAEAqwcAIe0EAQCFBwAh7gQBAIUHACHvBAEAhQcAIfAEAQCFBwAh8gRAAIYHACHzBEAAhgcAIfQEQACGBwAh9QQBAIUHACH2BAEAhQcAIQSwBAAAAPIEArEEAAAA8gQIsgQAAADyBAi3BAAAsQfyBCIfAQAA6wYAIBMAAK8IACAZAACrCAAgGgAA2gcAIBsAAKwIACAeAACtCAAgHwAArggAICAAAJAHACCoBAAAqQgAMKkEAABHABCqBAAAqQgAMKsEAQCrBwAhrgRAAOoGACGvBEAA6gYAIbsEAQCrBwAhygQAAKoIuwUirQUQAL0HACG2BQEAhAcAIbcFAQCEBwAhuAUBAIQHACG5BQEAhAcAIbsFEAC9BwAhvAUQAL0HACG9BRAAvQcAIb4FEAC9BwAhvwUBAIUHACHABQEAhQcAIcEFQACGBwAhwgVAAIYHACGCBgAARwAggwYAAEcAIBKoBAAAtQcAMKkEAACeBQAQqgQAALUHADCrBAEA4QYAIa4EQADiBgAhrwRAAOIGACHKBAAAtwf8BCLRBAEA4QYAIeQEAQDvBgAh9wQBAOEGACH4BAEA7gYAIfkEEAC2BwAh-gQBAO4GACH8BAEA7wYAIf0EAQDvBgAh_gQBAO4GACH_BEAA8AYAIYAFQADwBgAhDQwAAOQGACBCAAC7BwAgQwAAuwcAIFQAALsHACBVAAC7BwAgsAQQAAAAAbEEEAAAAASyBBAAAAAEswQQAAAAAbQEEAAAAAG1BBAAAAABtgQQAAAAAbcEEAC6BwAhBwwAAOQGACBCAAC5BwAgQwAAuQcAILAEAAAA_AQCsQQAAAD8BAiyBAAAAPwECLcEAAC4B_wEIgcMAADkBgAgQgAAuQcAIEMAALkHACCwBAAAAPwEArEEAAAA_AQIsgQAAAD8BAi3BAAAuAf8BCIEsAQAAAD8BAKxBAAAAPwECLIEAAAA_AQItwQAALkH_AQiDQwAAOQGACBCAAC7BwAgQwAAuwcAIFQAALsHACBVAAC7BwAgsAQQAAAAAbEEEAAAAASyBBAAAAAEswQQAAAAAbQEEAAAAAG1BBAAAAABtgQQAAAAAbcEEAC6BwAhCLAEEAAAAAGxBBAAAAAEsgQQAAAABLMEEAAAAAG0BBAAAAABtQQQAAAAAbYEEAAAAAG3BBAAuwcAIRQYAAC0BwAgGQAAvwcAIKgEAAC8BwAwqQQAAEsAEKoEAAC8BwAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhygQAAL4H_AQi0QQBAKsHACHkBAEAhQcAIfcEAQCrBwAh-AQBAIQHACH5BBAAvQcAIfoEAQCEBwAh_AQBAIUHACH9BAEAhQcAIf4EAQCEBwAh_wRAAIYHACGABUAAhgcAIQiwBBAAAAABsQQQAAAABLIEEAAAAASzBBAAAAABtAQQAAAAAbUEEAAAAAG2BBAAAAABtwQQALsHACEEsAQAAAD8BAKxBAAAAPwECLIEAAAA_AQItwQAALkH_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_BwAgqAQAALwHADCpBAAASwAQqgQAALwHADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACHKBAAAvgf8BCLRBAEAqwcAIeQEAQCFBwAh9wQBAKsHACH4BAEAhAcAIfkEEAC9BwAh-gQBAIQHACH8BAEAhQcAIf0EAQCFBwAh_gQBAIQHACH_BEAAhgcAIYAFQACGBwAhggYAAEsAIIMGAABLACAJqAQAANsHADCpBAAAkgQAEKoEAADbBwAwqwQBAOEGACGuBEAA4gYAIbsEAQDhBgAhpAUBAO4GACGlBUAA4gYAIaYFQADwBgAhEy8BAO4GACGoBAAA3AcAMKkEAAD8AwAQqgQAANwHADCrBAEA4QYAIa4EQADiBgAhrwRAAOIGACHRBAEA4QYAIdYEAgCZBwAh5AQBAO8GACGBBQEA7gYAIacFAQDhBgAhqAUBAO4GACGpBQEA7gYAIaoFAQDuBgAhqwUBAO4GACGsBRAAtgcAIa0FEAC2BwAhrgUQALYHACEQqAQAAN0HADCpBAAA5gMAEKoEAADdBwAwqwQBAOEGACGuBEAA4gYAIa8EQADiBgAhwAQBAO4GACHEBAEA7gYAIdEEAQDhBgAhrwUBAO4GACGwBQEA7gYAIbEFAQDuBgAhsgUBAO4GACGzBQEA7gYAIbQFAQDuBgAhtQUBAO8GACERGAAAtAcAIKgEAADeBwAwqQQAAFYAEKoEAADeBwAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhwAQBAIQHACHEBAEAhAcAIdEEAQCrBwAhrwUBAIQHACGwBQEAhAcAIbEFAQCEBwAhsgUBAIQHACGzBQEAhAcAIbQFAQCEBwAhtQUBAIUHACEVqAQAAN8HADCpBAAAzgMAEKoEAADfBwAwqwQBAOEGACGuBEAA4gYAIa8EQADiBgAhuwQBAOEGACHKBAAA4Ae7BSKtBRAAtgcAIbYFAQDuBgAhtwUBAO4GACG4BQEA7gYAIbkFAQDuBgAhuwUQALYHACG8BRAAtgcAIb0FEAC2BwAhvgUQALYHACG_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_gcAIEMAAP4HACCwBAAAANsFArEEAAAA2wUIsgQAAADbBQi3BAAA_QfbBSIHDAAA5AYAIEIAAPwHACBDAAD8BwAgsAQAAADjBQKxBAAAAOMFCLIEAAAA4wUItwQAAPsH4wUiBwwAAOQGACBCAAD8BwAgQwAA_AcAILAEAAAA4wUCsQQAAADjBQiyBAAAAOMFCLcEAAD7B-MFIgSwBAAAAOMFArEEAAAA4wUIsgQAAADjBQi3BAAA_AfjBSIHDAAA5AYAIEIAAP4HACBDAAD-BwAgsAQAAADbBQKxBAAAANsFCLIEAAAA2wUItwQAAP0H2wUiBLAEAAAA2wUCsQQAAADbBQiyBAAAANsFCLcEAAD-B9sFIhUcAACPBwAgqAQAAP8HADCpBAAAyAIAEKoEAAD_BwAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhwAQBAIQHACHKBAAAggjjBSLVBAAAgAjbBSLkBAEAhQcAIekEEAC9BwAhpQVAAIYHACHZBQEAhAcAIdsFEACBCAAh3AUQAIEIACHdBQIAigcAId4FAgCKBwAh3wUCAIoHACHgBUAAhgcAIeEFIACJBwAhBLAEAAAA2wUCsQQAAADbBQiyBAAAANsFCLcEAAD-B9sFIgiwBBAAAAABsQQQAAAABbIEEAAAAAWzBBAAAAABtAQQAAAAAbUEEAAAAAG2BBAAAAABtwQQAMYHACEEsAQAAADjBQKxBAAAAOMFCLIEAAAA4wUItwQAAPwH4wUiEAgAAIQI5QUiqAQAAIMIADCpBAAAwgIAEKoEAACDCAAwqwQBAOEGACGuBEAA4gYAIa8EQADiBgAhuwQBAJcHACG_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-AUItwQAAJ0I-AUiBwwAAOQGACBCAACeCAAgQwAAnggAILAEAAAA-AUCsQQAAAD4BQiyBAAAAPgFCLcEAACdCPgFIgSwBAAAAPgFArEEAAAA-AUIsgQAAAD4BQi3BAAAngj4BSIHDAAA5AYAIEIAAKAIACBDAACgCAAgsAQAAAD1BQKxBAAAAPUFCLIEAAAA9QUItwQAAJ8I9QUiBLAEAAAA9QUCsQQAAAD1BQiyBAAAAPUFCLcEAACgCPUFIhOoBAAAoQgAMKkEAACjAQAQqgQAAKEIADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACHFBAEAhAcAIcoEAACjCPgFIuQEAQCFBwAhjQUBAIQHACHVBQIA7wcAIeAFQACGBwAh8AUBAIUHACHxBQEAhQcAIfIFAQCFBwAh8wUBAIUHACH1BQAAogj1BSL2BUAA6gYAIfgFAQCFBwAhBLAEAAAA9QUCsQQAAAD1BQiyBAAAAPUFCLcEAACgCPUFIgSwBAAAAPgFArEEAAAA-AUIsgQAAAD4BQi3BAAAngj4BSITqAQAAKQIADCpBAAAnQEAEKoEAACkCAAwqwQBAOEGACGuBEAA8AYAIa8EQADwBgAhuwQBAOEGACHABAEA7gYAIcQEAQDuBgAhrwUBAO4GACGwBQEA7gYAIbEFAQDuBgAhsgUBAO8GACGzBQEA7gYAIbQFAQDvBgAhtQUBAO4GACH6BQAApQj6BSL7BSAApAcAIfwFIACkBwAhBwwAAOQGACBCAACnCAAgQwAApwgAILAEAAAA-gUCsQQAAAD6BQiyBAAAAPoFCLcEAACmCPoFIgcMAADkBgAgQgAApwgAIEMAAKcIACCwBAAAAPoFArEEAAAA-gUIsgQAAAD6BQi3BAAApgj6BSIEsAQAAAD6BQKxBAAAAPoFCLIEAAAA-gUItwQAAKcI-gUiCgEAAOsGACCoBAAAqAgAMKkEAAB9ABCqBAAAqAgAMKsEAQCrBwAhrgRAAOoGACG7BAEAqwcAIaQFAQCEBwAhpQVAAOoGACGmBUAAhgcAIR0BAADrBgAgEwAArwgAIBkAAKsIACAaAADaBwAgGwAArAgAIB4AAK0IACAfAACuCAAgIAAAkAcAIKgEAACpCAAwqQQAAEcAEKoEAACpCAAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhuwQBAKsHACHKBAAAqgi7BSKtBRAAvQcAIbYFAQCEBwAhtwUBAIQHACG4BQEAhAcAIbkFAQCEBwAhuwUQAL0HACG8BRAAvQcAIb0FEAC9BwAhvgUQAL0HACG_BQEAhQcAIcAFAQCFBwAhwQVAAIYHACHCBUAAhgcAIQSwBAAAALsFArEEAAAAuwUIsgQAAAC7BQi3BAAA4ge7BSIRGAAAtAcAIBoAANoHACCoBAAA1wcAMKkEAABJABCqBAAA1wcAMKsEAQCrBwAhrgRAAOoGACGvBEAA6gYAIcoEAADZB6MFItEEAQCrBwAh5AQBAIUHACH5BBAAvQcAIfoEAQCEBwAhoQUAANgHoQUiowUAAKwHACCCBgAASQAggwYAAEkAIBQYAAC0BwAgqAQAALIHADCpBAAATQAQqgQAALIHADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACHKBAAAswfyBCLRBAEAqwcAIe0EAQCFBwAh7gQBAIUHACHvBAEAhQcAIfAEAQCFBwAh8gRAAIYHACHzBEAAhgcAIfQEQACGBwAh9QQBAIUHACH2BAEAhQcAIYIGAABNACCDBgAATQAgEQEAAOsGACAYAAC0BwAgHQAAwAgAIKgEAAC_CAAwqQQAAE8AEKoEAAC_CAAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhuwQBAKsHACHRBAEAqwcAIaYFQADqBgAhrQUQAL0HACHXBQEAqwcAIdgFAQCEBwAhggYAAE8AIIMGAABPACATGAAAtAcAIKgEAADeBwAwqQQAAFYAEKoEAADeBwAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhwAQBAIQHACHEBAEAhAcAIdEEAQCrBwAhrwUBAIQHACGwBQEAhAcAIbEFAQCEBwAhsgUBAIQHACGzBQEAhAcAIbQFAQCEBwAhtQUBAIUHACGCBgAAVgAggwYAAFYAIAO8BAAAWAAgvQQAAFgAIL4EAABYACAUAQAA6wYAIKgEAACwCAAwqQQAAHYAEKoEAACwCAAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhuwQBAKsHACHVBAAAsQjFBSKNBQEAhAcAIcMFAQCEBwAhxgUAALIIxgUiyAUAALMIyAUiyQUBAIQHACHKBQAArAcAIMsFIACJBwAhzAVAAIYHACHNBUAAhgcAIc4FQACGBwAhzwUBAIUHACEEsAQAAADFBQKxBAAAAMUFCLIEAAAAxQUItwQAAOwHxQUiBLAEAAAAxgUCsQQAAADGBQiyBAAAAMYFCLcEAADqB8YFIgSwBAAAAMgFArEEAAAAyAUIsgQAAADIBQi3BAAA6AfIBSIRAQAAuAgAIAgAALYI5QUiqAQAALQIADCpBAAAbQAQqgQAALQIADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACG7BAEAtQgAIb8EAQCEBwAhwAQBAIQHACHEBAEAhQcAIcoEAAC3COYFIsAFAQCFBwAhwwUBAIQHACHjBQEAhAcAIeYFQACGBwAhCLAEAQAAAAGxBAEAAAAFsgQBAAAABbMEAQAAAAG0BAEAAAABtQQBAAAAAbYEAQAAAAG3BAEAuQgAIQSwBAAAAOUFArEEAAAA5QUIsgQAAADlBQi3BAAAiQjlBSIEsAQAAADmBQKxBAAAAOYFCLIEAAAA5gUItwQAAIcI5gUiIh4AAI8HACAgAACQBwAgJwAAiwcAICgAAIwHACApAACNBwAgKgAAjgcAICsAAJEHACAsAACSBwAgLQAAkwcAIC4AAJQHACAvAACVBwAgqAQAAIMHADCpBAAAcQAQqgQAAIMHADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACG_BAEAhAcAIcAEAQCEBwAhwQQBAIUHACHCBAEAhQcAIcMEQACGBwAhxAQBAIUHACHFBAEAhQcAIcYEAQCFBwAhyAQAAIcHyAQiygQAAIgHygQiywRAAIYHACHMBEAAhgcAIc0EQACGBwAhzgQgAIkHACHPBAIAigcAIYIGAABxACCDBgAAcQAgCLAEAQAAAAGxBAEAAAAFsgQBAAAABbMEAQAAAAG0BAEAAAABtQQBAAAAAbYEAQAAAAG3BAEAuQgAIRQBAADrBgAgqAQAALoIADCpBAAAagAQqgQAALoIADCrBAEAqwcAIa4EQACGBwAhrwRAAIYHACG7BAEAqwcAIcAEAQCEBwAhxAQBAIQHACGvBQEAhAcAIbAFAQCEBwAhsQUBAIQHACGyBQEAhQcAIbMFAQCEBwAhtAUBAIUHACG1BQEAhAcAIfoFAAC7CPoFIvsFIAC8CAAh_AUgALwIACEEsAQAAAD6BQKxBAAAAPoFCLIEAAAA-gUItwQAAKcI-gUiArAEIAAAAAG3BCAApgcAIRYRAADwBwAgGAAAtAcAICAAAJAHACAvAQCEBwAhqAQAAL0IADCpBAAAWAAQqgQAAL0IADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACHRBAEAqwcAIdYEAgDvBwAh5AQBAIUHACGBBQEAhAcAIacFAQCrBwAhqAUBAIQHACGpBQEAhAcAIaoFAQCEBwAhqwUBAIQHACGsBRAAvQcAIa0FEAC9BwAhrgUQAL0HACEDuwQBAAAAAdEEAQAAAAHXBQEAAAABDwEAAOsGACAYAAC0BwAgHQAAwAgAIKgEAAC_CAAwqQQAAE8AEKoEAAC_CAAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhuwQBAKsHACHRBAEAqwcAIaYFQADqBgAhrQUQAL0HACHXBQEAqwcAIdgFAQCEBwAhFxwAAI8HACCoBAAA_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_g8AID0AAIIQACCEBgAA_w8AIIUGAACBEAAgigYAAJoGACALPAAA9QgAMD0AAPoIADCEBgAA9ggAMIUGAAD3CAAwhgYAAPgIACCHBgAA-QgAMIgGAAD5CAAwiQYAAPkIADCKBgAA-QgAMIsGAAD7CAAwjAYAAPwIADAFCQAA7wgAIKsEAQAAAAGtBAEAAAABrgRAAAAAAa8EQAAAAAECAAAANwAgPAAAgAkAIAMAAAA3ACA8AACACQAgPQAA_wgAIAE1AACAEAAwCwkAAMkIACAUAADICAAgqAQAAMcIADCpBAAANQAQqgQAAMcIADCrBAEAAAABrAQBAKsHACGtBAEAqwcAIa4EQADqBgAhrwRAAOoGACH-BQAAxggAIAIAAAA3ACA1AAD_CAAgAgAAAP0IACA1AAD-CAAgCKgEAAD8CAAwqQQAAP0IABCqBAAA_AgAMKsEAQCrBwAhrAQBAKsHACGtBAEAqwcAIa4EQADqBgAhrwRAAOoGACEIqAQAAPwIADCpBAAA_QgAEKoEAAD8CAAwqwQBAKsHACGsBAEAqwcAIa0EAQCrBwAhrgRAAOoGACGvBEAA6gYAIQSrBAEA6ggAIa0EAQDqCAAhrgRAAOsIACGvBEAA6wgAIQUJAADtCAAgqwQBAOoIACGtBAEA6ggAIa4EQADrCAAhrwRAAOsIACEFCQAA7wgAIKsEAQAAAAGtBAEAAAABrgRAAAAAAa8EQAAAAAEDPAAA_g8AIIQGAAD_DwAgigYAAJoGACAEPAAA9QgAMIQGAAD2CAAwhgYAAPgIACCKBgAA-QgAMBUeAADiDAAgIAAA4wwAICcAAN4MACAoAADfDAAgKQAA4AwAICoAAOEMACArAADkDAAgLAAA5QwAIC0AAOYMACAuAADnDAAgLwAA6AwAIMEEAACFCQAgwgQAAIUJACDDBAAAhQkAIMQEAACFCQAgxQQAAIUJACDGBAAAhQkAIMsEAACFCQAgzAQAAIUJACDNBAAAhQkAIM8EAACFCQAgAAAAAAAAAAGHBgEAAAABAYcGQAAAAAEBhwYAAADIBAIBhwYAAADKBAIBhwYgAAAAAQWHBgIAAAABjQYCAAAAAY4GAgAAAAGPBgIAAAABkAYCAAAAAQc8AADBDAAgPQAAxAwAIIQGAADCDAAghQYAAMMMACCIBgAAAwAgiQYAAAMAIIoGAADRAQAgBzwAALwMACA9AAC_DAAghAYAAL0MACCFBgAAvgwAIIgGAABoACCJBgAAaAAgigYAALIGACALPAAArwwAMD0AALQMADCEBgAAsAwAMIUGAACxDAAwhgYAALIMACCHBgAAswwAMIgGAACzDAAwiQYAALMMADCKBgAAswwAMIsGAAC1DAAwjAYAALYMADALPAAAoQwAMD0AAKYMADCEBgAAogwAMIUGAACjDAAwhgYAAKQMACCHBgAApQwAMIgGAAClDAAwiQYAAKUMADCKBgAApQwAMIsGAACnDAAwjAYAAKgMADALPAAAkwwAMD0AAJgMADCEBgAAlAwAMIUGAACVDAAwhgYAAJYMACCHBgAAlwwAMIgGAACXDAAwiQYAAJcMADCKBgAAlwwAMIsGAACZDAAwjAYAAJoMADALPAAAigwAMD0AAI4MADCEBgAAiwwAMIUGAACMDAAwhgYAAI0MACCHBgAAlgoAMIgGAACWCgAwiQYAAJYKADCKBgAAlgoAMIsGAACPDAAwjAYAAJkKADALPAAA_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_goAMIwGAACjCQAwCzwAAO4KADA9AADyCgAwhAYAAO8KADCFBgAA8AoAMIYGAADxCgAghwYAANMJADCIBgAA0wkAMIkGAADTCQAwigYAANMJADCLBgAA8woAMIwGAADWCQAwCzwAAKwJADA9AACxCQAwhAYAAK0JADCFBgAArgkAMIYGAACvCQAghwYAALAJADCIBgAAsAkAMIkGAACwCQAwigYAALAJADCLBgAAsgkAMIwGAACzCQAwCg0AAOwKACAOAADtCgAgqwQBAAAAAa4EQAAAAAGvBEAAAAABwAQBAAAAAc4EIAAAAAHdBCAAAAAB5AQBAAAAAecEAAAA5wQCAgAAABYAIDwAAOsKACADAAAAFgAgPAAA6woAID0AALgJACABNQAA-Q8AMA8IAADdCAAgDQAA3ggAIA4AAJkIACCoBAAA2wgAMKkEAAAJABCqBAAA2wgAMKsEAQAAAAGuBEAA6gYAIa8EQADqBgAhwAQBAAAAAc4EIAC8CAAh3QQgAIkHACHkBAEAhQcAIeUEAQC1CAAh5wQAANwI5wQiAgAAABYAIDUAALgJACACAAAAtAkAIDUAALUJACAMqAQAALMJADCpBAAAtAkAEKoEAACzCQAwqwQBAKsHACGuBEAA6gYAIa8EQADqBgAhwAQBAIQHACHOBCAAvAgAId0EIACJBwAh5AQBAIUHACHlBAEAtQgAIecEAADcCOcEIgyoBAAAswkAMKkEAAC0CQAQqgQAALMJADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACHABAEAhAcAIc4EIAC8CAAh3QQgAIkHACHkBAEAhQcAIeUEAQC1CAAh5wQAANwI5wQiCKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIcAEAQDqCAAhzgQgALcJACHdBCAAjwkAIeQEAQCLCQAh5wQAALYJ5wQiAYcGAAAA5wQCAYcGIAAAAAEKDQAAuQkAIA4AALoJACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACHABAEA6ggAIc4EIAC3CQAh3QQgAI8JACHkBAEAiwkAIecEAAC2CecEIgs8AADfCgAwPQAA5AoAMIQGAADgCgAwhQYAAOEKADCGBgAA4goAIIcGAADjCgAwiAYAAOMKADCJBgAA4woAMIoGAADjCgAwiwYAAOUKADCMBgAA5goAMAs8AAC7CQAwPQAAwAkAMIQGAAC8CQAwhQYAAL0JADCGBgAAvgkAIIcGAAC_CQAwiAYAAL8JADCJBgAAvwkAMIoGAAC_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-gkAMIgGAAD6CQAwiQYAAPoJADCKBgAA-gkAMIsGAAD8CQAwjAYAAP0JADALPAAA5gkAMD0AAOsJADCEBgAA5wkAMIUGAADoCQAwhgYAAOkJACCHBgAA6gkAMIgGAADqCQAwiQYAAOoJADCKBgAA6gkAMIsGAADsCQAwjAYAAO0JADALPAAA3QkAMD0AAOEJADCEBgAA3gkAMIUGAADfCQAwhgYAAOAJACCHBgAA-QgAMIgGAAD5CAAwiQYAAPkIADCKBgAA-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_gkAIDUAAP8JACAWqAQAAP0JADCpBAAA_gkAEKoEAAD9CQAwqwQBAKsHACGtBAEAqwcAIa4EQADqBgAhrwRAAOoGACHFBAEAhAcAIcYEAQCEBwAhygQAAM4IjAUizgQgAIkHACHbBAEAhQcAIYEFAQCEBwAhggUBAIUHACGDBQEAhQcAIYQFAQCFBwAhhQUQAIEIACGGBRAAvQcAIYcFEACBCAAhiAUCAO8HACGJBQIA7wcAIYoFAgDvBwAhFqgEAAD9CQAwqQQAAP4JABCqBAAA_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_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_CgAgD6sEAQDqCAAhrgRAAOsIACGvBEAA6wgAIcAEAQDqCAAhxQQBAIsJACHGBAEAiwkAIcoEAACmCeoFIs4EIACPCQAh5AQBAIsJACGXBQEAiwkAIZoFIACPCQAhnQUBAIsJACGeBQEAiwkAIdUFAgCQCQAh5wUBAOoIACETBQAAgQsAIAcAAKkJACAKAACqCQAgCwAAqwkAIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIcAEAQDqCAAhxQQBAIsJACHGBAEAiwkAIcoEAACmCeoFIs4EIACPCQAh5AQBAIsJACGXBQEAiwkAIZoFIACPCQAhnQUBAIsJACGeBQEAiwkAIdUFAgCQCQAh5wUBAOoIACEFPAAAtQ8AID0AALgPACCEBgAAtg8AIIUGAAC3DwAgigYAAJoGACATBQAAgwsAIAcAAIQLACAKAACFCwAgCwAAhgsAIKsEAQAAAAGuBEAAAAABrwRAAAAAAcAEAQAAAAHFBAEAAAABxgQBAAAAAcoEAAAA6gUCzgQgAAAAAeQEAQAAAAGXBQEAAAABmgUgAAAAAZ0FAQAAAAGeBQEAAAAB1QUCAAAAAecFAQAAAAEDPAAAtQ8AIIQGAAC2DwAgigYAAJoGACAEPAAA-QoAMIQGAAD6CgAwhgYAAPwKACCKBgAAoAkAMAQ8AADuCgAwhAYAAO8KADCGBgAA8QoAIIoGAADTCQAwBDwAAKwJADCEBgAArQkAMIYGAACvCQAgigYAALAJADATBgAAiAsAIAcAAIQLACAKAACFCwAgCwAAhgsAIKsEAQAAAAGuBEAAAAABrwRAAAAAAcAEAQAAAAHFBAEAAAABxgQBAAAAAcoEAAAA6gUCzgQgAAAAAeQEAQAAAAGXBQEAAAABmgUgAAAAAZ0FAQAAAAGeBQEAAAAB1QUCAAAAAegFAQAAAAEDPAAAsw8AIIQGAAC0DwAgigYAAA8AIAWrBAEAAAABrgRAAAAAAaQFAQAAAAGlBUAAAAABpgVAAAAAAQIAAAB_ACA8AACUCwAgAwAAAH8AIDwAAJQLACA9AACTCwAgATUAALIPADAKAQAA6wYAIKgEAACoCAAwqQQAAH0AEKoEAACoCAAwqwQBAAAAAa4EQADqBgAhuwQBAKsHACGkBQEAAAABpQVAAOoGACGmBUAAhgcAIQIAAAB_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-gQBAAAAAfwEAQAAAAH9BAEAAAAB_gQBAAAAAf8EQAAAAAGABUAAAAABAgAAAIkFACA8AADBCwAgAwAAAEsAIDwAAMELACA9AADFCwAgEQAAAEsAIBkAAMcLACA1AADFCwAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhygQAAMYL_AQi5AQBAIsJACH3BAEA6ggAIfgEAQDqCAAh-QQQAMUJACH6BAEA6ggAIfwEAQCLCQAh_QQBAIsJACH-BAEA6ggAIf8EQACMCQAhgAVAAIwJACEPGQAAxwsAIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIcoEAADGC_wEIuQEAQCLCQAh9wQBAOoIACH4BAEA6ggAIfkEEADFCQAh-gQBAOoIACH8BAEAiwkAIf0EAQCLCQAh_gQBAOoIACH_BEAAjAkAIYAFQACMCQAhAYcGAAAA_AQCBTwAAKUPACA9AACoDwAghAYAAKYPACCFBgAApw8AIIoGAACVBAAgAzwAAKUPACCEBgAApg8AIIoGAACVBAAgCgEAANELACAdAADQCwAgqwQBAAAAAa4EQAAAAAGvBEAAAAABuwQBAAAAAaYFQAAAAAGtBRAAAAAB1wUBAAAAAdgFAQAAAAECAAAAUgAgPAAAyQsAIAMAAABPACA8AADJCwAgPQAAzQsAIAwAAABPACABAADPCwAgHQAAzgsAIDUAAM0LACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG7BAEA6ggAIaYFQADrCAAhrQUQAMUJACHXBQEA6ggAIdgFAQDqCAAhCgEAAM8LACAdAADOCwAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhuwQBAOoIACGmBUAA6wgAIa0FEADFCQAh1wUBAOoIACHYBQEA6ggAIQU8AACdDwAgPQAAow8AIIQGAACeDwAghQYAAKIPACCKBgAAxQIAIAU8AACbDwAgPQAAoA8AIIQGAACcDwAghQYAAJ8PACCKBgAAmgYAIAM8AACdDwAghAYAAJ4PACCKBgAAxQIAIAM8AACbDwAghAYAAJwPACCKBgAAmgYAIA2rBAEAAAABrgRAAAAAAa8EQAAAAAHKBAAAAPIEAu0EAQAAAAHuBAEAAAAB7wQBAAAAAfAEAQAAAAHyBEAAAAAB8wRAAAAAAfQEQAAAAAH1BAEAAAAB9gQBAAAAAQIAAAChBQAgPAAA0gsAIAMAAABNACA8AADSCwAgPQAA1gsAIA8AAABNACA1AADWCwAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhygQAANcL8gQi7QQBAIsJACHuBAEAiwkAIe8EAQCLCQAh8AQBAIsJACHyBEAAjAkAIfMEQACMCQAh9ARAAIwJACH1BAEAiwkAIfYEAQCLCQAhDasEAQDqCAAhrgRAAOsIACGvBEAA6wgAIcoEAADXC_IEIu0EAQCLCQAh7gQBAIsJACHvBAEAiwkAIfAEAQCLCQAh8gRAAIwJACHzBEAAjAkAIfQEQACMCQAh9QQBAIsJACH2BAEAiwkAIQGHBgAAAPIEAgoaAADnCwAgqwQBAAAAAa4EQAAAAAGvBEAAAAABygQAAACjBQLkBAEAAAAB-QQQAAAAAfoEAQAAAAGhBQAAAKEFAqMFgAAAAAECAAAAlQQAIDwAANgLACADAAAASQAgPAAA2AsAID0AANwLACAMAAAASQAgGgAA3wsAIDUAANwLACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACHKBAAA3gujBSLkBAEAiwkAIfkEEADFCQAh-gQBAOoIACGhBQAA3QuhBSKjBYAAAAABChoAAN8LACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACHKBAAA3gujBSLkBAEAiwkAIfkEEADFCQAh-gQBAOoIACGhBQAA3QuhBSKjBYAAAAABAYcGAAAAoQUCAYcGAAAAowUCBzwAAOALACA9AADjCwAghAYAAOELACCFBgAA4gsAIIgGAABLACCJBgAASwAgigYAAIkFACAPGAAA5gsAIKsEAQAAAAGuBEAAAAABrwRAAAAAAcoEAAAA_AQC0QQBAAAAAeQEAQAAAAH4BAEAAAAB-QQQAAAAAfoEAQAAAAH8BAEAAAAB_QQBAAAAAf4EAQAAAAH_BEAAAAABgAVAAAAAAQIAAACJBQAgPAAA4AsAIAMAAABLACA8AADgCwAgPQAA5AsAIBEAAABLACAYAADlCwAgNQAA5AsAIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIcoEAADGC_wEItEEAQDqCAAh5AQBAIsJACH4BAEA6ggAIfkEEADFCQAh-gQBAOoIACH8BAEAiwkAIf0EAQCLCQAh_gQBAOoIACH_BEAAjAkAIYAFQACMCQAhDxgAAOULACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACHKBAAAxgv8BCLRBAEA6ggAIeQEAQCLCQAh-AQBAOoIACH5BBAAxQkAIfoEAQDqCAAh_AQBAIsJACH9BAEAiwkAIf4EAQDqCAAh_wRAAIwJACGABUAAjAkAIQU8AACWDwAgPQAAmQ8AIIQGAACXDwAghQYAAJgPACCKBgAAewAgAzwAAJYPACCEBgAAlw8AIIoGAAB7ACADPAAA4AsAIIQGAADhCwAgigYAAIkFACAYEwAA7gsAIBkAAOkLACAaAADsCwAgGwAA6gsAIB4AAOsLACAfAADtCwAgIAAA7wsAIKsEAQAAAAGuBEAAAAABrwRAAAAAAcoEAAAAuwUCrQUQAAAAAbYFAQAAAAG3BQEAAAABuAUBAAAAAbkFAQAAAAG7BRAAAAABvAUQAAAAAb0FEAAAAAG-BRAAAAABvwUBAAAAAcAFAQAAAAHBBUAAAAABwgVAAAAAAQM8AADYCwAghAYAANkLACCKBgAAlQQAIAM8AADSCwAghAYAANMLACCKBgAAoQUAIAM8AADJCwAghAYAAMoLACCKBgAAUgAgAzwAAMELACCEBgAAwgsAIIoGAACJBQAgAzwAALwLACCEBgAAvQsAIIoGAADRAwAgBDwAALELADCEBgAAsgsAMIYGAAC0CwAgigYAAIkKADAEPAAAqAsAMIQGAACpCwAwhgYAAKsLACCKBgAAlgoAMA-rBAEAAAABrgRAAAAAAa8EQAAAAAHVBAAAAMUFAo0FAQAAAAHDBQEAAAABxgUAAADGBQLIBQAAAMgFAskFAQAAAAHKBYAAAAABywUgAAAAAcwFQAAAAAHNBUAAAAABzgVAAAAAAc8FAQAAAAECAAAAeAAgPAAA_gsAIAMAAAB4ACA8AAD-CwAgPQAA_QsAIAE1AACVDwAwFAEAAOsGACCoBAAAsAgAMKkEAAB2ABCqBAAAsAgAMKsEAQAAAAGuBEAA6gYAIa8EQADqBgAhuwQBAKsHACHVBAAAsQjFBSKNBQEAhAcAIcMFAQCEBwAhxgUAALIIxgUiyAUAALMIyAUiyQUBAIQHACHKBQAArAcAIMsFIACJBwAhzAVAAIYHACHNBUAAhgcAIc4FQACGBwAhzwUBAIUHACECAAAAeAAgNQAA_QsAIAIAAAD4CwAgNQAA-QsAIBOoBAAA9wsAMKkEAAD4CwAQqgQAAPcLADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACG7BAEAqwcAIdUEAACxCMUFIo0FAQCEBwAhwwUBAIQHACHGBQAAsgjGBSLIBQAAswjIBSLJBQEAhAcAIcoFAACsBwAgywUgAIkHACHMBUAAhgcAIc0FQACGBwAhzgVAAIYHACHPBQEAhQcAIROoBAAA9wsAMKkEAAD4CwAQqgQAAPcLADCrBAEAqwcAIa4EQADqBgAhrwRAAOoGACG7BAEAqwcAIdUEAACxCMUFIo0FAQCEBwAhwwUBAIQHACHGBQAAsgjGBSLIBQAAswjIBSLJBQEAhAcAIcoFAACsBwAgywUgAIkHACHMBUAAhgcAIc0FQACGBwAhzgVAAIYHACHPBQEAhQcAIQ-rBAEA6ggAIa4EQADrCAAhrwRAAOsIACHVBAAA-gvFBSKNBQEA6ggAIcMFAQDqCAAhxgUAAPsLxgUiyAUAAPwLyAUiyQUBAOoIACHKBYAAAAABywUgAI8JACHMBUAAjAkAIc0FQACMCQAhzgVAAIwJACHPBQEAiwkAIQGHBgAAAMUFAgGHBgAAAMYFAgGHBgAAAMgFAg-rBAEA6ggAIa4EQADrCAAhrwRAAOsIACHVBAAA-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_BAEA6ggAIcAEAQDqCAAhxAQBAIsJACHKBAAArAzmBSLABQEAiwkAIcMFAQDqCAAh4wUBAOoIACHmBUAAjAkAIQwIAAAA5QUCqwQBAAAAAa4EQAAAAAGvBEAAAAABvwQBAAAAAcAEAQAAAAHEBAEAAAABygQAAADmBQLABQEAAAABwwUBAAAAAeMFAQAAAAHmBUAAAAABD6sEAQAAAAGuBEAAAAABrwRAAAAAAcAEAQAAAAHEBAEAAAABrwUBAAAAAbAFAQAAAAGxBQEAAAABsgUBAAAAAbMFAQAAAAG0BQEAAAABtQUBAAAAAfoFAAAA-gUC-wUgAAAAAfwFIAAAAAECAAAAAQAgPAAAuwwAIAMAAAABACA8AAC7DAAgPQAAugwAIAE1AACGDwAwFAEAAOsGACCoBAAAuggAMKkEAABqABCqBAAAuggAMKsEAQAAAAGuBEAAhgcAIa8EQACGBwAhuwQBAKsHACHABAEAhAcAIcQEAQCEBwAhrwUBAIQHACGwBQEAhAcAIbEFAQCEBwAhsgUBAIUHACGzBQEAhAcAIbQFAQCFBwAhtQUBAIQHACH6BQAAuwj6BSL7BSAAvAgAIfwFIAC8CAAhAgAAAAEAIDUAALoMACACAAAAtwwAIDUAALgMACATqAQAALYMADCpBAAAtwwAEKoEAAC2DAAwqwQBAKsHACGuBEAAhgcAIa8EQACGBwAhuwQBAKsHACHABAEAhAcAIcQEAQCEBwAhrwUBAIQHACGwBQEAhAcAIbEFAQCEBwAhsgUBAIUHACGzBQEAhAcAIbQFAQCFBwAhtQUBAIQHACH6BQAAuwj6BSL7BSAAvAgAIfwFIAC8CAAhE6gEAAC2DAAwqQQAALcMABCqBAAAtgwAMKsEAQCrBwAhrgRAAIYHACGvBEAAhgcAIbsEAQCrBwAhwAQBAIQHACHEBAEAhAcAIa8FAQCEBwAhsAUBAIQHACGxBQEAhAcAIbIFAQCFBwAhswUBAIQHACG0BQEAhQcAIbUFAQCEBwAh-gUAALsI-gUi-wUgALwIACH8BSAAvAgAIQ-rBAEA6ggAIa4EQACMCQAhrwRAAIwJACHABAEA6ggAIcQEAQDqCAAhrwUBAOoIACGwBQEA6ggAIbEFAQDqCAAhsgUBAIsJACGzBQEA6ggAIbQFAQCLCQAhtQUBAOoIACH6BQAAuQz6BSL7BSAAtwkAIfwFIAC3CQAhAYcGAAAA-gUCD6sEAQDqCAAhrgRAAIwJACGvBEAAjAkAIcAEAQDqCAAhxAQBAOoIACGvBQEA6ggAIbAFAQDqCAAhsQUBAOoIACGyBQEAiwkAIbMFAQDqCAAhtAUBAIsJACG1BQEA6ggAIfoFAAC5DPoFIvsFIAC3CQAh_AUgALcJACEPqwQBAAAAAa4EQAAAAAGvBEAAAAABwAQBAAAAAcQEAQAAAAGvBQEAAAABsAUBAAAAAbEFAQAAAAGyBQEAAAABswUBAAAAAbQFAQAAAAG1BQEAAAAB-gUAAAD6BQL7BSAAAAAB_AUgAAAAAQQTAACCCQAgqwQBAAAAAa4EQAAAAAGvBEAAAAABAgAAALIGACA8AAC8DAAgAwAAAGgAIDwAALwMACA9AADADAAgBgAAAGgAIBMAAPQIACA1AADADAAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhBBMAAPQIACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACEFEwAA0gwAIKsEAQAAAAGuBEAAAAABrwRAAAAAAb4FEAAAAAECAAAA0QEAIDwAAMEMACADAAAAAwAgPAAAwQwAID0AAMUMACAHAAAAAwAgEwAAxgwAIDUAAMUMACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG-BRAAxQkAIQUTAADGDAAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhvgUQAMUJACELPAAAxwwAMD0AAMsMADCEBgAAyAwAMIUGAADJDAAwhgYAAMoMACCHBgAArAoAMIgGAACsCgAwiQYAAKwKADCKBgAArAoAMIsGAADMDAAwjAYAAK8KADAGEQAA0QwAIKsEAQAAAAGuBEAAAAABrwRAAAAAAdYEAgAAAAGnBQEAAAABAgAAAAcAIDwAANAMACADAAAABwAgPAAA0AwAID0AAM4MACABNQAAhQ8AMAIAAAAHACA1AADODAAgAgAAALAKACA1AADNDAAgBasEAQDqCAAhrgRAAOsIACGvBEAA6wgAIdYEAgDwCQAhpwUBAOoIACEGEQAAzwwAIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIdYEAgDwCQAhpwUBAOoIACEFPAAAgA8AID0AAIMPACCEBgAAgQ8AIIUGAACCDwAgigYAAC8AIAYRAADRDAAgqwQBAAAAAa4EQAAAAAGvBEAAAAAB1gQCAAAAAacFAQAAAAEDPAAAgA8AIIQGAACBDwAgigYAAC8AIAQ8AADHDAAwhAYAAMgMADCGBgAAygwAIIoGAACsCgAwAzwAAMEMACCEBgAAwgwAIIoGAADRAQAgAzwAALwMACCEBgAAvQwAIIoGAACyBgAgBDwAAK8MADCEBgAAsAwAMIYGAACyDAAgigYAALMMADAEPAAAoQwAMIQGAACiDAAwhgYAAKQMACCKBgAApQwAMAQ8AACTDAAwhAYAAJQMADCGBgAAlgwAIIoGAACXDAAwBDwAAIoMADCEBgAAiwwAMIYGAACNDAAgigYAAJYKADAEPAAA_wsAMIQGAACADAAwhgYAAIIMACCKBgAA6gkAMAQ8AADwCwAwhAYAAPELADCGBgAA8wsAIIoGAAD0CwAwBDwAAJULADCEBgAAlgsAMIYGAACYCwAgigYAAJkLADAEPAAAiQsAMIQGAACKCwAwhgYAAIwLACCKBgAAjQsAMAQ8AACcCQAwhAYAAJ0JADCGBgAAnwkAIIoGAACgCQAwAgEAAIMJACATAACEDgAgAgEAAIMJACATAACECQAgAAAAAAAAAAAAAAAAAAAAAAAAAAU8AAD7DgAgPQAA_g4AIIQGAAD8DgAghQYAAP0OACCKBgAAFgAgAzwAAPsOACCEBgAA_A4AIIoGAAAWACAAAAAHPAAA9g4AID0AAPkOACCEBgAA9w4AIIUGAAD4DgAgiAYAAAsAIIkGAAALACCKBgAADwAgAzwAAPYOACCEBgAA9w4AIIoGAAAPACAAAAAAAAAFPAAA8Q4AID0AAPQOACCEBgAA8g4AIIUGAADzDgAgigYAAHsAIAM8AADxDgAghAYAAPIOACCKBgAAewAgDAEAAIMJACATAACmDgAgGQAAiA0AIBoAAKoNACAbAACjDgAgHgAApA4AIB8AAKUOACAgAADjDAAgvwUAAIUJACDABQAAhQkAIMEFAACFCQAgwgUAAIUJACAAAAAAAAMYAACCDQAgGgAAqg0AIOQEAACFCQAgAAAAAAAFPAAA7A4AID0AAO8OACCEBgAA7Q4AIIUGAADuDgAgigYAACEAIAM8AADsDgAghAYAAO0OACCKBgAAIQAgAAAAAAAAAAAAAAU8AADnDgAgPQAA6g4AIIQGAADoDgAghQYAAOkOACCKBgAAIQAgAzwAAOcOACCEBgAA6A4AIIoGAAAhACAAAAAAAAc8AADiDgAgPQAA5Q4AIIQGAADjDgAghQYAAOQOACCIBgAACQAgiQYAAAkAIIoGAAAWACADPAAA4g4AIIQGAADjDgAgigYAABYAIAAAAAAABTwAAN0OACA9AADgDgAghAYAAN4OACCFBgAA3w4AIIoGAAB7ACADPAAA3Q4AIIQGAADeDgAgigYAAHsAIAcYAACCDQAgGQAAiA0AIOQEAACFCQAg_AQAAIUJACD9BAAAhQkAIP8EAACFCQAggAUAAIUJACAAAAAFPAAA2A4AID0AANsOACCEBgAA2Q4AIIUGAADaDgAgigYAAJoGACADPAAA2A4AIIQGAADZDgAgigYAAJoGACAAAAAAAAAAAAU8AADTDgAgPQAA1g4AIIQGAADUDgAghQYAANUOACCKBgAAewAgAzwAANMOACCEBgAA1A4AIIoGAAB7ACAAAAAAAAU8AADODgAgPQAA0Q4AIIQGAADPDgAghQYAANAOACCKBgAAmgYAIAM8AADODgAghAYAAM8OACCKBgAAmgYAIAAAAAU8AADJDgAgPQAAzA4AIIQGAADKDgAghQYAAMsOACCKBgAAmgYAIAM8AADJDgAghAYAAMoOACCKBgAAmgYAIAAAAAAABTwAAMQOACA9AADHDgAghAYAAMUOACCFBgAAxg4AIIoGAAAvACADPAAAxA4AIIQGAADFDgAgigYAAC8AIAoJAACqDgAgJAAAqA4AICUAAIQOACAmAACmDgAg2wQAAIUJACCCBQAAhQkAIIMFAACFCQAghAUAAIUJACCFBQAAhQkAIIcFAACFCQAgAAAAAAABhwYAAADXBQIAAAAAAAAAAAAAAYcGAAAA2wUCAYcGAAAA4wUCCzwAAOENADA9AADlDQAwhAYAAOINADCFBgAA4w0AMIYGAADkDQAghwYAAJcMADCIBgAAlwwAMIkGAACXDAAwigYAAJcMADCLBgAA5g0AMIwGAACaDAAwCgEAANELACAYAACgDAAgqwQBAAAAAa4EQAAAAAGvBEAAAAABuwQBAAAAAdEEAQAAAAGmBUAAAAABrQUQAAAAAdgFAQAAAAECAAAAUgAgPAAA6Q0AIAMAAABSACA8AADpDQAgPQAA6A0AIAE1AADDDgAwAgAAAFIAIDUAAOgNACACAAAAmwwAIDUAAOcNACAIqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhuwQBAOoIACHRBAEA6ggAIaYFQADrCAAhrQUQAMUJACHYBQEA6ggAIQoBAADPCwAgGAAAngwAIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIbsEAQDqCAAh0QQBAOoIACGmBUAA6wgAIa0FEADFCQAh2AUBAOoIACEKAQAA0QsAIBgAAKAMACCrBAEAAAABrgRAAAAAAa8EQAAAAAG7BAEAAAAB0QQBAAAAAaYFQAAAAAGtBRAAAAAB2AUBAAAAAQQ8AADhDQAwhAYAAOINADCGBgAA5A0AIIoGAACXDAAwAAAABzwAAL4OACA9AADBDgAghAYAAL8OACCFBgAAwA4AIIgGAABxACCJBgAAcQAgigYAAJoGACADPAAAvg4AIIQGAAC_DgAgigYAAJoGACAAAAAAAAAAAAAAAAAAAAAAAAAFPAAAuQ4AID0AALwOACCEBgAAug4AIIUGAAC7DgAgigYAAJoGACADPAAAuQ4AIIQGAAC6DgAgigYAAJoGACAAAAAAAAABhwYAAADwBQILPAAAjA4AMD0AAJAOADCEBgAAjQ4AMIUGAACODgAwhgYAAI8OACCHBgAAvwkAMIgGAAC_CQAwiQYAAL8JADCKBgAAvwkAMIsGAACRDgAwjAYAAMIJADAaCwAAog0AIBAAANoKACARAADbCgAgEgAA3AoAIBUAAN0KACAWAADeCgAgqwQBAAAAAa4EQAAAAAGvBEAAAAABwAQBAAAAAcUEAQAAAAHGBAEAAAABygQAAACaBQLOBCAAAAAB2gQBAAAAAeQEAQAAAAGGBRAAAAABhwUQAAAAAZcFAQAAAAGYBQEAAAABmgUgAAAAAZsFIAAAAAGcBSAAAAABnQUBAAAAAZ4FAQAAAAGfBUAAAAABAgAAACEAIDwAAJQOACADAAAAIQAgPAAAlA4AID0AAJMOACABNQAAuA4AMAIAAAAhACA1AACTDgAgAgAAAMMJACA1AACSDgAgFKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIcAEAQDqCAAhxQQBAOoIACHGBAEA6ggAIcoEAADHCZoFIs4EIACPCQAh2gQBAIsJACHkBAEA6ggAIYYFEADFCQAhhwUQAMYJACGXBQEA6ggAIZgFAQDqCAAhmgUgAI8JACGbBSAAjwkAIZwFIACPCQAhnQUBAIsJACGeBQEAiwkAIZ8FQACMCQAhGgsAAKENACAQAADKCQAgEQAAywkAIBIAAMwJACAVAADNCQAgFgAAzgkAIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIcAEAQDqCAAhxQQBAOoIACHGBAEA6ggAIcoEAADHCZoFIs4EIACPCQAh2gQBAIsJACHkBAEA6ggAIYYFEADFCQAhhwUQAMYJACGXBQEA6ggAIZgFAQDqCAAhmgUgAI8JACGbBSAAjwkAIZwFIACPCQAhnQUBAIsJACGeBQEAiwkAIZ8FQACMCQAhGgsAAKINACAQAADaCgAgEQAA2woAIBIAANwKACAVAADdCgAgFgAA3goAIKsEAQAAAAGuBEAAAAABrwRAAAAAAcAEAQAAAAHFBAEAAAABxgQBAAAAAcoEAAAAmgUCzgQgAAAAAdoEAQAAAAHkBAEAAAABhgUQAAAAAYcFEAAAAAGXBQEAAAABmAUBAAAAAZoFIAAAAAGbBSAAAAABnAUgAAAAAZ0FAQAAAAGeBQEAAAABnwVAAAAAAQQ8AACMDgAwhAYAAI0OADCGBgAAjw4AIIoGAAC_CQAwAAAAAAAAAYcGAAAA9QUCAYcGAAAA-AUCAAAABTwAALMOACA9AAC2DgAghAYAALQOACCFBgAAtQ4AIIoGAACaBgAgAzwAALMOACCEBgAAtA4AIIoGAACaBgAgChgAAIINACDtBAAAhQkAIO4EAACFCQAg7wQAAIUJACDwBAAAhQkAIPIEAACFCQAg8wQAAIUJACD0BAAAhQkAIPUEAACFCQAg9gQAAIUJACADAQAAgwkAIBgAAIINACAdAACnDgAgAhgAAIINACC1BQAAhQkAIAAJHAAA4gwAIOQEAACFCQAgpQUAAIUJACDbBQAAhQkAINwFAACFCQAg3QUAAIUJACDeBQAAhQkAIN8FAACFCQAg4AUAAIUJACACEQAAzQ0AICMAAOMMACAEEQAAzQ0AIBgAAIINACAgAADjDAAg5AQAAIUJACANCwAAqw4AIA8AAKwOACAQAACtDgAgEQAArg4AIBIAAOQMACAVAACECQAgFgAArw4AINoEAACFCQAghwUAAIUJACCWBQAAhQkAIJ0FAACFCQAgngUAAIUJACCfBQAAhQkAIAYIAACwDgAgDQAAsQ4AIA4AAJYOACDOBAAAhQkAIOQEAACFCQAg5QQAAIUJACAHDgAAlg4AIOQEAACFCQAgnQUAAIUJACCeBQAAhQkAIOwFAACFCQAg7QUAAIUJACDuBQAAhQkAIAAAAA0FAACDCQAgBgAAsA4AIAcAAOgMACAKAACvDgAgCwAAsg4AIMUEAACFCQAgxgQAAIUJACDkBAAAhQkAIJcFAACFCQAgnQUAAIUJACCeBQAAhQkAINUFAACFCQAg6AUAAIUJACAAABweAADXDAAgIAAA2AwAICcAANMMACAoAADUDAAgKgAA1gwAICsAANkMACAsAADaDAAgLQAA2wwAIC4AANwMACAvAADdDAAgqwQBAAAAAa4EQAAAAAGvBEAAAAABvwQBAAAAAcAEAQAAAAHBBAEAAAABwgQBAAAAAcMEQAAAAAHEBAEAAAABxQQBAAAAAcYEAQAAAAHIBAAAAMgEAsoEAAAAygQCywRAAAAAAcwEQAAAAAHNBEAAAAABzgQgAAAAAc8EAgAAAAECAAAAmgYAIDwAALMOACADAAAAcQAgPAAAsw4AID0AALcOACAeAAAAcQAgHgAAlQkAICAAAJYJACAnAACRCQAgKAAAkgkAICoAAJQJACArAACXCQAgLAAAmAkAIC0AAJkJACAuAACaCQAgLwAAmwkAIDUAALcOACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG_BAEA6ggAIcAEAQDqCAAhwQQBAIsJACHCBAEAiwkAIcMEQACMCQAhxAQBAIsJACHFBAEAiwkAIcYEAQCLCQAhyAQAAI0JyAQiygQAAI4JygQiywRAAIwJACHMBEAAjAkAIc0EQACMCQAhzgQgAI8JACHPBAIAkAkAIRweAACVCQAgIAAAlgkAICcAAJEJACAoAACSCQAgKgAAlAkAICsAAJcJACAsAACYCQAgLQAAmQkAIC4AAJoJACAvAACbCQAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhvwQBAOoIACHABAEA6ggAIcEEAQCLCQAhwgQBAIsJACHDBEAAjAkAIcQEAQCLCQAhxQQBAIsJACHGBAEAiwkAIcgEAACNCcgEIsoEAACOCcoEIssEQACMCQAhzARAAIwJACHNBEAAjAkAIc4EIACPCQAhzwQCAJAJACEUqwQBAAAAAa4EQAAAAAGvBEAAAAABwAQBAAAAAcUEAQAAAAHGBAEAAAABygQAAACaBQLOBCAAAAAB2gQBAAAAAeQEAQAAAAGGBRAAAAABhwUQAAAAAZcFAQAAAAGYBQEAAAABmgUgAAAAAZsFIAAAAAGcBSAAAAABnQUBAAAAAZ4FAQAAAAGfBUAAAAABHB4AANcMACAgAADYDAAgKAAA1AwAICkAANUMACAqAADWDAAgKwAA2QwAICwAANoMACAtAADbDAAgLgAA3AwAIC8AAN0MACCrBAEAAAABrgRAAAAAAa8EQAAAAAG_BAEAAAABwAQBAAAAAcEEAQAAAAHCBAEAAAABwwRAAAAAAcQEAQAAAAHFBAEAAAABxgQBAAAAAcgEAAAAyAQCygQAAADKBALLBEAAAAABzARAAAAAAc0EQAAAAAHOBCAAAAABzwQCAAAAAQIAAACaBgAgPAAAuQ4AIAMAAABxACA8AAC5DgAgPQAAvQ4AIB4AAABxACAeAACVCQAgIAAAlgkAICgAAJIJACApAACTCQAgKgAAlAkAICsAAJcJACAsAACYCQAgLQAAmQkAIC4AAJoJACAvAACbCQAgNQAAvQ4AIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIb8EAQDqCAAhwAQBAOoIACHBBAEAiwkAIcIEAQCLCQAhwwRAAIwJACHEBAEAiwkAIcUEAQCLCQAhxgQBAIsJACHIBAAAjQnIBCLKBAAAjgnKBCLLBEAAjAkAIcwEQACMCQAhzQRAAIwJACHOBCAAjwkAIc8EAgCQCQAhHB4AAJUJACAgAACWCQAgKAAAkgkAICkAAJMJACAqAACUCQAgKwAAlwkAICwAAJgJACAtAACZCQAgLgAAmgkAIC8AAJsJACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG_BAEA6ggAIcAEAQDqCAAhwQQBAIsJACHCBAEAiwkAIcMEQACMCQAhxAQBAIsJACHFBAEAiwkAIcYEAQCLCQAhyAQAAI0JyAQiygQAAI4JygQiywRAAIwJACHMBEAAjAkAIc0EQACMCQAhzgQgAI8JACHPBAIAkAkAIRweAADXDAAgIAAA2AwAICcAANMMACAoAADUDAAgKQAA1QwAICsAANkMACAsAADaDAAgLQAA2wwAIC4AANwMACAvAADdDAAgqwQBAAAAAa4EQAAAAAGvBEAAAAABvwQBAAAAAcAEAQAAAAHBBAEAAAABwgQBAAAAAcMEQAAAAAHEBAEAAAABxQQBAAAAAcYEAQAAAAHIBAAAAMgEAsoEAAAAygQCywRAAAAAAcwEQAAAAAHNBEAAAAABzgQgAAAAAc8EAgAAAAECAAAAmgYAIDwAAL4OACADAAAAcQAgPAAAvg4AID0AAMIOACAeAAAAcQAgHgAAlQkAICAAAJYJACAnAACRCQAgKAAAkgkAICkAAJMJACArAACXCQAgLAAAmAkAIC0AAJkJACAuAACaCQAgLwAAmwkAIDUAAMIOACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG_BAEA6ggAIcAEAQDqCAAhwQQBAIsJACHCBAEAiwkAIcMEQACMCQAhxAQBAIsJACHFBAEAiwkAIcYEAQCLCQAhyAQAAI0JyAQiygQAAI4JygQiywRAAIwJACHMBEAAjAkAIc0EQACMCQAhzgQgAI8JACHPBAIAkAkAIRweAACVCQAgIAAAlgkAICcAAJEJACAoAACSCQAgKQAAkwkAICsAAJcJACAsAACYCQAgLQAAmQkAIC4AAJoJACAvAACbCQAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhvwQBAOoIACHABAEA6ggAIcEEAQCLCQAhwgQBAIsJACHDBEAAjAkAIcQEAQCLCQAhxQQBAIsJACHGBAEAiwkAIcgEAACNCcgEIsoEAACOCcoEIssEQACMCQAhzARAAIwJACHNBEAAjAkAIc4EIACPCQAhzwQCAJAJACEIqwQBAAAAAa4EQAAAAAGvBEAAAAABuwQBAAAAAdEEAQAAAAGmBUAAAAABrQUQAAAAAdgFAQAAAAEWCQAAjw0AICUAAMoKACAmAADLCgAgqwQBAAAAAa0EAQAAAAGuBEAAAAABrwRAAAAAAcUEAQAAAAHGBAEAAAABygQAAACMBQLOBCAAAAAB2wQBAAAAAYEFAQAAAAGCBQEAAAABgwUBAAAAAYQFAQAAAAGFBRAAAAABhgUQAAAAAYcFEAAAAAGIBQIAAAABiQUCAAAAAYoFAgAAAAECAAAALwAgPAAAxA4AIAMAAAAtACA8AADEDgAgPQAAyA4AIBgAAAAtACAJAACODQAgJQAAgwoAICYAAIQKACA1AADIDgAgqwQBAOoIACGtBAEA6ggAIa4EQADrCAAhrwRAAOsIACHFBAEA6ggAIcYEAQDqCAAhygQAAIAKjAUizgQgAI8JACHbBAEAiwkAIYEFAQDqCAAhggUBAIsJACGDBQEAiwkAIYQFAQCLCQAhhQUQAMYJACGGBRAAxQkAIYcFEADGCQAhiAUCAPAJACGJBQIA8AkAIYoFAgDwCQAhFgkAAI4NACAlAACDCgAgJgAAhAoAIKsEAQDqCAAhrQQBAOoIACGuBEAA6wgAIa8EQADrCAAhxQQBAOoIACHGBAEA6ggAIcoEAACACowFIs4EIACPCQAh2wQBAIsJACGBBQEA6ggAIYIFAQCLCQAhgwUBAIsJACGEBQEAiwkAIYUFEADGCQAhhgUQAMUJACGHBRAAxgkAIYgFAgDwCQAhiQUCAPAJACGKBQIA8AkAIRweAADXDAAgIAAA2AwAICcAANMMACAoAADUDAAgKQAA1QwAICoAANYMACArAADZDAAgLQAA2wwAIC4AANwMACAvAADdDAAgqwQBAAAAAa4EQAAAAAGvBEAAAAABvwQBAAAAAcAEAQAAAAHBBAEAAAABwgQBAAAAAcMEQAAAAAHEBAEAAAABxQQBAAAAAcYEAQAAAAHIBAAAAMgEAsoEAAAAygQCywRAAAAAAcwEQAAAAAHNBEAAAAABzgQgAAAAAc8EAgAAAAECAAAAmgYAIDwAAMkOACADAAAAcQAgPAAAyQ4AID0AAM0OACAeAAAAcQAgHgAAlQkAICAAAJYJACAnAACRCQAgKAAAkgkAICkAAJMJACAqAACUCQAgKwAAlwkAIC0AAJkJACAuAACaCQAgLwAAmwkAIDUAAM0OACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG_BAEA6ggAIcAEAQDqCAAhwQQBAIsJACHCBAEAiwkAIcMEQACMCQAhxAQBAIsJACHFBAEAiwkAIcYEAQCLCQAhyAQAAI0JyAQiygQAAI4JygQiywRAAIwJACHMBEAAjAkAIc0EQACMCQAhzgQgAI8JACHPBAIAkAkAIRweAACVCQAgIAAAlgkAICcAAJEJACAoAACSCQAgKQAAkwkAICoAAJQJACArAACXCQAgLQAAmQkAIC4AAJoJACAvAACbCQAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhvwQBAOoIACHABAEA6ggAIcEEAQCLCQAhwgQBAIsJACHDBEAAjAkAIcQEAQCLCQAhxQQBAIsJACHGBAEAiwkAIcgEAACNCcgEIsoEAACOCcoEIssEQACMCQAhzARAAIwJACHNBEAAjAkAIc4EIACPCQAhzwQCAJAJACEcHgAA1wwAICAAANgMACAnAADTDAAgKAAA1AwAICkAANUMACAqAADWDAAgKwAA2QwAICwAANoMACAuAADcDAAgLwAA3QwAIKsEAQAAAAGuBEAAAAABrwRAAAAAAb8EAQAAAAHABAEAAAABwQQBAAAAAcIEAQAAAAHDBEAAAAABxAQBAAAAAcUEAQAAAAHGBAEAAAAByAQAAADIBALKBAAAAMoEAssEQAAAAAHMBEAAAAABzQRAAAAAAc4EIAAAAAHPBAIAAAABAgAAAJoGACA8AADODgAgAwAAAHEAIDwAAM4OACA9AADSDgAgHgAAAHEAIB4AAJUJACAgAACWCQAgJwAAkQkAICgAAJIJACApAACTCQAgKgAAlAkAICsAAJcJACAsAACYCQAgLgAAmgkAIC8AAJsJACA1AADSDgAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhvwQBAOoIACHABAEA6ggAIcEEAQCLCQAhwgQBAIsJACHDBEAAjAkAIcQEAQCLCQAhxQQBAIsJACHGBAEAiwkAIcgEAACNCcgEIsoEAACOCcoEIssEQACMCQAhzARAAIwJACHNBEAAjAkAIc4EIACPCQAhzwQCAJAJACEcHgAAlQkAICAAAJYJACAnAACRCQAgKAAAkgkAICkAAJMJACAqAACUCQAgKwAAlwkAICwAAJgJACAuAACaCQAgLwAAmwkAIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIb8EAQDqCAAhwAQBAOoIACHBBAEAiwkAIcIEAQCLCQAhwwRAAIwJACHEBAEAiwkAIcUEAQCLCQAhxgQBAIsJACHIBAAAjQnIBCLKBAAAjgnKBCLLBEAAjAkAIcwEQACMCQAhzQRAAIwJACHOBCAAjwkAIc8EAgCQCQAhGQEAAMANACATAADuCwAgGQAA6QsAIBoAAOwLACAbAADqCwAgHgAA6wsAICAAAO8LACCrBAEAAAABrgRAAAAAAa8EQAAAAAG7BAEAAAABygQAAAC7BQKtBRAAAAABtgUBAAAAAbcFAQAAAAG4BQEAAAABuQUBAAAAAbsFEAAAAAG8BRAAAAABvQUQAAAAAb4FEAAAAAG_BQEAAAABwAUBAAAAAcEFQAAAAAHCBUAAAAABAgAAAHsAIDwAANMOACADAAAARwAgPAAA0w4AID0AANcOACAbAAAARwAgAQAAvw0AIBMAAKYLACAZAAChCwAgGgAApAsAIBsAAKILACAeAACjCwAgIAAApwsAIDUAANcOACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG7BAEA6ggAIcoEAACfC7sFIq0FEADFCQAhtgUBAOoIACG3BQEA6ggAIbgFAQDqCAAhuQUBAOoIACG7BRAAxQkAIbwFEADFCQAhvQUQAMUJACG-BRAAxQkAIb8FAQCLCQAhwAUBAIsJACHBBUAAjAkAIcIFQACMCQAhGQEAAL8NACATAACmCwAgGQAAoQsAIBoAAKQLACAbAACiCwAgHgAAowsAICAAAKcLACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG7BAEA6ggAIcoEAACfC7sFIq0FEADFCQAhtgUBAOoIACG3BQEA6ggAIbgFAQDqCAAhuQUBAOoIACG7BRAAxQkAIbwFEADFCQAhvQUQAMUJACG-BRAAxQkAIb8FAQCLCQAhwAUBAIsJACHBBUAAjAkAIcIFQACMCQAhHB4AANcMACAgAADYDAAgJwAA0wwAICgAANQMACApAADVDAAgKgAA1gwAICsAANkMACAsAADaDAAgLQAA2wwAIC8AAN0MACCrBAEAAAABrgRAAAAAAa8EQAAAAAG_BAEAAAABwAQBAAAAAcEEAQAAAAHCBAEAAAABwwRAAAAAAcQEAQAAAAHFBAEAAAABxgQBAAAAAcgEAAAAyAQCygQAAADKBALLBEAAAAABzARAAAAAAc0EQAAAAAHOBCAAAAABzwQCAAAAAQIAAACaBgAgPAAA2A4AIAMAAABxACA8AADYDgAgPQAA3A4AIB4AAABxACAeAACVCQAgIAAAlgkAICcAAJEJACAoAACSCQAgKQAAkwkAICoAAJQJACArAACXCQAgLAAAmAkAIC0AAJkJACAvAACbCQAgNQAA3A4AIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIb8EAQDqCAAhwAQBAOoIACHBBAEAiwkAIcIEAQCLCQAhwwRAAIwJACHEBAEAiwkAIcUEAQCLCQAhxgQBAIsJACHIBAAAjQnIBCLKBAAAjgnKBCLLBEAAjAkAIcwEQACMCQAhzQRAAIwJACHOBCAAjwkAIc8EAgCQCQAhHB4AAJUJACAgAACWCQAgJwAAkQkAICgAAJIJACApAACTCQAgKgAAlAkAICsAAJcJACAsAACYCQAgLQAAmQkAIC8AAJsJACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG_BAEA6ggAIcAEAQDqCAAhwQQBAIsJACHCBAEAiwkAIcMEQACMCQAhxAQBAIsJACHFBAEAiwkAIcYEAQCLCQAhyAQAAI0JyAQiygQAAI4JygQiywRAAIwJACHMBEAAjAkAIc0EQACMCQAhzgQgAI8JACHPBAIAkAkAIRkBAADADQAgEwAA7gsAIBoAAOwLACAbAADqCwAgHgAA6wsAIB8AAO0LACAgAADvCwAgqwQBAAAAAa4EQAAAAAGvBEAAAAABuwQBAAAAAcoEAAAAuwUCrQUQAAAAAbYFAQAAAAG3BQEAAAABuAUBAAAAAbkFAQAAAAG7BRAAAAABvAUQAAAAAb0FEAAAAAG-BRAAAAABvwUBAAAAAcAFAQAAAAHBBUAAAAABwgVAAAAAAQIAAAB7ACA8AADdDgAgAwAAAEcAIDwAAN0OACA9AADhDgAgGwAAAEcAIAEAAL8NACATAACmCwAgGgAApAsAIBsAAKILACAeAACjCwAgHwAApQsAICAAAKcLACA1AADhDgAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhuwQBAOoIACHKBAAAnwu7BSKtBRAAxQkAIbYFAQDqCAAhtwUBAOoIACG4BQEA6ggAIbkFAQDqCAAhuwUQAMUJACG8BRAAxQkAIb0FEADFCQAhvgUQAMUJACG_BQEAiwkAIcAFAQCLCQAhwQVAAIwJACHCBUAAjAkAIRkBAAC_DQAgEwAApgsAIBoAAKQLACAbAACiCwAgHgAAowsAIB8AAKULACAgAACnCwAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhuwQBAOoIACHKBAAAnwu7BSKtBRAAxQkAIbYFAQDqCAAhtwUBAOoIACG4BQEA6ggAIbkFAQDqCAAhuwUQAMUJACG8BRAAxQkAIb0FEADFCQAhvgUQAMUJACG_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_BQEAiwkAIcAFAQCLCQAhwQVAAIwJACHCBUAAjAkAIRkBAAC_DQAgEwAApgsAIBkAAKELACAaAACkCwAgHgAAowsAIB8AAKULACAgAACnCwAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhuwQBAOoIACHKBAAAnwu7BSKtBRAAxQkAIbYFAQDqCAAhtwUBAOoIACG4BQEA6ggAIbkFAQDqCAAhuwUQAMUJACG8BRAAxQkAIb0FEADFCQAhvgUQAMUJACG_BQEAiwkAIcAFAQCLCQAhwQVAAIwJACHCBUAAjAkAIRQFAACDCwAgBgAAiAsAIAcAAIQLACAKAACFCwAgqwQBAAAAAa4EQAAAAAGvBEAAAAABwAQBAAAAAcUEAQAAAAHGBAEAAAABygQAAADqBQLOBCAAAAAB5AQBAAAAAZcFAQAAAAGaBSAAAAABnQUBAAAAAZ4FAQAAAAHVBQIAAAAB5wUBAAAAAegFAQAAAAECAAAADwAgPAAA9g4AIAMAAAALACA8AAD2DgAgPQAA-g4AIBYAAAALACAFAACBCwAgBgAAqAkAIAcAAKkJACAKAACqCQAgNQAA-g4AIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIcAEAQDqCAAhxQQBAIsJACHGBAEAiwkAIcoEAACmCeoFIs4EIACPCQAh5AQBAIsJACGXBQEAiwkAIZoFIACPCQAhnQUBAIsJACGeBQEAiwkAIdUFAgCQCQAh5wUBAOoIACHoBQEAiwkAIRQFAACBCwAgBgAAqAkAIAcAAKkJACAKAACqCQAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhwAQBAOoIACHFBAEAiwkAIcYEAQCLCQAhygQAAKYJ6gUizgQgAI8JACHkBAEAiwkAIZcFAQCLCQAhmgUgAI8JACGdBQEAiwkAIZ4FAQCLCQAh1QUCAJAJACHnBQEA6ggAIegFAQCLCQAhCwgAAPkMACAOAADtCgAgqwQBAAAAAa4EQAAAAAGvBEAAAAABwAQBAAAAAc4EIAAAAAHdBCAAAAAB5AQBAAAAAeUEAQAAAAHnBAAAAOcEAgIAAAAWACA8AAD7DgAgAwAAAAkAIDwAAPsOACA9AAD_DgAgDQAAAAkAIAgAAPgMACAOAAC6CQAgNQAA_w4AIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIcAEAQDqCAAhzgQgALcJACHdBCAAjwkAIeQEAQCLCQAh5QQBAIsJACHnBAAAtgnnBCILCAAA-AwAIA4AALoJACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACHABAEA6ggAIc4EIAC3CQAh3QQgAI8JACHkBAEAiwkAIeUEAQCLCQAh5wQAALYJ5wQiFgkAAI8NACAkAADJCgAgJgAAywoAIKsEAQAAAAGtBAEAAAABrgRAAAAAAa8EQAAAAAHFBAEAAAABxgQBAAAAAcoEAAAAjAUCzgQgAAAAAdsEAQAAAAGBBQEAAAABggUBAAAAAYMFAQAAAAGEBQEAAAABhQUQAAAAAYYFEAAAAAGHBRAAAAABiAUCAAAAAYkFAgAAAAGKBQIAAAABAgAAAC8AIDwAAIAPACADAAAALQAgPAAAgA8AID0AAIQPACAYAAAALQAgCQAAjg0AICQAAIIKACAmAACECgAgNQAAhA8AIKsEAQDqCAAhrQQBAOoIACGuBEAA6wgAIa8EQADrCAAhxQQBAOoIACHGBAEA6ggAIcoEAACACowFIs4EIACPCQAh2wQBAIsJACGBBQEA6ggAIYIFAQCLCQAhgwUBAIsJACGEBQEAiwkAIYUFEADGCQAhhgUQAMUJACGHBRAAxgkAIYgFAgDwCQAhiQUCAPAJACGKBQIA8AkAIRYJAACODQAgJAAAggoAICYAAIQKACCrBAEA6ggAIa0EAQDqCAAhrgRAAOsIACGvBEAA6wgAIcUEAQDqCAAhxgQBAOoIACHKBAAAgAqMBSLOBCAAjwkAIdsEAQCLCQAhgQUBAOoIACGCBQEAiwkAIYMFAQCLCQAhhAUBAIsJACGFBRAAxgkAIYYFEADFCQAhhwUQAMYJACGIBQIA8AkAIYkFAgDwCQAhigUCAPAJACEFqwQBAAAAAa4EQAAAAAGvBEAAAAAB1gQCAAAAAacFAQAAAAEPqwQBAAAAAa4EQAAAAAGvBEAAAAABwAQBAAAAAcQEAQAAAAGvBQEAAAABsAUBAAAAAbEFAQAAAAGyBQEAAAABswUBAAAAAbQFAQAAAAG1BQEAAAAB-gUAAAD6BQL7BSAAAAAB_AUgAAAAAQwIAAAA5QUCqwQBAAAAAa4EQAAAAAGvBEAAAAABvwQBAAAAAcAEAQAAAAHEBAEAAAABygQAAADmBQLABQEAAAABwwUBAAAAAeMFAQAAAAHmBUAAAAABGQEAAMANACATAADuCwAgGQAA6QsAIBoAAOwLACAbAADqCwAgHwAA7QsAICAAAO8LACCrBAEAAAABrgRAAAAAAa8EQAAAAAG7BAEAAAABygQAAAC7BQKtBRAAAAABtgUBAAAAAbcFAQAAAAG4BQEAAAABuQUBAAAAAbsFEAAAAAG8BRAAAAABvQUQAAAAAb4FEAAAAAG_BQEAAAABwAUBAAAAAcEFQAAAAAHCBUAAAAABAgAAAHsAIDwAAIgPACADAAAARwAgPAAAiA8AID0AAIwPACAbAAAARwAgAQAAvw0AIBMAAKYLACAZAAChCwAgGgAApAsAIBsAAKILACAfAAClCwAgIAAApwsAIDUAAIwPACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG7BAEA6ggAIcoEAACfC7sFIq0FEADFCQAhtgUBAOoIACG3BQEA6ggAIbgFAQDqCAAhuQUBAOoIACG7BRAAxQkAIbwFEADFCQAhvQUQAMUJACG-BRAAxQkAIb8FAQCLCQAhwAUBAIsJACHBBUAAjAkAIcIFQACMCQAhGQEAAL8NACATAACmCwAgGQAAoQsAIBoAAKQLACAbAACiCwAgHwAApQsAICAAAKcLACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG7BAEA6ggAIcoEAACfC7sFIq0FEADFCQAhtgUBAOoIACG3BQEA6ggAIbgFAQDqCAAhuQUBAOoIACG7BRAAxQkAIbwFEADFCQAhvQUQAMUJACG-BRAAxQkAIb8FAQCLCQAhwAUBAIsJACHBBUAAjAkAIcIFQACMCQAhCKsEAQAAAAGuBEAAAAABrwRAAAAAAdEEAQAAAAGmBUAAAAABrQUQAAAAAdcFAQAAAAHYBQEAAAABC6sEAQAAAAGuBEAAAAABrwRAAAAAAdAEAQAAAAHRBAEAAAAB0gQBAAAAAdUEAAAA1QQC1gQCAAAAAdcEAgAAAAHYBAIAAAAB2QQBAAAAARsLAACiDQAgDwAA2QoAIBAAANoKACARAADbCgAgFQAA3QoAIBYAAN4KACCrBAEAAAABrgRAAAAAAa8EQAAAAAHABAEAAAABxQQBAAAAAcYEAQAAAAHKBAAAAJoFAs4EIAAAAAHaBAEAAAAB5AQBAAAAAYYFEAAAAAGHBRAAAAABlgUBAAAAAZcFAQAAAAGYBQEAAAABmgUgAAAAAZsFIAAAAAGcBSAAAAABnQUBAAAAAZ4FAQAAAAGfBUAAAAABAgAAACEAIDwAAI8PACADAAAAHwAgPAAAjw8AID0AAJMPACAdAAAAHwAgCwAAoQ0AIA8AAMkJACAQAADKCQAgEQAAywkAIBUAAM0JACAWAADOCQAgNQAAkw8AIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIcAEAQDqCAAhxQQBAOoIACHGBAEA6ggAIcoEAADHCZoFIs4EIACPCQAh2gQBAIsJACHkBAEA6ggAIYYFEADFCQAhhwUQAMYJACGWBQEAiwkAIZcFAQDqCAAhmAUBAOoIACGaBSAAjwkAIZsFIACPCQAhnAUgAI8JACGdBQEAiwkAIZ4FAQCLCQAhnwVAAIwJACEbCwAAoQ0AIA8AAMkJACAQAADKCQAgEQAAywkAIBUAAM0JACAWAADOCQAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhwAQBAOoIACHFBAEA6ggAIcYEAQDqCAAhygQAAMcJmgUizgQgAI8JACHaBAEAiwkAIeQEAQDqCAAhhgUQAMUJACGHBRAAxgkAIZYFAQCLCQAhlwUBAOoIACGYBQEA6ggAIZoFIACPCQAhmwUgAI8JACGcBSAAjwkAIZ0FAQCLCQAhngUBAIsJACGfBUAAjAkAIQqrBAEAAAABrQQBAAAAAa4EQAAAAAGvBEAAAAABygQAAACRBQKMBQIAAAABjQUBAAAAAY4FAQAAAAGPBSAAAAABkQUCAAAAAQ-rBAEAAAABrgRAAAAAAa8EQAAAAAHVBAAAAMUFAo0FAQAAAAHDBQEAAAABxgUAAADGBQLIBQAAAMgFAskFAQAAAAHKBYAAAAABywUgAAAAAcwFQAAAAAHNBUAAAAABzgVAAAAAAc8FAQAAAAEZAQAAwA0AIBMAAO4LACAZAADpCwAgGwAA6gsAIB4AAOsLACAfAADtCwAgIAAA7wsAIKsEAQAAAAGuBEAAAAABrwRAAAAAAbsEAQAAAAHKBAAAALsFAq0FEAAAAAG2BQEAAAABtwUBAAAAAbgFAQAAAAG5BQEAAAABuwUQAAAAAbwFEAAAAAG9BRAAAAABvgUQAAAAAb8FAQAAAAHABQEAAAABwQVAAAAAAcIFQAAAAAECAAAAewAgPAAAlg8AIAMAAABHACA8AACWDwAgPQAAmg8AIBsAAABHACABAAC_DQAgEwAApgsAIBkAAKELACAbAACiCwAgHgAAowsAIB8AAKULACAgAACnCwAgNQAAmg8AIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIbsEAQDqCAAhygQAAJ8LuwUirQUQAMUJACG2BQEA6ggAIbcFAQDqCAAhuAUBAOoIACG5BQEA6ggAIbsFEADFCQAhvAUQAMUJACG9BRAAxQkAIb4FEADFCQAhvwUBAIsJACHABQEAiwkAIcEFQACMCQAhwgVAAIwJACEZAQAAvw0AIBMAAKYLACAZAAChCwAgGwAAogsAIB4AAKMLACAfAAClCwAgIAAApwsAIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIbsEAQDqCAAhygQAAJ8LuwUirQUQAMUJACG2BQEA6ggAIbcFAQDqCAAhuAUBAOoIACG5BQEA6ggAIbsFEADFCQAhvAUQAMUJACG9BRAAxQkAIb4FEADFCQAhvwUBAIsJACHABQEAiwkAIcEFQACMCQAhwgVAAIwJACEcIAAA2AwAICcAANMMACAoAADUDAAgKQAA1QwAICoAANYMACArAADZDAAgLAAA2gwAIC0AANsMACAuAADcDAAgLwAA3QwAIKsEAQAAAAGuBEAAAAABrwRAAAAAAb8EAQAAAAHABAEAAAABwQQBAAAAAcIEAQAAAAHDBEAAAAABxAQBAAAAAcUEAQAAAAHGBAEAAAAByAQAAADIBALKBAAAAMoEAssEQAAAAAHMBEAAAAABzQRAAAAAAc4EIAAAAAHPBAIAAAABAgAAAJoGACA8AACbDwAgEasEAQAAAAGuBEAAAAABrwRAAAAAAcAEAQAAAAHKBAAAAOMFAtUEAAAA2wUC5AQBAAAAAekEEAAAAAGlBUAAAAAB2QUBAAAAAdsFEAAAAAHcBRAAAAAB3QUCAAAAAd4FAgAAAAHfBQIAAAAB4AVAAAAAAeEFIAAAAAECAAAAxQIAIDwAAJ0PACADAAAAcQAgPAAAmw8AID0AAKEPACAeAAAAcQAgIAAAlgkAICcAAJEJACAoAACSCQAgKQAAkwkAICoAAJQJACArAACXCQAgLAAAmAkAIC0AAJkJACAuAACaCQAgLwAAmwkAIDUAAKEPACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG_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_BQEAAAABwAUBAAAAAcEFQAAAAAHCBUAAAAABBasEAQAAAAGuBEAAAAABpAUBAAAAAaUFQAAAAAGmBUAAAAABFAUAAIMLACAGAACICwAgCgAAhQsAIAsAAIYLACCrBAEAAAABrgRAAAAAAa8EQAAAAAHABAEAAAABxQQBAAAAAcYEAQAAAAHKBAAAAOoFAs4EIAAAAAHkBAEAAAABlwUBAAAAAZoFIAAAAAGdBQEAAAABngUBAAAAAdUFAgAAAAHnBQEAAAAB6AUBAAAAAQIAAAAPACA8AACzDwAgHB4AANcMACAgAADYDAAgJwAA0wwAICgAANQMACApAADVDAAgKgAA1gwAICsAANkMACAsAADaDAAgLQAA2wwAIC4AANwMACCrBAEAAAABrgRAAAAAAa8EQAAAAAG_BAEAAAABwAQBAAAAAcEEAQAAAAHCBAEAAAABwwRAAAAAAcQEAQAAAAHFBAEAAAABxgQBAAAAAcgEAAAAyAQCygQAAADKBALLBEAAAAABzARAAAAAAc0EQAAAAAHOBCAAAAABzwQCAAAAAQIAAACaBgAgPAAAtQ8AIAMAAABxACA8AAC1DwAgPQAAuQ8AIB4AAABxACAeAACVCQAgIAAAlgkAICcAAJEJACAoAACSCQAgKQAAkwkAICoAAJQJACArAACXCQAgLAAAmAkAIC0AAJkJACAuAACaCQAgNQAAuQ8AIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIb8EAQDqCAAhwAQBAOoIACHBBAEAiwkAIcIEAQCLCQAhwwRAAIwJACHEBAEAiwkAIcUEAQCLCQAhxgQBAIsJACHIBAAAjQnIBCLKBAAAjgnKBCLLBEAAjAkAIcwEQACMCQAhzQRAAIwJACHOBCAAjwkAIc8EAgCQCQAhHB4AAJUJACAgAACWCQAgJwAAkQkAICgAAJIJACApAACTCQAgKgAAlAkAICsAAJcJACAsAACYCQAgLQAAmQkAIC4AAJoJACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG_BAEA6ggAIcAEAQDqCAAhwQQBAIsJACHCBAEAiwkAIcMEQACMCQAhxAQBAIsJACHFBAEAiwkAIcYEAQCLCQAhyAQAAI0JyAQiygQAAI4JygQiywRAAIwJACHMBEAAjAkAIc0EQACMCQAhzgQgAI8JACHPBAIAkAkAIQ-rBAEAAAABrgRAAAAAAa8EQAAAAAHABAEAAAABxQQBAAAAAcYEAQAAAAHKBAAAAOoFAs4EIAAAAAHkBAEAAAABlwUBAAAAAZoFIAAAAAGdBQEAAAABngUBAAAAAdUFAgAAAAHnBQEAAAABGwsAAKINACAPAADZCgAgEAAA2goAIBEAANsKACASAADcCgAgFQAA3QoAIKsEAQAAAAGuBEAAAAABrwRAAAAAAcAEAQAAAAHFBAEAAAABxgQBAAAAAcoEAAAAmgUCzgQgAAAAAdoEAQAAAAHkBAEAAAABhgUQAAAAAYcFEAAAAAGWBQEAAAABlwUBAAAAAZgFAQAAAAGaBSAAAAABmwUgAAAAAZwFIAAAAAGdBQEAAAABngUBAAAAAZ8FQAAAAAECAAAAIQAgPAAAuw8AIAMAAAAfACA8AAC7DwAgPQAAvw8AIB0AAAAfACALAAChDQAgDwAAyQkAIBAAAMoJACARAADLCQAgEgAAzAkAIBUAAM0JACA1AAC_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_BQEAAAABwAUBAAAAAcEFQAAAAAHCBUAAAAABAgAAAHsAIDwAANEPACAcHgAA1wwAICcAANMMACAoAADUDAAgKQAA1QwAICoAANYMACArAADZDAAgLAAA2gwAIC0AANsMACAuAADcDAAgLwAA3QwAIKsEAQAAAAGuBEAAAAABrwRAAAAAAb8EAQAAAAHABAEAAAABwQQBAAAAAcIEAQAAAAHDBEAAAAABxAQBAAAAAcUEAQAAAAHGBAEAAAAByAQAAADIBALKBAAAAMoEAssEQAAAAAHMBEAAAAABzQRAAAAAAc4EIAAAAAHPBAIAAAABAgAAAJoGACA8AADTDwAgGQEAAMANACATAADuCwAgGQAA6QsAIBoAAOwLACAbAADqCwAgHgAA6wsAIB8AAO0LACCrBAEAAAABrgRAAAAAAa8EQAAAAAG7BAEAAAABygQAAAC7BQKtBRAAAAABtgUBAAAAAbcFAQAAAAG4BQEAAAABuQUBAAAAAbsFEAAAAAG8BRAAAAABvQUQAAAAAb4FEAAAAAG_BQEAAAABwAUBAAAAAcEFQAAAAAHCBUAAAAABAgAAAHsAIDwAANUPACAIEQAAzA0AIKsEAQAAAAGuBEAAAAABrwRAAAAAAacFAQAAAAHQBQIAAAAB0QUCAAAAAdIFAgAAAAECAAAAjQMAIDwAANcPACADAAAAcQAgPAAA0w8AID0AANsPACAeAAAAcQAgHgAAlQkAICcAAJEJACAoAACSCQAgKQAAkwkAICoAAJQJACArAACXCQAgLAAAmAkAIC0AAJkJACAuAACaCQAgLwAAmwkAIDUAANsPACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG_BAEA6ggAIcAEAQDqCAAhwQQBAIsJACHCBAEAiwkAIcMEQACMCQAhxAQBAIsJACHFBAEAiwkAIcYEAQCLCQAhyAQAAI0JyAQiygQAAI4JygQiywRAAIwJACHMBEAAjAkAIc0EQACMCQAhzgQgAI8JACHPBAIAkAkAIRweAACVCQAgJwAAkQkAICgAAJIJACApAACTCQAgKgAAlAkAICsAAJcJACAsAACYCQAgLQAAmQkAIC4AAJoJACAvAACbCQAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhvwQBAOoIACHABAEA6ggAIcEEAQCLCQAhwgQBAIsJACHDBEAAjAkAIcQEAQCLCQAhxQQBAIsJACHGBAEAiwkAIcgEAACNCcgEIsoEAACOCcoEIssEQACMCQAhzARAAIwJACHNBEAAjAkAIc4EIACPCQAhzwQCAJAJACEDAAAARwAgPAAA1Q8AID0AAN4PACAbAAAARwAgAQAAvw0AIBMAAKYLACAZAAChCwAgGgAApAsAIBsAAKILACAeAACjCwAgHwAApQsAIDUAAN4PACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG7BAEA6ggAIcoEAACfC7sFIq0FEADFCQAhtgUBAOoIACG3BQEA6ggAIbgFAQDqCAAhuQUBAOoIACG7BRAAxQkAIbwFEADFCQAhvQUQAMUJACG-BRAAxQkAIb8FAQCLCQAhwAUBAIsJACHBBUAAjAkAIcIFQACMCQAhGQEAAL8NACATAACmCwAgGQAAoQsAIBoAAKQLACAbAACiCwAgHgAAowsAIB8AAKULACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG7BAEA6ggAIcoEAACfC7sFIq0FEADFCQAhtgUBAOoIACG3BQEA6ggAIbgFAQDqCAAhuQUBAOoIACG7BRAAxQkAIbwFEADFCQAhvQUQAMUJACG-BRAAxQkAIb8FAQCLCQAhwAUBAIsJACHBBUAAjAkAIcIFQACMCQAhAwAAAEEAIDwAANcPACA9AADhDwAgCgAAAEEAIBEAAMsNACA1AADhDwAgqwQBAOoIACGuBEAA6wgAIa8EQADrCAAhpwUBAOoIACHQBQIA8AkAIdEFAgDwCQAh0gUCAPAJACEIEQAAyw0AIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIacFAQDqCAAh0AUCAPAJACHRBQIA8AkAIdIFAgDwCQAhC6sEAQAAAAGuBEAAAAABrwRAAAAAAdAEAQAAAAHRBAEAAAAB0wQBAAAAAdUEAAAA1QQC1gQCAAAAAdcEAgAAAAHYBAIAAAAB2QQBAAAAAQMAAABHACA8AADRDwAgPQAA5Q8AIBsAAABHACABAAC_DQAgGQAAoQsAIBoAAKQLACAbAACiCwAgHgAAowsAIB8AAKULACAgAACnCwAgNQAA5Q8AIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIbsEAQDqCAAhygQAAJ8LuwUirQUQAMUJACG2BQEA6ggAIbcFAQDqCAAhuAUBAOoIACG5BQEA6ggAIbsFEADFCQAhvAUQAMUJACG9BRAAxQkAIb4FEADFCQAhvwUBAIsJACHABQEAiwkAIcEFQACMCQAhwgVAAIwJACEZAQAAvw0AIBkAAKELACAaAACkCwAgGwAAogsAIB4AAKMLACAfAAClCwAgIAAApwsAIKsEAQDqCAAhrgRAAOsIACGvBEAA6wgAIbsEAQDqCAAhygQAAJ8LuwUirQUQAMUJACG2BQEA6ggAIbcFAQDqCAAhuAUBAOoIACG5BQEA6ggAIbsFEADFCQAhvAUQAMUJACG9BRAAxQkAIb4FEADFCQAhvwUBAIsJACHABQEAiwkAIcEFQACMCQAhwgVAAIwJACEPLwEAAAABqwQBAAAAAa4EQAAAAAGvBEAAAAAB0QQBAAAAAdYEAgAAAAHkBAEAAAABgQUBAAAAAagFAQAAAAGpBQEAAAABqgUBAAAAAasFAQAAAAGsBRAAAAABrQUQAAAAAa4FEAAAAAESqwQBAAAAAa4EQAAAAAGvBEAAAAABxQQBAAAAAcYEAQAAAAHKBAAAAIwFAs4EIAAAAAHbBAEAAAABgQUBAAAAAYIFAQAAAAGDBQEAAAABhAUBAAAAAYUFEAAAAAGGBRAAAAABhwUQAAAAAYgFAgAAAAGJBQIAAAABigUCAAAAARweAADXDAAgIAAA2AwAICcAANMMACAoAADUDAAgKQAA1QwAICoAANYMACAsAADaDAAgLQAA2wwAIC4AANwMACAvAADdDAAgqwQBAAAAAa4EQAAAAAGvBEAAAAABvwQBAAAAAcAEAQAAAAHBBAEAAAABwgQBAAAAAcMEQAAAAAHEBAEAAAABxQQBAAAAAcYEAQAAAAHIBAAAAMgEAsoEAAAAygQCywRAAAAAAcwEQAAAAAHNBEAAAAABzgQgAAAAAc8EAgAAAAECAAAAmgYAIDwAAOgPACADAAAAcQAgPAAA6A8AID0AAOwPACAeAAAAcQAgHgAAlQkAICAAAJYJACAnAACRCQAgKAAAkgkAICkAAJMJACAqAACUCQAgLAAAmAkAIC0AAJkJACAuAACaCQAgLwAAmwkAIDUAAOwPACCrBAEA6ggAIa4EQADrCAAhrwRAAOsIACG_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_BAEAAAABwAQBAAAAAcEEAQAAAAHCBAEAAAABwwRAAAAAAcQEAQAAAAHFBAEAAAABxgQBAAAAAcgEAAAAyAQCygQAAADKBALLBEAAAAABzARAAAAAAc0EQAAAAAHOBCAAAAABzwQCAAAAAQIAAACaBgAgPAAA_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-ABU_ABZAAAMMACIRAAUjRhYEFwAVGEgXIWEfIgACCQEAAgwAIRNbHxlKGBpVGRtOGh5QGx9XHiBeFgIYABcaTBkCGAAXGQAYARgAFwMBAAIYABcdABwCDAAdHFMbARxUAAEYABcEDAAgEQAFGAAXIFwWASBdAAITXwAgYAABI2IAAiVlACZmAAETZwABAXICAQEAAgEBAAIJHoQBACCFAQApggEAKoMBACuGAQAshwEALYgBAC6JAQAvigEAAAEBAAIBAQACAwwALUIALkMALwAAAAMMAC1CAC5DAC8AAAAFDAA1QgA4QwA5VAA2VQA3AAAAAAAFDAA1QgA4QwA5VAA2VQA3AAAFDAA-QgBBQwBCVAA_VQBAAAAAAAAFDAA-QgBBQwBCVAA_VQBAAQEAAgEBAAIFDABHQgBKQwBLVABIVQBJAAAAAAAFDABHQgBKQwBLVABIVQBJAgQAAxEABQIEAAMRAAUFDABQQgBTQwBUVABRVQBSAAAAAAAFDABQQgBTQwBUVABRVQBSAgUAAgaJAggCBQACBo8CCAUMAFlCAFxDAF1UAFpVAFsAAAAAAAUMAFlCAFxDAF1UAFpVAFsCCAAICQAGAggACAkABgMMAGJCAGNDAGQAAAADDABiQgBjQwBkAQG3AgIBAb0CAgMMAGlCAGpDAGsAAAADDABpQgBqQwBrAAAFDABwQgBzQwB0VABxVQByAAAAAAAFDABwQgBzQwB0VABxVQByAwEAAhgAFx0AHAMBAAIYABcdABwFDAB5QgB8QwB9VAB6VQB7AAAAAAAFDAB5QgB8QwB9VAB6VQB7AAAABQwAgwFCAIYBQwCHAVQAhAFVAIUBAAAAAAAFDACDAUIAhgFDAIcBVACEAVUAhQEBEQAFAREABQUMAIwBQgCPAUMAkAFUAI0BVQCOAQAAAAAABQwAjAFCAI8BQwCQAVQAjQFVAI4BAQEAAgEBAAIDDACVAUIAlgFDAJcBAAAAAwwAlQFCAJYBQwCXAQEBAAIBAQACBQwAnAFCAJ8BQwCgAVQAnQFVAJ4BAAAAAAAFDACcAUIAnwFDAKABVACdAVUAngEBGAAXARgAFwMMAKUBQgCmAUMApwEAAAADDAClAUIApgFDAKcBAhEABRgAFwIRAAUYABcFDACsAUIArwFDALABVACtAVUArgEAAAAAAAUMAKwBQgCvAUMAsAFUAK0BVQCuAQEBAAIBAQACAwwAtQFCALYBQwC3AQAAAAMMALUBQgC2AUMAtwEBGAAXARgAFwUMALwBQgC_AUMAwAFUAL0BVQC-AQAAAAAABQwAvAFCAL8BQwDAAVQAvQFVAL4BAgu3BAcPuAQNAgu-BAcPvwQNBQwAxQFCAMgBQwDJAVQAxgFVAMcBAAAAAAAFDADFAUIAyAFDAMkBVADGAVUAxwEBCQAGAQkABgUMAM4BQgDRAUMA0gFUAM8BVQDQAQAAAAAABQwAzgFCANEBQwDSAVQAzwFVANABAgEAAgkABgIBAAIJAAYFDADXAUIA2gFDANsBVADYAVUA2QEAAAAAAAUMANcBQgDaAUMA2wFUANgBVQDZAQEJAAYBCQAGBQwA4AFCAOMBQwDkAVQA4QFVAOIBAAAAAAAFDADgAUIA4wFDAOQBVADhAVUA4gECGAAXGQAYAhgAFxkAGAUMAOkBQgDsAUMA7QFUAOoBVQDrAQAAAAAABQwA6QFCAOwBQwDtAVQA6gFVAOsBARgAFwEYABcDDADyAUIA8wFDAPQBAAAAAwwA8gFCAPMBQwD0AQAAAAMMAPoBQgD7AUMA_AEAAAADDAD6AUIA-wFDAPwBAQjcBQgBCOIFCAMMAIECQgCCAkMAgwIAAAADDACBAkIAggJDAIMCAQsABwELAAcFDACIAkIAiwJDAIwCVACJAlUAigIAAAAAAAUMAIgCQgCLAkMAjAJUAIkCVQCKAgQXABUYigYXIYsGHyIAAgQXABUYkQYXIZIGHyIAAgUMAJECQgCUAkMAlQJUAJICVQCTAgAAAAAABQwAkQJCAJQCQwCVAlQAkgJVAJMCAAAFDACaAkIAnQJDAJ4CVACbAlUAnAIAAAAAAAUMAJoCQgCdAkMAngJUAJsCVQCcAgEBAAIBAQACAwwAowJCAKQCQwClAgAAAAMMAKMCQgCkAkMApQICCQAGFAASAgkABhQAEgMMAKoCQgCrAkMArAIAAAADDACqAkIAqwJDAKwCMAIBMYsBATKMAQEzjQEBNI4BATaQAQE3kgEpOJMBKjmVAQE6lwEpO5gBKz6ZAQE_mgEBQJsBKUSeASxFnwEwRqEBMUeiATFIpQExSaYBMUqnATFLqQExTKsBKU2sATJOrgExT7ABKVCxATNRsgExUrMBMVO0ASlWtwE0V7gBOli6AQ1ZuwENWr0BDVu-AQ1cvwENXcEBDV7DASlfxAE7YMYBDWHIASliyQE8Y8oBDWTLAQ1lzAEpZs8BPWfQAUNo0gEDadMBA2rVAQNr1gEDbNcBA23ZAQNu2wEpb9wBRHDeAQNx4AEpcuEBRXPiAQN04wEDdeQBKXbnAUZ36AFMeOkBBHnqAQR66wEEe-wBBHztAQR97wEEfvEBKX_yAU2AAfQBBIEB9gEpggH3AU6DAfgBBIQB-QEEhQH6ASmGAf0BT4cB_gFViAH_AQiJAYACCIoBgQIIiwGCAgiMAYMCCI0BhQIIjgGHAimPAYgCVpABiwIIkQGNAimSAY4CV5MBkAIIlAGRAgiVAZICKZYBlQJYlwGWAl6YAZcCCZkBmAIJmgGZAgmbAZoCCZwBmwIJnQGdAgmeAZ8CKZ8BoAJfoAGiAgmhAaQCKaIBpQJgowGmAgmkAacCCaUBqAIppgGrAmGnAawCZagBrQIlqQGuAiWqAa8CJasBsAIlrAGxAiWtAbMCJa4BtQIprwG2AmawAbkCJbEBuwIpsgG8AmezAb4CJbQBvwIltQHAAim2AcMCaLcBxAJsuAHGAhy5AccCHLoBygIcuwHLAhy8AcwCHL0BzgIcvgHQAim_AdECbcAB0wIcwQHVAinCAdYCbsMB1wIcxAHYAhzFAdkCKcYB3AJvxwHdAnXIAd4CG8kB3wIbygHgAhvLAeECG8wB4gIbzQHkAhvOAeYCKc8B5wJ20AHpAhvRAesCKdIB7AJ30wHtAhvUAe4CG9UB7wIp1gHyAnjXAfMCftgB9QJ_2QH2An_aAfkCf9sB-gJ_3AH7An_dAf0Cf94B_wIp3wGAA4AB4AGCA3_hAYQDKeIBhQOBAeMBhgN_5AGHA3_lAYgDKeYBiwOCAecBjAOIAegBjgMV6QGPAxXqAZEDFesBkgMV7AGTAxXtAZUDFe4BlwMp7wGYA4kB8AGaAxXxAZwDKfIBnQOKAfMBngMV9AGfAxX1AaADKfYBowOLAfcBpAORAfgBpQMm-QGmAyb6AacDJvsBqAMm_AGpAyb9AasDJv4BrQMp_wGuA5IBgAKwAyaBArIDKYICswOTAYMCtAMmhAK1AyaFArYDKYYCuQOUAYcCugOYAYgCuwMXiQK8AxeKAr0DF4sCvgMXjAK_AxeNAsEDF44CwwMpjwLEA5kBkALGAxeRAsgDKZICyQOaAZMCygMXlALLAxeVAswDKZYCzwObAZcC0AOhAZgC0gMemQLTAx6aAtUDHpsC1gMenALXAx6dAtkDHp4C2wMpnwLcA6IBoALeAx6hAuADKaIC4QOjAaMC4gMepALjAx6lAuQDKaYC5wOkAacC6AOoAagC6QMfqQLqAx-qAusDH6sC7AMfrALtAx-tAu8DH64C8QMprwLyA6kBsAL0Ax-xAvYDKbIC9wOqAbMC-AMftAL5Ax-1AvoDKbYC_QOrAbcC_gOxAbgC_wMnuQKABCe6AoEEJ7sCggQnvAKDBCe9AoUEJ74ChwQpvwKIBLIBwAKKBCfBAowEKcICjQSzAcMCjgQnxAKPBCfFApAEKcYCkwS0AccClAS4AcgClgQYyQKXBBjKApkEGMsCmgQYzAKbBBjNAp0EGM4CnwQpzwKgBLkB0AKiBBjRAqQEKdICpQS6AdMCpgQY1AKnBBjVAqgEKdYCqwS7AdcCrATBAdgCrQQG2QKuBAbaAq8EBtsCsAQG3AKxBAbdArMEBt4CtQQp3wK2BMIB4AK6BAbhArwEKeICvQTDAeMCwAQG5ALBBAblAsIEKeYCxQTEAecCxgTKAegCxwQP6QLIBA_qAskED-sCygQP7ALLBA_tAs0ED-4CzwQp7wLQBMsB8ALSBA_xAtQEKfIC1QTMAfMC1gQP9ALXBA_1AtgEKfYC2wTNAfcC3ATTAfgC3QQQ-QLeBBD6At8EEPsC4AQQ_ALhBBD9AuMEEP4C5QQp_wLmBNQBgAPoBBCBA-oEKYID6wTVAYMD7AQQhAPtBBCFA-4EKYYD8QTWAYcD8gTcAYgD8wQFiQP0BAWKA_UEBYsD9gQFjAP3BAWNA_kEBY4D-wQpjwP8BN0BkAP-BAWRA4AFKZIDgQXeAZMDggUFlAODBQWVA4QFKZYDhwXfAZcDiAXlAZgDigUZmQOLBRmaA40FGZsDjgUZnAOPBRmdA5EFGZ4DkwUpnwOUBeYBoAOWBRmhA5gFKaIDmQXnAaMDmgUZpAObBRmlA5wFKaYDnwXoAacDoAXuAagDogUaqQOjBRqqA6UFGqsDpgUarAOnBRqtA6kFGq4DqwUprwOsBe8BsAOuBRqxA7AFKbIDsQXwAbMDsgUatAOzBRq1A7QFKbYDtwXxAbcDuAX1AbgDugX2AbkDuwX2AboDvgX2AbsDvwX2AbwDwAX2Ab0DwgX2Ab4DxAUpvwPFBfcBwAPHBfYBwQPJBSnCA8oF-AHDA8sF9gHEA8wF9gHFA80FKcYD0AX5AccD0QX9AcgD0gUHyQPTBQfKA9QFB8sD1QUHzAPWBQfNA9gFB84D2gUpzwPbBf4B0APeBQfRA-AFKdID4QX_AdMD4wUH1APkBQfVA-UFKdYD6AWAAtcD6QWEAtgD6gUL2QPrBQvaA-wFC9sD7QUL3APuBQvdA_AFC94D8gUp3wPzBYUC4AP1BQvhA_cFKeID-AWGAuMD-QUL5AP6BQvlA_sFKeYD_gWHAucD_wWNAugDgAYW6QOBBhbqA4IGFusDgwYW7AOEBhbtA4YGFu4DiAYp7wOJBo4C8AONBhbxA48GKfIDkAaPAvMDkwYW9AOUBhb1A5UGKfYDmAaQAvcDmQaWAvgDmwYC-QOcBgL6A54GAvsDnwYC_AOgBgL9A6IGAv4DpAYp_wOlBpcCgASnBgKBBKkGKYIEqgaYAoMEqwYChASsBgKFBK0GKYYEsAaZAocEsQafAogEswYSiQS0BhKKBLYGEosEtwYSjAS4BhKNBLoGEo4EvAYpjwS9BqACkAS_BhKRBMEGKZIEwgahApMEwwYSlATEBhKVBMUGKZYEyAaiApcEyQamApgEygYRmQTLBhGaBMwGEZsEzQYRnATOBhGdBNAGEZ4E0gYpnwTTBqcCoATVBhGhBNcGKaIE2AaoAqME2QYRpATaBhGlBNsGKaYE3gapAqcE3watAg"
+  strings: JSON.parse('["where","user","orderBy","cursor","cart","createdBy","parent","children","category","product","categoryProduct","sizeChart","_count","measurements","products","brand","gallery","variant","review","items","wishlist","wishlistItems","categoryProducts","inventories","warehouse","destinationWarehouse","order","payment","refunds","shipping","usages","coupon","couponUsages","shippingAddress","inventory","orderItem","performedBy","operation","stockManagements","stockOperations","destinationInventory","movements","sourceOperations","targetOperations","stocks","sourceOperationItems","destinationOperationItems","stockOperationItems","cartItems","orderItems","carts","wishlists","addresses","contactMessages","productReviews","notifications","orders","passwordReset","categories","Addresses.findUnique","Addresses.findUniqueOrThrow","Addresses.findFirst","Addresses.findFirstOrThrow","Addresses.findMany","data","Addresses.createOne","Addresses.createMany","Addresses.createManyAndReturn","Addresses.updateOne","Addresses.updateMany","Addresses.updateManyAndReturn","create","update","Addresses.upsertOne","Addresses.deleteOne","Addresses.deleteMany","having","_min","_max","Addresses.groupBy","Addresses.aggregate","Banners.findUnique","Banners.findUniqueOrThrow","Banners.findFirst","Banners.findFirstOrThrow","Banners.findMany","Banners.createOne","Banners.createMany","Banners.createManyAndReturn","Banners.updateOne","Banners.updateMany","Banners.updateManyAndReturn","Banners.upsertOne","Banners.deleteOne","Banners.deleteMany","_avg","_sum","Banners.groupBy","Banners.aggregate","Brands.findUnique","Brands.findUniqueOrThrow","Brands.findFirst","Brands.findFirstOrThrow","Brands.findMany","Brands.createOne","Brands.createMany","Brands.createManyAndReturn","Brands.updateOne","Brands.updateMany","Brands.updateManyAndReturn","Brands.upsertOne","Brands.deleteOne","Brands.deleteMany","Brands.groupBy","Brands.aggregate","Carts.findUnique","Carts.findUniqueOrThrow","Carts.findFirst","Carts.findFirstOrThrow","Carts.findMany","Carts.createOne","Carts.createMany","Carts.createManyAndReturn","Carts.updateOne","Carts.updateMany","Carts.updateManyAndReturn","Carts.upsertOne","Carts.deleteOne","Carts.deleteMany","Carts.groupBy","Carts.aggregate","CartItems.findUnique","CartItems.findUniqueOrThrow","CartItems.findFirst","CartItems.findFirstOrThrow","CartItems.findMany","CartItems.createOne","CartItems.createMany","CartItems.createManyAndReturn","CartItems.updateOne","CartItems.updateMany","CartItems.updateManyAndReturn","CartItems.upsertOne","CartItems.deleteOne","CartItems.deleteMany","CartItems.groupBy","CartItems.aggregate","Categories.findUnique","Categories.findUniqueOrThrow","Categories.findFirst","Categories.findFirstOrThrow","Categories.findMany","Categories.createOne","Categories.createMany","Categories.createManyAndReturn","Categories.updateOne","Categories.updateMany","Categories.updateManyAndReturn","Categories.upsertOne","Categories.deleteOne","Categories.deleteMany","Categories.groupBy","Categories.aggregate","CategoryProducts.findUnique","CategoryProducts.findUniqueOrThrow","CategoryProducts.findFirst","CategoryProducts.findFirstOrThrow","CategoryProducts.findMany","CategoryProducts.createOne","CategoryProducts.createMany","CategoryProducts.createManyAndReturn","CategoryProducts.updateOne","CategoryProducts.updateMany","CategoryProducts.updateManyAndReturn","CategoryProducts.upsertOne","CategoryProducts.deleteOne","CategoryProducts.deleteMany","CategoryProducts.groupBy","CategoryProducts.aggregate","ContactMessages.findUnique","ContactMessages.findUniqueOrThrow","ContactMessages.findFirst","ContactMessages.findFirstOrThrow","ContactMessages.findMany","ContactMessages.createOne","ContactMessages.createMany","ContactMessages.createManyAndReturn","ContactMessages.updateOne","ContactMessages.updateMany","ContactMessages.updateManyAndReturn","ContactMessages.upsertOne","ContactMessages.deleteOne","ContactMessages.deleteMany","ContactMessages.groupBy","ContactMessages.aggregate","Coupons.findUnique","Coupons.findUniqueOrThrow","Coupons.findFirst","Coupons.findFirstOrThrow","Coupons.findMany","Coupons.createOne","Coupons.createMany","Coupons.createManyAndReturn","Coupons.updateOne","Coupons.updateMany","Coupons.updateManyAndReturn","Coupons.upsertOne","Coupons.deleteOne","Coupons.deleteMany","Coupons.groupBy","Coupons.aggregate","CouponUsages.findUnique","CouponUsages.findUniqueOrThrow","CouponUsages.findFirst","CouponUsages.findFirstOrThrow","CouponUsages.findMany","CouponUsages.createOne","CouponUsages.createMany","CouponUsages.createManyAndReturn","CouponUsages.updateOne","CouponUsages.updateMany","CouponUsages.updateManyAndReturn","CouponUsages.upsertOne","CouponUsages.deleteOne","CouponUsages.deleteMany","CouponUsages.groupBy","CouponUsages.aggregate","Faqs.findUnique","Faqs.findUniqueOrThrow","Faqs.findFirst","Faqs.findFirstOrThrow","Faqs.findMany","Faqs.createOne","Faqs.createMany","Faqs.createManyAndReturn","Faqs.updateOne","Faqs.updateMany","Faqs.updateManyAndReturn","Faqs.upsertOne","Faqs.deleteOne","Faqs.deleteMany","Faqs.groupBy","Faqs.aggregate","Inventories.findUnique","Inventories.findUniqueOrThrow","Inventories.findFirst","Inventories.findFirstOrThrow","Inventories.findMany","Inventories.createOne","Inventories.createMany","Inventories.createManyAndReturn","Inventories.updateOne","Inventories.updateMany","Inventories.updateManyAndReturn","Inventories.upsertOne","Inventories.deleteOne","Inventories.deleteMany","Inventories.groupBy","Inventories.aggregate","Notifications.findUnique","Notifications.findUniqueOrThrow","Notifications.findFirst","Notifications.findFirstOrThrow","Notifications.findMany","Notifications.createOne","Notifications.createMany","Notifications.createManyAndReturn","Notifications.updateOne","Notifications.updateMany","Notifications.updateManyAndReturn","Notifications.upsertOne","Notifications.deleteOne","Notifications.deleteMany","Notifications.groupBy","Notifications.aggregate","Orders.findUnique","Orders.findUniqueOrThrow","Orders.findFirst","Orders.findFirstOrThrow","Orders.findMany","Orders.createOne","Orders.createMany","Orders.createManyAndReturn","Orders.updateOne","Orders.updateMany","Orders.updateManyAndReturn","Orders.upsertOne","Orders.deleteOne","Orders.deleteMany","Orders.groupBy","Orders.aggregate","OrderAddresses.findUnique","OrderAddresses.findUniqueOrThrow","OrderAddresses.findFirst","OrderAddresses.findFirstOrThrow","OrderAddresses.findMany","OrderAddresses.createOne","OrderAddresses.createMany","OrderAddresses.createManyAndReturn","OrderAddresses.updateOne","OrderAddresses.updateMany","OrderAddresses.updateManyAndReturn","OrderAddresses.upsertOne","OrderAddresses.deleteOne","OrderAddresses.deleteMany","OrderAddresses.groupBy","OrderAddresses.aggregate","OrderItems.findUnique","OrderItems.findUniqueOrThrow","OrderItems.findFirst","OrderItems.findFirstOrThrow","OrderItems.findMany","OrderItems.createOne","OrderItems.createMany","OrderItems.createManyAndReturn","OrderItems.updateOne","OrderItems.updateMany","OrderItems.updateManyAndReturn","OrderItems.upsertOne","OrderItems.deleteOne","OrderItems.deleteMany","OrderItems.groupBy","OrderItems.aggregate","PasswordReset.findUnique","PasswordReset.findUniqueOrThrow","PasswordReset.findFirst","PasswordReset.findFirstOrThrow","PasswordReset.findMany","PasswordReset.createOne","PasswordReset.createMany","PasswordReset.createManyAndReturn","PasswordReset.updateOne","PasswordReset.updateMany","PasswordReset.updateManyAndReturn","PasswordReset.upsertOne","PasswordReset.deleteOne","PasswordReset.deleteMany","PasswordReset.groupBy","PasswordReset.aggregate","Payments.findUnique","Payments.findUniqueOrThrow","Payments.findFirst","Payments.findFirstOrThrow","Payments.findMany","Payments.createOne","Payments.createMany","Payments.createManyAndReturn","Payments.updateOne","Payments.updateMany","Payments.updateManyAndReturn","Payments.upsertOne","Payments.deleteOne","Payments.deleteMany","Payments.groupBy","Payments.aggregate","Products.findUnique","Products.findUniqueOrThrow","Products.findFirst","Products.findFirstOrThrow","Products.findMany","Products.createOne","Products.createMany","Products.createManyAndReturn","Products.updateOne","Products.updateMany","Products.updateManyAndReturn","Products.upsertOne","Products.deleteOne","Products.deleteMany","Products.groupBy","Products.aggregate","ProductImages.findUnique","ProductImages.findUniqueOrThrow","ProductImages.findFirst","ProductImages.findFirstOrThrow","ProductImages.findMany","ProductImages.createOne","ProductImages.createMany","ProductImages.createManyAndReturn","ProductImages.updateOne","ProductImages.updateMany","ProductImages.updateManyAndReturn","ProductImages.upsertOne","ProductImages.deleteOne","ProductImages.deleteMany","ProductImages.groupBy","ProductImages.aggregate","ProductReviews.findUnique","ProductReviews.findUniqueOrThrow","ProductReviews.findFirst","ProductReviews.findFirstOrThrow","ProductReviews.findMany","ProductReviews.createOne","ProductReviews.createMany","ProductReviews.createManyAndReturn","ProductReviews.updateOne","ProductReviews.updateMany","ProductReviews.updateManyAndReturn","ProductReviews.upsertOne","ProductReviews.deleteOne","ProductReviews.deleteMany","ProductReviews.groupBy","ProductReviews.aggregate","ProductVariants.findUnique","ProductVariants.findUniqueOrThrow","ProductVariants.findFirst","ProductVariants.findFirstOrThrow","ProductVariants.findMany","ProductVariants.createOne","ProductVariants.createMany","ProductVariants.createManyAndReturn","ProductVariants.updateOne","ProductVariants.updateMany","ProductVariants.updateManyAndReturn","ProductVariants.upsertOne","ProductVariants.deleteOne","ProductVariants.deleteMany","ProductVariants.groupBy","ProductVariants.aggregate","Refunds.findUnique","Refunds.findUniqueOrThrow","Refunds.findFirst","Refunds.findFirstOrThrow","Refunds.findMany","Refunds.createOne","Refunds.createMany","Refunds.createManyAndReturn","Refunds.updateOne","Refunds.updateMany","Refunds.updateManyAndReturn","Refunds.upsertOne","Refunds.deleteOne","Refunds.deleteMany","Refunds.groupBy","Refunds.aggregate","Shippings.findUnique","Shippings.findUniqueOrThrow","Shippings.findFirst","Shippings.findFirstOrThrow","Shippings.findMany","Shippings.createOne","Shippings.createMany","Shippings.createManyAndReturn","Shippings.updateOne","Shippings.updateMany","Shippings.updateManyAndReturn","Shippings.upsertOne","Shippings.deleteOne","Shippings.deleteMany","Shippings.groupBy","Shippings.aggregate","SiteSettings.findUnique","SiteSettings.findUniqueOrThrow","SiteSettings.findFirst","SiteSettings.findFirstOrThrow","SiteSettings.findMany","SiteSettings.createOne","SiteSettings.createMany","SiteSettings.createManyAndReturn","SiteSettings.updateOne","SiteSettings.updateMany","SiteSettings.updateManyAndReturn","SiteSettings.upsertOne","SiteSettings.deleteOne","SiteSettings.deleteMany","SiteSettings.groupBy","SiteSettings.aggregate","SizeCharts.findUnique","SizeCharts.findUniqueOrThrow","SizeCharts.findFirst","SizeCharts.findFirstOrThrow","SizeCharts.findMany","SizeCharts.createOne","SizeCharts.createMany","SizeCharts.createManyAndReturn","SizeCharts.updateOne","SizeCharts.updateMany","SizeCharts.updateManyAndReturn","SizeCharts.upsertOne","SizeCharts.deleteOne","SizeCharts.deleteMany","SizeCharts.groupBy","SizeCharts.aggregate","SizeChartMeasurements.findUnique","SizeChartMeasurements.findUniqueOrThrow","SizeChartMeasurements.findFirst","SizeChartMeasurements.findFirstOrThrow","SizeChartMeasurements.findMany","SizeChartMeasurements.createOne","SizeChartMeasurements.createMany","SizeChartMeasurements.createManyAndReturn","SizeChartMeasurements.updateOne","SizeChartMeasurements.updateMany","SizeChartMeasurements.updateManyAndReturn","SizeChartMeasurements.upsertOne","SizeChartMeasurements.deleteOne","SizeChartMeasurements.deleteMany","SizeChartMeasurements.groupBy","SizeChartMeasurements.aggregate","StockManagements.findUnique","StockManagements.findUniqueOrThrow","StockManagements.findFirst","StockManagements.findFirstOrThrow","StockManagements.findMany","StockManagements.createOne","StockManagements.createMany","StockManagements.createManyAndReturn","StockManagements.updateOne","StockManagements.updateMany","StockManagements.updateManyAndReturn","StockManagements.upsertOne","StockManagements.deleteOne","StockManagements.deleteMany","StockManagements.groupBy","StockManagements.aggregate","StockOperations.findUnique","StockOperations.findUniqueOrThrow","StockOperations.findFirst","StockOperations.findFirstOrThrow","StockOperations.findMany","StockOperations.createOne","StockOperations.createMany","StockOperations.createManyAndReturn","StockOperations.updateOne","StockOperations.updateMany","StockOperations.updateManyAndReturn","StockOperations.upsertOne","StockOperations.deleteOne","StockOperations.deleteMany","StockOperations.groupBy","StockOperations.aggregate","StockOperationItems.findUnique","StockOperationItems.findUniqueOrThrow","StockOperationItems.findFirst","StockOperationItems.findFirstOrThrow","StockOperationItems.findMany","StockOperationItems.createOne","StockOperationItems.createMany","StockOperationItems.createManyAndReturn","StockOperationItems.updateOne","StockOperationItems.updateMany","StockOperationItems.updateManyAndReturn","StockOperationItems.upsertOne","StockOperationItems.deleteOne","StockOperationItems.deleteMany","StockOperationItems.groupBy","StockOperationItems.aggregate","Users.findUnique","Users.findUniqueOrThrow","Users.findFirst","Users.findFirstOrThrow","Users.findMany","Users.createOne","Users.createMany","Users.createManyAndReturn","Users.updateOne","Users.updateMany","Users.updateManyAndReturn","Users.upsertOne","Users.deleteOne","Users.deleteMany","Users.groupBy","Users.aggregate","Warehouses.findUnique","Warehouses.findUniqueOrThrow","Warehouses.findFirst","Warehouses.findFirstOrThrow","Warehouses.findMany","Warehouses.createOne","Warehouses.createMany","Warehouses.createManyAndReturn","Warehouses.updateOne","Warehouses.updateMany","Warehouses.updateManyAndReturn","Warehouses.upsertOne","Warehouses.deleteOne","Warehouses.deleteMany","Warehouses.groupBy","Warehouses.aggregate","Wishlists.findUnique","Wishlists.findUniqueOrThrow","Wishlists.findFirst","Wishlists.findFirstOrThrow","Wishlists.findMany","Wishlists.createOne","Wishlists.createMany","Wishlists.createManyAndReturn","Wishlists.updateOne","Wishlists.updateMany","Wishlists.updateManyAndReturn","Wishlists.upsertOne","Wishlists.deleteOne","Wishlists.deleteMany","Wishlists.groupBy","Wishlists.aggregate","WishlistItems.findUnique","WishlistItems.findUniqueOrThrow","WishlistItems.findFirst","WishlistItems.findFirstOrThrow","WishlistItems.findMany","WishlistItems.createOne","WishlistItems.createMany","WishlistItems.createManyAndReturn","WishlistItems.updateOne","WishlistItems.updateMany","WishlistItems.updateManyAndReturn","WishlistItems.upsertOne","WishlistItems.deleteOne","WishlistItems.deleteMany","WishlistItems.groupBy","WishlistItems.aggregate","AND","OR","NOT","id","wishlistId","productId","createdAt","updatedAt","equals","in","notIn","lt","lte","gt","gte","not","contains","startsWith","endsWith","userId","every","some","none","name","code","isDefault","isDeleted","email","password","googleId","dateOfBirth","phone","image","imagePublicId","UserRoles","role","UserStatus","status","emailVerifiedAt","phoneVerifiedAt","lastLoggedInAt","tokenVersion","operationId","inventoryId","destinationInventoryId","variantId","quantity","unitCost","StockAdjustmentType","adjustmentType","previousQuantity","adjustedQuantity","resultingQuantity","StockOperationType","type","StockOperationStatus","warehouseId","destinationWarehouseId","orderId","supplier","reference","reason","note","idempotencyKey","createdById","orderItemId","performedById","StockManagementType","stockBefore","stockAfter","reservedBefore","reservedAfter","referenceId","referenceType","sizeChartId","size","sortOrder","isActive","string_contains","string_starts_with","string_ends_with","array_starts_with","array_ends_with","array_contains","description","categoryId","MeasurementUnit","unit","key","value","group","label","isPublic","courierName","courierService","trackingNumber","consignmentId","ShippingStatus","estimatedDelivery","shippingAt","deliveredAt","trackingUrl","deliveryNote","paymentId","refundNumber","amount","currency","RefundStatus","gatewayRefundId","transactionReference","processedBy","processedAt","completedAt","sku","barcode","color","colorCode","unit_cost","price","salePrice","stock","reservedStock","lowStockThreshold","ProductVariantStatus","rating","title","comment","isVerifiedPurchase","ProductReviewStatus","helpfulContent","url","alt","logo","isPrimary","brandId","slug","shortDescription","ProductStatus","isFeatured","isNewArrival","isBestSeller","metaTitle","metaDescription","publishedAt","PaymentMethod","method","PaymentStatus","gatewayInfo","tokenHash","expiresAt","usedAt","productName","productSlug","productImage","variantName","unitPrice","discountAmount","totalPrice","addressLine","city","district","postalCode","country","landmark","deliveryInstructions","orderNumber","customerName","customerEmail","customerPhone","OrderStatus","subtotal","shippingCost","taxAmount","totalAmount","customerNote","adminNote","confirmedAt","cancelledAt","message","NotificationType","NotificationPriority","priority","NotificationChannels","channel","accountUrl","metaData","isRead","readAt","sentAt","failedAt","failureReason","quantityOnHand","quantityReserved","reOrderLevel","question","answer","displayOrder","FaqStatus","couponId","couponCode","CouponType","maxDiscount","minOrderAmount","usageLimit","usagePerUser","usedCount","startsAt","firstOrderOnly","CouponStatus","subject","ContactMessageCategory","ContactMessageStatus","repliedAt","creatorId","parentId","CategoryStatus","cartId","logoPublicId","banner","bannerPublicId","website","BrandStatus","subtitle","mobileImage","buttonText","buttonLink","BannerPosition","position","endsAt","BannerStatus","altText","AddressType","addressType","isDefaultBilling","isDefaultShipping","couponId_userId_orderId","orderId_type","variantId_warehouseId","wishlistId_productId","userId_productId","sizeChartId_size","cartId_variantId","is","isNot","connectOrCreate","upsert","createMany","set","disconnect","delete","connect","updateMany","deleteMany","increment","decrement","multiply","divide"]'),
+  graph: "_xLJAqAEFAEAAOMHACDjBAAAvwkAMOQEAACPAQAQ5QQAAL8JADDmBAEAAAAB6QRAAIMIACHqBEAAgwgAIfYEAQC1CAAh-gQBAIEIACGCBQEAgQgAIYEGAQCBCAAhggYBAIEIACGDBgEAgQgAIYQGAQCCCAAhhQYBAIEIACGGBgEAgggAIYcGAQCBCAAhywYAAMAJywYizAYgAMEJACHNBiAAwQkAIQEAAAABACAKAQAA4wcAIBMAAJcJACDjBAAAlgkAMOQEAAADABDlBAAAlgkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfYEAQC1CAAhkAYQAMcIACEBAAAAAwAgCwQAAPkJACARAADHCQAg4wQAAPgJADDkBAAABQAQ5QQAAPgJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACGQBQEAtQgAIZEFAgD6CAAhuwYBALUIACECBAAAig8AIBEAANoQACAMBAAA-QkAIBEAAMcJACDjBAAA-AkAMOQEAAAFABDlBAAA-AkAMOYEAQAAAAHpBEAA4gcAIeoEQADiBwAhkAUBALUIACGRBQIA-ggAIbsGAQC1CAAh1AYAAPcJACADAAAABQAgAgAABgAwAwAABwAgDwgAAPAJACANAADxCQAgDgAAngkAIOMEAADuCQAw5AQAAAkAEOUEAADuCQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh-gQBAIEIACH9BCAAwQkAIbAFIADsBwAhtwUBAIIIACG4BQEArwkAIboFAADvCboFIgEAAAAJACAYBQAA4wcAIAYAAPAJACAHAACRCAAgCgAA6gkAIAsAAPYJACDjBAAA9AkAMOQEAAALABDlBAAA9AkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh_QQgAOwHACGDBQEAgggAIYQFAQCCCAAhiAUAAPUJuwYitwUBAIIIACHqBQEAgggAIe0FIADsBwAh8AUBAIIIACHxBQEAgggAIacGAgCGCAAhuAYBALUIACG5BgEArwkAIQEAAAALACABAAAACwAgDQUAAJYKACAGAADlEAAgBwAAlA8AIAoAAOQQACALAADnEAAggwUAAKYLACCEBQAApgsAILcFAACmCwAg6gUAAKYLACDwBQAApgsAIPEFAACmCwAgpwYAAKYLACC5BgAApgsAIBgFAADjBwAgBgAA8AkAIAcAAJEIACAKAADqCQAgCwAA9gkAIOMEAAD0CQAw5AQAAAsAEOUEAAD0CQAw5gQBAAAAAekEQADiBwAh6gRAAOIHACH6BAEAAAAB_QQgAOwHACGDBQEAgggAIYQFAQCCCAAhiAUAAPUJuwYitwUBAIIIACHqBQEAAAAB7QUgAOwHACHwBQEAgggAIfEFAQCCCAAhpwYCAIYIACG4BgEAtQgAIbkGAQCvCQAhAwAAAAsAIAIAAA4AMAMAAA8AIAgIAADzCQAgCQAA3QkAIOMEAADyCQAw5AQAABEAEOUEAADyCQAw5gQBALUIACHoBAEAtQgAIbgFAQC1CAAhAggAAOUQACAJAADfEAAgCAgAAPMJACAJAADdCQAg4wQAAPIJADDkBAAAEQAQ5QQAAPIJADDmBAEAAAAB6AQBALUIACG4BQEAtQgAIQMAAAARACACAAASADADAAATACAGCAAA5RAAIA0AAOYQACAOAADHEAAg_QQAAKYLACC3BQAApgsAILgFAACmCwAgDwgAAPAJACANAADxCQAgDgAAngkAIOMEAADuCQAw5AQAAAkAEOUEAADuCQAw5gQBAAAAAekEQADiBwAh6gRAAOIHACH6BAEAAAAB_QQgAMEJACGwBSAA7AcAIbcFAQCCCAAhuAUBAK8JACG6BQAA7wm6BSIDAAAACQAgAgAAFQAwAwAAFgAgAQAAAAsAIAEAAAARACABAAAACQAgCgsAAO0JACANAAC2CAAg4wQAAOwJADDkBAAAGwAQ5QQAAOwJADDmBAEAtQgAIa0FAQC1CAAhrgUBAIEIACGvBQIA-ggAIbAFIADsBwAhAQsAAOAQACALCwAA7QkAIA0AALYIACDjBAAA7AkAMOQEAAAbABDlBAAA7AkAMOYEAQAAAAGtBQEAtQgAIa4FAQCBCAAhrwUCAPoIACGwBSAA7AcAIdMGAADrCQAgAwAAABsAIAIAABwAMAMAAB0AIB8LAADmCQAgDwAA5wkAIBAAAOgJACARAADpCQAgEgAAjQgAIBUAAOQHACAWAADqCQAg4wQAAOQJADDkBAAAHwAQ5QQAAOQJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH6BAEAgQgAIf0EIADsBwAhgwUBAIEIACGEBQEAgQgAIYgFAADlCe0FIq0FAQCvCQAhtwUBAIEIACHZBRAAxwgAIdoFEACGCQAh6QUBAK8JACHqBQEAgQgAIesFAQCBCAAh7QUgAOwHACHuBSAA7AcAIe8FIADsBwAh8AUBAIIIACHxBQEAgggAIfIFQACDCAAhDQsAAOAQACAPAADhEAAgEAAA4hAAIBEAAOMQACASAACQDwAgFQAAlwoAIBYAAOQQACCtBQAApgsAINoFAACmCwAg6QUAAKYLACDwBQAApgsAIPEFAACmCwAg8gUAAKYLACAfCwAA5gkAIA8AAOcJACAQAADoCQAgEQAA6QkAIBIAAI0IACAVAADkBwAgFgAA6gkAIOMEAADkCQAw5AQAAB8AEOUEAADkCQAw5gQBAAAAAekEQADiBwAh6gRAAOIHACH6BAEAgQgAIf0EIADsBwAhgwUBAIEIACGEBQEAgQgAIYgFAADlCe0FIq0FAQCvCQAhtwUBAIEIACHZBRAAxwgAIdoFEACGCQAh6QUBAK8JACHqBQEAAAAB6wUBAIEIACHtBSAA7AcAIe4FIADsBwAh7wUgAOwHACHwBQEAgggAIfEFAQCCCAAh8gVAAIMIACEDAAAAHwAgAgAAIAAwAwAAIQAgAQAAABsAIAEAAAAfACAUDgAAngkAIOMEAACcCQAw5AQAACUAEOUEAACcCQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh-gQBAIEIACGIBQAAnQnBBiK3BQEAgggAIecFAQCBCAAh6gUBAIEIACHtBSAA7AcAIfAFAQCCCAAh8QUBAIIIACGnBgIA-ggAIbwGAQCBCAAhvQYBAIIIACG-BgEAgggAIb8GAQCCCAAhAQAAACUAIAMAAAAfACACAAAgADADAAAhACABAAAAHwAgDwkAAN0JACDjBAAA4wkAMOQEAAApABDlBAAA4wkAMOYEAQC1CAAh6AQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGEBQEAgQgAIa8FAgD6CAAh5QUBAIEIACHmBQEAgggAIecFAQCCCAAh6AUgAOwHACEDCQAA3xAAIOYFAACmCwAg5wUAAKYLACAPCQAA3QkAIOMEAADjCQAw5AQAACkAEOUEAADjCQAw5gQBAAAAAegEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhhAUBAIEIACGvBQIA-ggAIeUFAQCBCAAh5gUBAIIIACHnBQEAgggAIegFIADsBwAhAwAAACkAIAIAACoAMAMAACsAIBsJAADdCQAgFwAA7QcAIC8AANcJACAwAACXCQAgMQAAtgkAIOMEAADhCQAw5AQAAC0AEOUEAADhCQAw5gQBALUIACHoBAEAtQgAIekEQADiBwAh6gRAAOIHACH9BCAA7AcAIYMFAQCBCAAhhAUBAIEIACGIBQAA4gnfBSKuBQEAgggAIdQFAQCBCAAh1QUBAIIIACHWBQEAgggAIdcFAQCCCAAh2AUQAIYJACHZBRAAxwgAIdoFEACGCQAh2wUCAPoIACHcBQIA-ggAId0FAgD6CAAhCwkAAN8QACAXAACkCwAgLwAA3hAAIDAAALUQACAxAADXEAAgrgUAAKYLACDVBQAApgsAINYFAACmCwAg1wUAAKYLACDYBQAApgsAINoFAACmCwAgGwkAAN0JACAXAADtBwAgLwAA1wkAIDAAAJcJACAxAAC2CQAg4wQAAOEJADDkBAAALQAQ5QQAAOEJADDmBAEAAAAB6AQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGDBQEAgQgAIYQFAQCBCAAhiAUAAOIJ3wUirgUBAIIIACHUBQEAgQgAIdUFAQCCCAAh1gUBAIIIACHXBQEAgggAIdgFEACGCQAh2QUQAMcIACHaBRAAhgkAIdsFAgD6CAAh3AUCAPoIACHdBQIA-ggAIQMAAAAtACACAAAuADADAAAvACAQAQAA4wcAIAkAAN0JACDjBAAA3wkAMOQEAAAxABDlBAAA3wkAMOYEAQC1CAAh6AQBALUIACHpBEAA4gcAIeoEQADiBwAh9gQBALUIACGIBQAA4AnkBSLfBQIA-ggAIeAFAQCCCAAh4QUBAIEIACHiBSAA7AcAIeQFAgCGCAAhBAEAAJYKACAJAADfEAAg4AUAAKYLACDkBQAApgsAIBEBAADjBwAgCQAA3QkAIOMEAADfCQAw5AQAADEAEOUEAADfCQAw5gQBAAAAAegEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfYEAQC1CAAhiAUAAOAJ5AUi3wUCAPoIACHgBQEAgggAIeEFAQCBCAAh4gUgAOwHACHkBQIAhggAIdIGAADeCQAgAwAAADEAIAIAADIAMAMAADMAIAoJAADdCQAgFAAA3AkAIOMEAADbCQAw5AQAADUAEOUEAADbCQAw5gQBALUIACHnBAEAtQgAIegEAQC1CAAh6QRAAOIHACHqBEAA4gcAIQIJAADfEAAgFAAAiw8AIAsJAADdCQAgFAAA3AkAIOMEAADbCQAw5AQAADUAEOUEAADbCQAw5gQBAAAAAecEAQC1CAAh6AQBALUIACHpBEAA4gcAIeoEQADiBwAh0QYAANoJACADAAAANQAgAgAANgAwAwAANwAgAwAAADUAIAIAADYAMAMAADcAIAEAAAA1ACADAAAAEQAgAgAAEgAwAwAAEwAgAQAAACkAIAEAAAAtACABAAAAMQAgAQAAADUAIAEAAAARACAREQAAxwkAIBgAANUJACAsAACMCAAgLQAA1wkAIC4AANcJACDjBAAA2QkAMOQEAABBABDlBAAA2QkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhkAUBALUIACGbBQEAtQgAIaIGAgD6CAAhowYCAPoIACGkBgIA-ggAIQURAADaEAAgGAAA3RAAICwAAI8PACAtAADeEAAgLgAA3hAAIBIRAADHCQAgGAAA1QkAICwAAIwIACAtAADXCQAgLgAA1wkAIOMEAADZCQAw5AQAAEEAEOUEAADZCQAw5gQBAAAAAekEQADiBwAh6gRAAOIHACH9BCAA7AcAIZAFAQC1CAAhmwUBALUIACGiBgIA-ggAIaMGAgD6CAAhpAYCAPoIACHQBgAA2AkAIAMAAABBACACAABCADADAABDACADAAAAQQAgAgAAQgAwAwAAQwAgGAUAALMJACATAADXCQAgGAAA1QkAIBkAANYJACAaAADKCQAgKQAAjAgAIOMEAADSCQAw5AQAAEYAEOUEAADSCQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGIBQAA1AmbBSKZBQAA0wmZBSKbBQEAtQgAIZwFAQCvCQAhnQUBAK8JACGeBQEAgggAIZ8FAQCCCAAhoAUBAIIIACGhBQEAgggAIaIFAQCCCAAhowUBAK8JACEOBQAAlgoAIBMAAN4QACAYAADdEAAgGQAA3RAAIBoAALYPACApAACPDwAgnAUAAKYLACCdBQAApgsAIJ4FAACmCwAgnwUAAKYLACCgBQAApgsAIKEFAACmCwAgogUAAKYLACCjBQAApgsAIBkFAACzCQAgEwAA1wkAIBgAANUJACAZAADWCQAgGgAAygkAICkAAIwIACDjBAAA0gkAMOQEAABGABDlBAAA0gkAMOYEAQAAAAHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGIBQAA1AmbBSKZBQAA0wmZBSKbBQEAtQgAIZwFAQCvCQAhnQUBAK8JACGeBQEAgggAIZ8FAQCCCAAhoAUBAIIIACGhBQEAgggAIaIFAQAAAAGjBQEArwkAIc8GAADRCQAgAwAAAEYAIAIAAEcAMAMAAEgAIA0XAADtBwAgKgAA7gcAICsAAO4HACDjBAAA6wcAMOQEAABKABDlBAAA6wcAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh-wQBAIEIACH8BCAA7AcAIf0EIADsBwAhAQAAAEoAIB8BAACzCQAgEwAAtgkAIBsAALEJACAcAADhCAAgHQAAsgkAICAAALQJACAhAAC1CQAgJgAAjAgAICcAAO4HACDjBAAArgkAMOQEAABMABDlBAAArgkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfYEAQCvCQAh_QQgAOwHACGIBQAAsAmNBiL_BRAAxwgAIYgGAQCBCAAhiQYBAIEIACGKBgEAgQgAIYsGAQCBCAAhjQYQAMcIACGOBhAAxwgAIY8GEADHCAAhkAYQAMcIACGRBgEAgggAIZIGAQCCCAAhkwZAAIMIACGUBkAAgwgAIQEAAABMACAPGgAAvggAIBwAAOEIACDjBAAA3ggAMOQEAABOABDlBAAA3ggAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIYgFAADgCPYFIp0FAQC1CAAhtwUBAIIIACHMBRAAxwgAIc0FAQCBCAAh9AUAAN8I9AUi9gUAALYIACABAAAATgAgFRoAAL4IACAbAADJCAAg4wQAAMYIADDkBAAAUAAQ5QQAAMYIADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH9BCAA7AcAIYgFAADICM8FIp0FAQC1CAAhtwUBAIIIACHKBQEAtQgAIcsFAQCBCAAhzAUQAMcIACHNBQEAgQgAIc8FAQCCCAAh0AUBAIIIACHRBQEAgQgAIdIFQACDCAAh0wVAAIMIACEBAAAAUAAgExoAAL4IACDjBAAAvAgAMOQEAABSABDlBAAAvAgAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhiAUAAL0IxQUinQUBALUIACHABQEAgggAIcEFAQCCCAAhwgUBAIIIACHDBQEAgggAIcUFQACDCAAhxgVAAIMIACHHBUAAgwgAIcgFAQCCCAAhyQUBAIIIACEBAAAAUgAgISAAAIsIACAmAACMCAAgJwAA7gcAIDIAAIcIACAzAACICAAgNAAAiQgAIDUAAIoIACA2AACNCAAgNwAAjggAIDgAAI8IACA5AACQCAAgOgAAkQgAIOMEAACACAAw5AQAAFQAEOUEAACACAAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh-gQBAIEIACH9BCAA7AcAIf4EAQCBCAAh_wQBAIIIACGABQEAgggAIYEFQACDCAAhggUBAIIIACGDBQEAgggAIYQFAQCCCAAhhgUAAIQIhgUiiAUAAIUIiAUiiQVAAIMIACGKBUAAgwgAIYsFQACDCAAhjAUCAIYIACEBAAAAVAAgEAEAALMJACAaAAC-CAAgHwAA0AkAIOMEAADPCQAw5AQAAFYAEOUEAADPCQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh9gQBAK8JACH9BCAA7AcAIZ0FAQC1CAAh-QVAAOIHACH_BRAAxwgAIakGAQC1CAAhqgYBAIEIACEBAAAAVgAgBAEAAJYKACAaAAC2DwAgHwAA3BAAIPYEAACmCwAgEQEAALMJACAaAAC-CAAgHwAA0AkAIOMEAADPCQAw5AQAAFYAEOUEAADPCQAw5gQBAAAAAekEQADiBwAh6gRAAOIHACH2BAEArwkAIf0EIADsBwAhnQUBAAAAAfkFQADiBwAh_wUQAMcIACGpBgEAtQgAIaoGAQCBCAAhzgYAAM4JACADAAAAVgAgAgAAWAAwAwAAWQAgAQAAAFYAIAEAAABUACABAAAAUAAgEhoAAL4IACDjBAAA5QgAMOQEAABeABDlBAAA5QgAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh_QQgAOwHACGCBQEAgQgAIZ0FAQC1CAAhgQYBAIEIACGCBgEAgQgAIYMGAQCBCAAhhAYBAIEIACGFBgEAgQgAIYYGAQCBCAAhhwYBAIIIACEBAAAAXgAgFxEAAMcJACAaAAC-CAAgJgAAjAgAIDoBAIEIACHjBAAAzQkAMOQEAABgABDlBAAAzQkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhkAUBALUIACGRBQIA-ggAIZ0FAQC1CAAhtwUBAIIIACHUBQEAgQgAIfoFAQCBCAAh-wUBAIEIACH8BQEAgQgAIf0FAQCBCAAh_gUQAMcIACH_BRAAxwgAIYAGEADHCAAhBBEAANoQACAaAAC2DwAgJgAAjw8AILcFAACmCwAgFxEAAMcJACAaAAC-CAAgJgAAjAgAIDoBAIEIACHjBAAAzQkAMOQEAABgABDlBAAAzQkAMOYEAQAAAAHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGQBQEAtQgAIZEFAgD6CAAhnQUBALUIACG3BQEAgggAIdQFAQCBCAAh-gUBAIEIACH7BQEAgQgAIfwFAQCBCAAh_QUBAIEIACH-BRAAxwgAIf8FEADHCAAhgAYQAMcIACEDAAAAYAAgAgAAYQAwAwAAYgAgHBoAAMoJACAiAADFCQAgIwAAywkAICQAALMJACAlAADMCQAg4wQAAMgJADDkBAAAZAAQ5QQAAMgJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH9BCAA7AcAIY0FAQCvCQAhjgUBALUIACGRBQIA-ggAIZkFAADJCacFIp0FAQCvCQAhoAUBAIIIACGhBQEAgggAIaIFAQCCCAAhpAUBAK8JACGlBQEArwkAIacFAgD6CAAhqAUCAPoIACGpBQIAhggAIaoFAgCGCAAhqwUBAIIIACGsBQEAgggAIRAaAAC2DwAgIgAA2RAAICMAANsQACAkAACWCgAgJQAA2BAAII0FAACmCwAgnQUAAKYLACCgBQAApgsAIKEFAACmCwAgogUAAKYLACCkBQAApgsAIKUFAACmCwAgqQUAAKYLACCqBQAApgsAIKsFAACmCwAgrAUAAKYLACAcGgAAygkAICIAAMUJACAjAADLCQAgJAAAswkAICUAAMwJACDjBAAAyAkAMOQEAABkABDlBAAAyAkAMOYEAQAAAAHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGNBQEArwkAIY4FAQC1CAAhkQUCAPoIACGZBQAAyQmnBSKdBQEArwkAIaAFAQCCCAAhoQUBAIIIACGiBQEAAAABpAUBAK8JACGlBQEArwkAIacFAgD6CAAhqAUCAPoIACGpBQIAhggAIaoFAgCGCAAhqwUBAIIIACGsBQEAgggAIQMAAABkACACAABlADADAABmACABAAAATAAgAQAAAGAAIAEAAABUACABAAAARgAgAQAAAGQAIAMAAABkACACAABlADADAABmACADAAAARgAgAgAARwAwAwAASAAgAQAAAGAAIAEAAABkACABAAAARgAgAQAAAFQAIBMRAADHCQAgIgAAxQkAICUAAMQJACAoAADGCQAg4wQAAMIJADDkBAAAcwAQ5QQAAMIJADDmBAEAtQgAIekEQADiBwAhjQUBALUIACGOBQEAtQgAIY8FAQCvCQAhkAUBALUIACGRBQIA-ggAIZIFEACGCQAhlAUAAMMJlAUjlQUCAIYIACGWBQIAhggAIZcFAgCGCAAhChEAANoQACAiAADZEAAgJQAA2BAAICgAANkQACCPBQAApgsAIJIFAACmCwAglAUAAKYLACCVBQAApgsAIJYFAACmCwAglwUAAKYLACATEQAAxwkAICIAAMUJACAlAADECQAgKAAAxgkAIOMEAADCCQAw5AQAAHMAEOUEAADCCQAw5gQBAAAAAekEQADiBwAhjQUBALUIACGOBQEAtQgAIY8FAQCvCQAhkAUBALUIACGRBQIA-ggAIZIFEACGCQAhlAUAAMMJlAUjlQUCAIYIACGWBQIAhggAIZcFAgCGCAAhAwAAAHMAIAIAAHQAMAMAAHUAIAEAAABBACADAAAAZAAgAgAAZQAwAwAAZgAgAQAAAHMAIAEAAABkACADAAAARgAgAgAARwAwAwAASAAgAQAAAEEAIAEAAABGACABAAAARgAgAwAAAGQAIAIAAGUAMAMAAGYAIAMAAABzACACAAB0ADADAAB1ACADAAAAcwAgAgAAdAAwAwAAdQAgAQAAAGQAIAEAAABzACABAAAAcwAgAwAAAHMAIAIAAHQAMAMAAHUAIAMAAAAFACACAAAGADADAAAHACADAAAAYAAgAgAAYQAwAwAAYgAgAQAAAEEAIAEAAABzACABAAAABQAgAQAAAGAAIAEAAAAFACAJAQAA4wcAIBMAAOQHACDjBAAA4QcAMOQEAACNAQAQ5QQAAOEHADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEAtQgAIQEAAACNAQAgFAEAAOMHACDjBAAAvwkAMOQEAACPAQAQ5QQAAL8JADDmBAEAtQgAIekEQACDCAAh6gRAAIMIACH2BAEAtQgAIfoEAQCBCAAhggUBAIEIACGBBgEAgQgAIYIGAQCBCAAhgwYBAIEIACGEBgEAgggAIYUGAQCBCAAhhgYBAIIIACGHBgEAgQgAIcsGAADACcsGIswGIADBCQAhzQYgAMEJACEHAQAAlgoAIOkEAACmCwAg6gQAAKYLACCEBgAApgsAIIYGAACmCwAgzAYAAKYLACDNBgAApgsAIAMAAACPAQAgAgAAkAEAMAMAAAEAIBEBAACzCQAgCAAAvQm2BiLjBAAAvAkAMOQEAACSAQAQ5QQAALwJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEArwkAIfoEAQCBCAAh_gQBAIEIACGCBQEAgggAIYgFAAC-CbcGIpIGAQCCCAAhlQYBAIEIACG0BgEAgQgAIbcGQACDCAAhBQEAAJYKACD2BAAApgsAIIIFAACmCwAgkgYAAKYLACC3BgAApgsAIBEBAACzCQAgCAAAvQm2BiLjBAAAvAkAMOQEAACSAQAQ5QQAALwJADDmBAEAAAAB6QRAAOIHACHqBEAA4gcAIfYEAQCvCQAh-gQBAIEIACH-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_QkAIekEQACsCwAh6gRAAKwLACH2BAEA_QkAIfoEAQD9CQAhggUBAP0JACGBBgEA_QkAIYIGAQD9CQAhgwYBAP0JACGEBgEAqwoAIYUGAQD9CQAhhgYBAKsKACGHBgEA_QkAIcsGAADkDssGIswGIADWCwAhzQYgANYLACECAAAAAQAgQAAAugEAIBDmBAEA_QkAIekEQACsCwAh6gRAAKwLACH2BAEA_QkAIfoEAQD9CQAhggUBAP0JACGBBgEA_QkAIYIGAQD9CQAhgwYBAP0JACGEBgEAqwoAIYUGAQD9CQAhhgYBAKsKACGHBgEA_QkAIcsGAADkDssGIswGIADWCwAhzQYgANYLACECAAAAjwEAIEAAALwBACACAAAAjwEAIEAAALwBACADAAAAAQAgRwAAtQEAIEgAALoBACABAAAAAQAgAQAAAI8BACAJDAAAzxAAIE0AANEQACBOAADQEAAg6QQAAKYLACDqBAAApgsAIIQGAACmCwAghgYAAKYLACDMBgAApgsAIM0GAACmCwAgE-MEAACpCQAw5AQAAMMBABDlBAAAqQkAMOYEAQDZBwAh6QRAAPEHACHqBEAA8QcAIfYEAQDZBwAh-gQBAOYHACGCBQEA5gcAIYEGAQDmBwAhggYBAOYHACGDBgEA5gcAIYQGAQDwBwAhhQYBAOYHACGGBgEA8AcAIYcGAQDmBwAhywYAAKoJywYizAYgAK4IACHNBiAArggAIQMAAACPAQAgAgAAwgEAMEwAAMMBACADAAAAjwEAIAIAAJABADADAAABACAT4wQAAKYJADDkBAAAyQEAEOUEAACmCQAw5gQBAAAAAekEQADiBwAh6gRAAOIHACGDBQEAgQgAIYgFAACoCckGIrcFAQCCCAAh4AUBAIEIACGnBgIA-ggAIbEGQACDCAAhwQYBAIIIACHCBgEAgggAIcMGAQCCCAAhxAYBAIIIACHGBgAApwnGBiLHBkAA4gcAIckGAQCCCAAhAQAAAMYBACABAAAAxgEAIBPjBAAApgkAMOQEAADJAQAQ5QQAAKYJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACGDBQEAgQgAIYgFAACoCckGIrcFAQCCCAAh4AUBAIEIACGnBgIA-ggAIbEGQACDCAAhwQYBAIIIACHCBgEAgggAIcMGAQCCCAAhxAYBAIIIACHGBgAApwnGBiLHBkAA4gcAIckGAQCCCAAhB7cFAACmCwAgsQYAAKYLACDBBgAApgsAIMIGAACmCwAgwwYAAKYLACDEBgAApgsAIMkGAACmCwAgAwAAAMkBACACAADKAQAwAwAAxgEAIAMAAADJAQAgAgAAygEAMAMAAMYBACADAAAAyQEAIAIAAMoBADADAADGAQAgEOYEAQAAAAHpBEAAAAAB6gRAAAAAAYMFAQAAAAGIBQAAAMkGArcFAQAAAAHgBQEAAAABpwYCAAAAAbEGQAAAAAHBBgEAAAABwgYBAAAAAcMGAQAAAAHEBgEAAAABxgYAAADGBgLHBkAAAAAByQYBAAAAAQFAAADOAQAgEOYEAQAAAAHpBEAAAAAB6gRAAAAAAYMFAQAAAAGIBQAAAMkGArcFAQAAAAHgBQEAAAABpwYCAAAAAbEGQAAAAAHBBgEAAAABwgYBAAAAAcMGAQAAAAHEBgEAAAABxgYAAADGBgLHBkAAAAAByQYBAAAAAQFAAADQAQAwAUAAANABADAQ5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhgwUBAP0JACGIBQAAzhDJBiK3BQEAqwoAIeAFAQD9CQAhpwYCAL0KACGxBkAArAsAIcEGAQCrCgAhwgYBAKsKACHDBgEAqwoAIcQGAQCrCgAhxgYAAM0QxgYixwZAAP4JACHJBgEAqwoAIQIAAADGAQAgQAAA0wEAIBDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACGDBQEA_QkAIYgFAADOEMkGIrcFAQCrCgAh4AUBAP0JACGnBgIAvQoAIbEGQACsCwAhwQYBAKsKACHCBgEAqwoAIcMGAQCrCgAhxAYBAKsKACHGBgAAzRDGBiLHBkAA_gkAIckGAQCrCgAhAgAAAMkBACBAAADVAQAgAgAAAMkBACBAAADVAQAgAwAAAMYBACBHAADOAQAgSAAA0wEAIAEAAADGAQAgAQAAAMkBACAMDAAAyBAAIE0AAMsQACBOAADKEAAgXwAAyRAAIGAAAMwQACC3BQAApgsAILEGAACmCwAgwQYAAKYLACDCBgAApgsAIMMGAACmCwAgxAYAAKYLACDJBgAApgsAIBPjBAAAnwkAMOQEAADcAQAQ5QQAAJ8JADDmBAEA2QcAIekEQADaBwAh6gRAANoHACGDBQEA5gcAIYgFAAChCckGIrcFAQDwBwAh4AUBAOYHACGnBgIAlAgAIbEGQADxBwAhwQYBAPAHACHCBgEA8AcAIcMGAQDwBwAhxAYBAPAHACHGBgAAoAnGBiLHBkAA2gcAIckGAQDwBwAhAwAAAMkBACACAADbAQAwTAAA3AEAIAMAAADJAQAgAgAAygEAMAMAAMYBACAUDgAAngkAIOMEAACcCQAw5AQAACUAEOUEAACcCQAw5gQBAAAAAekEQADiBwAh6gRAAOIHACH6BAEAAAABiAUAAJ0JwQYitwUBAIIIACHnBQEAgQgAIeoFAQAAAAHtBSAA7AcAIfAFAQCCCAAh8QUBAIIIACGnBgIA-ggAIbwGAQCBCAAhvQYBAIIIACG-BgEAgggAIb8GAQCCCAAhAQAAAN8BACABAAAA3wEAIAcOAADHEAAgtwUAAKYLACDwBQAApgsAIPEFAACmCwAgvQYAAKYLACC-BgAApgsAIL8GAACmCwAgAwAAACUAIAIAAOIBADADAADfAQAgAwAAACUAIAIAAOIBADADAADfAQAgAwAAACUAIAIAAOIBADADAADfAQAgEQ4AAMYQACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAABiAUAAADBBgK3BQEAAAAB5wUBAAAAAeoFAQAAAAHtBSAAAAAB8AUBAAAAAfEFAQAAAAGnBgIAAAABvAYBAAAAAb0GAQAAAAG-BgEAAAABvwYBAAAAAQFAAADmAQAgEOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAGIBQAAAMEGArcFAQAAAAHnBQEAAAAB6gUBAAAAAe0FIAAAAAHwBQEAAAAB8QUBAAAAAacGAgAAAAG8BgEAAAABvQYBAAAAAb4GAQAAAAG_BgEAAAABAUAAAOgBADABQAAA6AEAMBEOAAC8EAAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACGIBQAAuxDBBiK3BQEAqwoAIecFAQD9CQAh6gUBAP0JACHtBSAAmwoAIfAFAQCrCgAh8QUBAKsKACGnBgIAvQoAIbwGAQD9CQAhvQYBAKsKACG-BgEAqwoAIb8GAQCrCgAhAgAAAN8BACBAAADrAQAgEOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAhiAUAALsQwQYitwUBAKsKACHnBQEA_QkAIeoFAQD9CQAh7QUgAJsKACHwBQEAqwoAIfEFAQCrCgAhpwYCAL0KACG8BgEA_QkAIb0GAQCrCgAhvgYBAKsKACG_BgEAqwoAIQIAAAAlACBAAADtAQAgAgAAACUAIEAAAO0BACADAAAA3wEAIEcAAOYBACBIAADrAQAgAQAAAN8BACABAAAAJQAgCwwAALYQACBNAAC5EAAgTgAAuBAAIF8AALcQACBgAAC6EAAgtwUAAKYLACDwBQAApgsAIPEFAACmCwAgvQYAAKYLACC-BgAApgsAIL8GAACmCwAgE-MEAACYCQAw5AQAAPQBABDlBAAAmAkAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIfoEAQDmBwAhiAUAAJkJwQYitwUBAPAHACHnBQEA5gcAIeoFAQDmBwAh7QUgAOcHACHwBQEA8AcAIfEFAQDwBwAhpwYCAJQIACG8BgEA5gcAIb0GAQDwBwAhvgYBAPAHACG_BgEA8AcAIQMAAAAlACACAADzAQAwTAAA9AEAIAMAAAAlACACAADiAQAwAwAA3wEAIAoBAADjBwAgEwAAlwkAIOMEAACWCQAw5AQAAAMAEOUEAACWCQAw5gQBAAAAAekEQADiBwAh6gRAAOIHACH2BAEAAAABkAYQAMcIACEBAAAA9wEAIAEAAAD3AQAgAgEAAJYKACATAAC1EAAgAwAAAAMAIAIAAPoBADADAAD3AQAgAwAAAAMAIAIAAPoBADADAAD3AQAgAwAAAAMAIAIAAPoBADADAAD3AQAgBwEAALQQACATAAD9DgAg5gQBAAAAAekEQAAAAAHqBEAAAAAB9gQBAAAAAZAGEAAAAAEBQAAA_gEAIAXmBAEAAAAB6QRAAAAAAeoEQAAAAAH2BAEAAAABkAYQAAAAAQFAAACAAgAwAUAAAIACADAHAQAAsxAAIBMAAPEOACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH2BAEA_QkAIZAGEADkCwAhAgAAAPcBACBAAACDAgAgBeYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQD9CQAhkAYQAOQLACECAAAAAwAgQAAAhQIAIAIAAAADACBAAACFAgAgAwAAAPcBACBHAAD-AQAgSAAAgwIAIAEAAAD3AQAgAQAAAAMAIAUMAACuEAAgTQAAsRAAIE4AALAQACBfAACvEAAgYAAAshAAIAjjBAAAlQkAMOQEAACMAgAQ5QQAAJUJADDmBAEA2QcAIekEQADaBwAh6gRAANoHACH2BAEA2QcAIZAGEADACAAhAwAAAAMAIAIAAIsCADBMAACMAgAgAwAAAAMAIAIAAPoBADADAAD3AQAgAQAAAAcAIAEAAAAHACADAAAABQAgAgAABgAwAwAABwAgAwAAAAUAIAIAAAYAMAMAAAcAIAMAAAAFACACAAAGADADAAAHACAIBAAAyQwAIBEAAPwOACDmBAEAAAAB6QRAAAAAAeoEQAAAAAGQBQEAAAABkQUCAAAAAbsGAQAAAAEBQAAAlAIAIAbmBAEAAAAB6QRAAAAAAeoEQAAAAAGQBQEAAAABkQUCAAAAAbsGAQAAAAEBQAAAlgIAMAFAAACWAgAwCAQAAMcMACARAAD6DgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhkAUBAP0JACGRBQIAvQoAIbsGAQD9CQAhAgAAAAcAIEAAAJkCACAG5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhkAUBAP0JACGRBQIAvQoAIbsGAQD9CQAhAgAAAAUAIEAAAJsCACACAAAABQAgQAAAmwIAIAMAAAAHACBHAACUAgAgSAAAmQIAIAEAAAAHACABAAAABQAgBQwAAKkQACBNAACsEAAgTgAAqxAAIF8AAKoQACBgAACtEAAgCeMEAACUCQAw5AQAAKICABDlBAAAlAkAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIZAFAQDZBwAhkQUCAJQIACG7BgEA2QcAIQMAAAAFACACAAChAgAwTAAAogIAIAMAAAAFACACAAAGADADAAAHACABAAAADwAgAQAAAA8AIAMAAAALACACAAAOADADAAAPACADAAAACwAgAgAADgAwAwAADwAgAwAAAAsAIAIAAA4AMAMAAA8AIBUFAACaDQAgBgAAnw0AIAcAAJsNACAKAACcDQAgCwAAnQ0AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABgwUBAAAAAYQFAQAAAAGIBQAAALsGArcFAQAAAAHqBQEAAAAB7QUgAAAAAfAFAQAAAAHxBQEAAAABpwYCAAAAAbgGAQAAAAG5BgEAAAABAUAAAKoCACAQ5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAGDBQEAAAABhAUBAAAAAYgFAAAAuwYCtwUBAAAAAeoFAQAAAAHtBSAAAAAB8AUBAAAAAfEFAQAAAAGnBgIAAAABuAYBAAAAAbkGAQAAAAEBQAAArAIAMAFAAACsAgAwAQAAAAsAIBUFAACYDQAgBgAAxwsAIAcAAMgLACAKAADJCwAgCwAAygsAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACGDBQEAqwoAIYQFAQCrCgAhiAUAAMULuwYitwUBAKsKACHqBQEAqwoAIe0FIACbCgAh8AUBAKsKACHxBQEAqwoAIacGAgC-CgAhuAYBAP0JACG5BgEAqwoAIQIAAAAPACBAAACwAgAgEOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACGDBQEAqwoAIYQFAQCrCgAhiAUAAMULuwYitwUBAKsKACHqBQEAqwoAIe0FIACbCgAh8AUBAKsKACHxBQEAqwoAIacGAgC-CgAhuAYBAP0JACG5BgEAqwoAIQIAAAALACBAAACyAgAgAgAAAAsAIEAAALICACABAAAACwAgAwAAAA8AIEcAAKoCACBIAACwAgAgAQAAAA8AIAEAAAALACANDAAApBAAIE0AAKcQACBOAACmEAAgXwAApRAAIGAAAKgQACCDBQAApgsAIIQFAACmCwAgtwUAAKYLACDqBQAApgsAIPAFAACmCwAg8QUAAKYLACCnBgAApgsAILkGAACmCwAgE-MEAACQCQAw5AQAALoCABDlBAAAkAkAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIfoEAQDmBwAh_QQgAOcHACGDBQEA8AcAIYQFAQDwBwAhiAUAAJEJuwYitwUBAPAHACHqBQEA8AcAIe0FIADnBwAh8AUBAPAHACHxBQEA8AcAIacGAgD0BwAhuAYBANkHACG5BgEAkwgAIQMAAAALACACAAC5AgAwTAAAugIAIAMAAAALACACAAAOADADAAAPACABAAAAEwAgAQAAABMAIAMAAAARACACAAASADADAAATACADAAAAEQAgAgAAEgAwAwAAEwAgAwAAABEAIAIAABIAMAMAABMAIAUIAAD6CwAgCQAAjw0AIOYEAQAAAAHoBAEAAAABuAUBAAAAAQFAAADCAgAgA-YEAQAAAAHoBAEAAAABuAUBAAAAAQFAAADEAgAwAUAAAMQCADAFCAAA-AsAIAkAAI0NACDmBAEA_QkAIegEAQD9CQAhuAUBAP0JACECAAAAEwAgQAAAxwIAIAPmBAEA_QkAIegEAQD9CQAhuAUBAP0JACECAAAAEQAgQAAAyQIAIAIAAAARACBAAADJAgAgAwAAABMAIEcAAMICACBIAADHAgAgAQAAABMAIAEAAAARACADDAAAoRAAIE0AAKMQACBOAACiEAAgBuMEAACPCQAw5AQAANACABDlBAAAjwkAMOYEAQDZBwAh6AQBANkHACG4BQEA2QcAIQMAAAARACACAADPAgAwTAAA0AIAIAMAAAARACACAAASADADAAATACABAAAAlAEAIAEAAACUAQAgAwAAAJIBACACAACTAQAwAwAAlAEAIAMAAACSAQAgAgAAkwEAMAMAAJQBACADAAAAkgEAIAIAAJMBADADAACUAQAgDgEAAKAQACAIAAAAtgYC5gQBAAAAAekEQAAAAAHqBEAAAAAB9gQBAAAAAfoEAQAAAAH-BAEAAAABggUBAAAAAYgFAAAAtwYCkgYBAAAAAZUGAQAAAAG0BgEAAAABtwZAAAAAAQFAAADYAgAgDQgAAAC2BgLmBAEAAAAB6QRAAAAAAeoEQAAAAAH2BAEAAAAB-gQBAAAAAf4EAQAAAAGCBQEAAAABiAUAAAC3BgKSBgEAAAABlQYBAAAAAbQGAQAAAAG3BkAAAAABAUAAANoCADABQAAA2gIAMAEAAABUACAOAQAAnxAAIAgAANYOtgYi5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh9gQBAKsKACH6BAEA_QkAIf4EAQD9CQAhggUBAKsKACGIBQAA1w63BiKSBgEAqwoAIZUGAQD9CQAhtAYBAP0JACG3BkAArAsAIQIAAACUAQAgQAAA3gIAIA0IAADWDrYGIuYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQCrCgAh-gQBAP0JACH-BAEA_QkAIYIFAQCrCgAhiAUAANcOtwYikgYBAKsKACGVBgEA_QkAIbQGAQD9CQAhtwZAAKwLACECAAAAkgEAIEAAAOACACACAAAAkgEAIEAAAOACACABAAAAVAAgAwAAAJQBACBHAADYAgAgSAAA3gIAIAEAAACUAQAgAQAAAJIBACAHDAAAnBAAIE0AAJ4QACBOAACdEAAg9gQAAKYLACCCBQAApgsAIJIGAACmCwAgtwYAAKYLACAQCAAAiQm2BiLjBAAAiAkAMOQEAADoAgAQ5QQAAIgJADDmBAEA2QcAIekEQADaBwAh6gRAANoHACH2BAEAkwgAIfoEAQDmBwAh_gQBAOYHACGCBQEA8AcAIYgFAACKCbcGIpIGAQDwBwAhlQYBAOYHACG0BgEA5gcAIbcGQADxBwAhAwAAAJIBACACAADnAgAwTAAA6AIAIAMAAACSAQAgAgAAkwEAMAMAAJQBACAWHgAAiwgAIOMEAACECQAw5AQAAO4CABDlBAAAhAkAMOYEAQAAAAHpBEAA4gcAIeoEQADiBwAh-gQBAIEIACH7BAEAAAAB_QQgAOwHACGIBQAAhwm0BiKZBQAAhQmsBiK3BQEAgggAIbwFEADHCAAh-AVAAIMIACGsBhAAhgkAIa0GEACGCQAhrgYCAIYIACGvBgIAhggAIbAGAgCGCAAhsQZAAIMIACGyBiAA7AcAIQEAAADrAgAgAQAAAOsCACAWHgAAiwgAIOMEAACECQAw5AQAAO4CABDlBAAAhAkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh-wQBAIEIACH9BCAA7AcAIYgFAACHCbQGIpkFAACFCawGIrcFAQCCCAAhvAUQAMcIACH4BUAAgwgAIawGEACGCQAhrQYQAIYJACGuBgIAhggAIa8GAgCGCAAhsAYCAIYIACGxBkAAgwgAIbIGIADsBwAhCR4AAI4PACC3BQAApgsAIPgFAACmCwAgrAYAAKYLACCtBgAApgsAIK4GAACmCwAgrwYAAKYLACCwBgAApgsAILEGAACmCwAgAwAAAO4CACACAADvAgAwAwAA6wIAIAMAAADuAgAgAgAA7wIAMAMAAOsCACADAAAA7gIAIAIAAO8CADADAADrAgAgEx4AAJsQACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB-wQBAAAAAf0EIAAAAAGIBQAAALQGApkFAAAArAYCtwUBAAAAAbwFEAAAAAH4BUAAAAABrAYQAAAAAa0GEAAAAAGuBgIAAAABrwYCAAAAAbAGAgAAAAGxBkAAAAABsgYgAAAAAQFAAADzAgAgEuYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH7BAEAAAAB_QQgAAAAAYgFAAAAtAYCmQUAAACsBgK3BQEAAAABvAUQAAAAAfgFQAAAAAGsBhAAAAABrQYQAAAAAa4GAgAAAAGvBgIAAAABsAYCAAAAAbEGQAAAAAGyBiAAAAABAUAAAPUCADABQAAA9QIAMBMeAACREAAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH7BAEA_QkAIf0EIACbCgAhiAUAAJAQtAYimQUAAI8QrAYitwUBAKsKACG8BRAA5AsAIfgFQACsCwAhrAYQANMKACGtBhAA0woAIa4GAgC-CgAhrwYCAL4KACGwBgIAvgoAIbEGQACsCwAhsgYgAJsKACECAAAA6wIAIEAAAPgCACAS5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH7BAEA_QkAIf0EIACbCgAhiAUAAJAQtAYimQUAAI8QrAYitwUBAKsKACG8BRAA5AsAIfgFQACsCwAhrAYQANMKACGtBhAA0woAIa4GAgC-CgAhrwYCAL4KACGwBgIAvgoAIbEGQACsCwAhsgYgAJsKACECAAAA7gIAIEAAAPoCACACAAAA7gIAIEAAAPoCACADAAAA6wIAIEcAAPMCACBIAAD4AgAgAQAAAOsCACABAAAA7gIAIA0MAACKEAAgTQAAjRAAIE4AAIwQACBfAACLEAAgYAAAjhAAILcFAACmCwAg-AUAAKYLACCsBgAApgsAIK0GAACmCwAgrgYAAKYLACCvBgAApgsAILAGAACmCwAgsQYAAKYLACAV4wQAAP0IADDkBAAAgQMAEOUEAAD9CAAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh-gQBAOYHACH7BAEA5gcAIf0EIADnBwAhiAUAAP8ItAYimQUAAP4IrAYitwUBAPAHACG8BRAAwAgAIfgFQADxBwAhrAYQAJUIACGtBhAAlQgAIa4GAgD0BwAhrwYCAPQHACGwBgIA9AcAIbEGQADxBwAhsgYgAOcHACEDAAAA7gIAIAIAAIADADBMAACBAwAgAwAAAO4CACACAADvAgAwAwAA6wIAIAEAAABZACABAAAAWQAgAwAAAFYAIAIAAFgAMAMAAFkAIAMAAABWACACAABYADADAABZACADAAAAVgAgAgAAWAAwAwAAWQAgDQEAAPINACAaAADLDgAgHwAA8Q0AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfYEAQAAAAH9BCAAAAABnQUBAAAAAfkFQAAAAAH_BRAAAAABqQYBAAAAAaoGAQAAAAEBQAAAiQMAIArmBAEAAAAB6QRAAAAAAeoEQAAAAAH2BAEAAAAB_QQgAAAAAZ0FAQAAAAH5BUAAAAAB_wUQAAAAAakGAQAAAAGqBgEAAAABAUAAAIsDADABQAAAiwMAMAEAAABUACANAQAA8A0AIBoAAMkOACAfAADvDQAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh9gQBAKsKACH9BCAAmwoAIZ0FAQD9CQAh-QVAAP4JACH_BRAA5AsAIakGAQD9CQAhqgYBAP0JACECAAAAWQAgQAAAjwMAIArmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH2BAEAqwoAIf0EIACbCgAhnQUBAP0JACH5BUAA_gkAIf8FEADkCwAhqQYBAP0JACGqBgEA_QkAIQIAAABWACBAAACRAwAgAgAAAFYAIEAAAJEDACABAAAAVAAgAwAAAFkAIEcAAIkDACBIAACPAwAgAQAAAFkAIAEAAABWACAGDAAAhRAAIE0AAIgQACBOAACHEAAgXwAAhhAAIGAAAIkQACD2BAAApgsAIA3jBAAA_AgAMOQEAACZAwAQ5QQAAPwIADDmBAEA2QcAIekEQADaBwAh6gRAANoHACH2BAEAkwgAIf0EIADnBwAhnQUBANkHACH5BUAA2gcAIf8FEADACAAhqQYBANkHACGqBgEA5gcAIQMAAABWACACAACYAwAwTAAAmQMAIAMAAABWACACAABYADADAABZACALCAEAgQgAIeMEAAD5CAAw5AQAAJ8DABDlBAAA-QgAMOYEAQAAAAHpBEAA4gcAIeoEQADiBwAhiAUAAPsIqQYipQYBAIEIACGmBgEAgQgAIacGAgD6CAAhAQAAAJwDACABAAAAnAMAIAsIAQCBCAAh4wQAAPkIADDkBAAAnwMAEOUEAAD5CAAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAhiAUAAPsIqQYipQYBAIEIACGmBgEAgQgAIacGAgD6CAAhAAMAAACfAwAgAgAAoAMAMAMAAJwDACADAAAAnwMAIAIAAKADADADAACcAwAgAwAAAJ8DACACAACgAwAwAwAAnAMAIAgIAQAAAAHmBAEAAAAB6QRAAAAAAeoEQAAAAAGIBQAAAKkGAqUGAQAAAAGmBgEAAAABpwYCAAAAAQFAAACkAwAgCAgBAAAAAeYEAQAAAAHpBEAAAAAB6gRAAAAAAYgFAAAAqQYCpQYBAAAAAaYGAQAAAAGnBgIAAAABAUAAAKYDADABQAAApgMAMAgIAQD9CQAh5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhiAUAAIQQqQYipQYBAP0JACGmBgEA_QkAIacGAgC9CgAhAgAAAJwDACBAAACpAwAgCAgBAP0JACHmBAEA_QkAIekEQAD-CQAh6gRAAP4JACGIBQAAhBCpBiKlBgEA_QkAIaYGAQD9CQAhpwYCAL0KACECAAAAnwMAIEAAAKsDACACAAAAnwMAIEAAAKsDACADAAAAnAMAIEcAAKQDACBIAACpAwAgAQAAAJwDACABAAAAnwMAIAUMAAD_DwAgTQAAghAAIE4AAIEQACBfAACAEAAgYAAAgxAAIAsIAQDmBwAh4wQAAPUIADDkBAAAsgMAEOUEAAD1CAAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAhiAUAAPYIqQYipQYBAOYHACGmBgEA5gcAIacGAgCUCAAhAwAAAJ8DACACAACxAwAwTAAAsgMAIAMAAACfAwAgAgAAoAMAMAMAAJwDACABAAAAQwAgAQAAAEMAIAMAAABBACACAABCADADAABDACADAAAAQQAgAgAAQgAwAwAAQwAgAwAAAEEAIAIAAEIAMAMAAEMAIA4RAACdCwAgGAAA3QwAICwAAJ4LACAtAACfCwAgLgAAoAsAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGQBQEAAAABmwUBAAAAAaIGAgAAAAGjBgIAAAABpAYCAAAAAQFAAAC6AwAgCeYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGQBQEAAAABmwUBAAAAAaIGAgAAAAGjBgIAAAABpAYCAAAAAQFAAAC8AwAwAUAAALwDADAOEQAA-QoAIBgAANsMACAsAAD6CgAgLQAA-woAIC4AAPwKACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIZAFAQD9CQAhmwUBAP0JACGiBgIAvQoAIaMGAgC9CgAhpAYCAL0KACECAAAAQwAgQAAAvwMAIAnmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIZAFAQD9CQAhmwUBAP0JACGiBgIAvQoAIaMGAgC9CgAhpAYCAL0KACECAAAAQQAgQAAAwQMAIAIAAABBACBAAADBAwAgAwAAAEMAIEcAALoDACBIAAC_AwAgAQAAAEMAIAEAAABBACAFDAAA-g8AIE0AAP0PACBOAAD8DwAgXwAA-w8AIGAAAP4PACAM4wQAAPQIADDkBAAAyAMAEOUEAAD0CAAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh_QQgAOcHACGQBQEA2QcAIZsFAQDZBwAhogYCAJQIACGjBgIAlAgAIaQGAgCUCAAhAwAAAEEAIAIAAMcDADBMAADIAwAgAwAAAEEAIAIAAEIAMAMAAEMAIAEAAACdAQAgAQAAAJ0BACADAAAAmwEAIAIAAJwBADADAACdAQAgAwAAAJsBACACAACcAQAwAwAAnQEAIAMAAACbAQAgAgAAnAEAMAMAAJ0BACARAQAA-Q8AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfYEAQAAAAGZBQAAAJcGAuAFAQAAAAGVBgEAAAABmAYAAACYBgKaBgAAAJoGApsGAQAAAAGcBoAAAAABnQYgAAAAAZ4GQAAAAAGfBkAAAAABoAZAAAAAAaEGAQAAAAEBQAAA0AMAIBDmBAEAAAAB6QRAAAAAAeoEQAAAAAH2BAEAAAABmQUAAACXBgLgBQEAAAABlQYBAAAAAZgGAAAAmAYCmgYAAACaBgKbBgEAAAABnAaAAAAAAZ0GIAAAAAGeBkAAAAABnwZAAAAAAaAGQAAAAAGhBgEAAAABAUAAANIDADABQAAA0gMAMBEBAAD4DwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh9gQBAP0JACGZBQAAnA6XBiLgBQEA_QkAIZUGAQD9CQAhmAYAAJ0OmAYimgYAAJ4OmgYimwYBAP0JACGcBoAAAAABnQYgAJsKACGeBkAArAsAIZ8GQACsCwAhoAZAAKwLACGhBgEAqwoAIQIAAACdAQAgQAAA1QMAIBDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH2BAEA_QkAIZkFAACcDpcGIuAFAQD9CQAhlQYBAP0JACGYBgAAnQ6YBiKaBgAAng6aBiKbBgEA_QkAIZwGgAAAAAGdBiAAmwoAIZ4GQACsCwAhnwZAAKwLACGgBkAArAsAIaEGAQCrCgAhAgAAAJsBACBAAADXAwAgAgAAAJsBACBAAADXAwAgAwAAAJ0BACBHAADQAwAgSAAA1QMAIAEAAACdAQAgAQAAAJsBACAHDAAA9Q8AIE0AAPcPACBOAAD2DwAgngYAAKYLACCfBgAApgsAIKAGAACmCwAgoQYAAKYLACAT4wQAAOoIADDkBAAA3gMAEOUEAADqCAAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh9gQBANkHACGZBQAA6wiXBiLgBQEA5gcAIZUGAQDmBwAhmAYAAOwImAYimgYAAO0ImgYimwYBAOYHACGcBgAAqggAIJ0GIADnBwAhngZAAPEHACGfBkAA8QcAIaAGQADxBwAhoQYBAPAHACEDAAAAmwEAIAIAAN0DADBMAADeAwAgAwAAAJsBACACAACcAQAwAwAAnQEAIAEAAACgAQAgAQAAAKABACADAAAATAAgAgAAnwEAMAMAAKABACADAAAATAAgAgAAnwEAMAMAAKABACADAAAATAAgAgAAnwEAMAMAAKABACAcAQAA9A8AIBMAAI8OACAbAACKDgAgHAAAjQ4AIB0AAIsOACAgAACMDgAgIQAAjg4AICYAAJAOACAnAACRDgAg5gQBAAAAAekEQAAAAAHqBEAAAAAB9gQBAAAAAf0EIAAAAAGIBQAAAI0GAv8FEAAAAAGIBgEAAAABiQYBAAAAAYoGAQAAAAGLBgEAAAABjQYQAAAAAY4GEAAAAAGPBhAAAAABkAYQAAAAAZEGAQAAAAGSBgEAAAABkwZAAAAAAZQGQAAAAAEBQAAA5gMAIBPmBAEAAAAB6QRAAAAAAeoEQAAAAAH2BAEAAAAB_QQgAAAAAYgFAAAAjQYC_wUQAAAAAYgGAQAAAAGJBgEAAAABigYBAAAAAYsGAQAAAAGNBhAAAAABjgYQAAAAAY8GEAAAAAGQBhAAAAABkQYBAAAAAZIGAQAAAAGTBkAAAAABlAZAAAAAAQFAAADoAwAwAUAAAOgDADABAAAAVAAgHAEAAPMPACATAAC9DQAgGwAAuA0AIBwAALsNACAdAAC5DQAgIAAAug0AICEAALwNACAmAAC-DQAgJwAAvw0AIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQCrCgAh_QQgAJsKACGIBQAAtg2NBiL_BRAA5AsAIYgGAQD9CQAhiQYBAP0JACGKBgEA_QkAIYsGAQD9CQAhjQYQAOQLACGOBhAA5AsAIY8GEADkCwAhkAYQAOQLACGRBgEAqwoAIZIGAQCrCgAhkwZAAKwLACGUBkAArAsAIQIAAACgAQAgQAAA7AMAIBPmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH2BAEAqwoAIf0EIACbCgAhiAUAALYNjQYi_wUQAOQLACGIBgEA_QkAIYkGAQD9CQAhigYBAP0JACGLBgEA_QkAIY0GEADkCwAhjgYQAOQLACGPBhAA5AsAIZAGEADkCwAhkQYBAKsKACGSBgEAqwoAIZMGQACsCwAhlAZAAKwLACECAAAATAAgQAAA7gMAIAIAAABMACBAAADuAwAgAQAAAFQAIAMAAACgAQAgRwAA5gMAIEgAAOwDACABAAAAoAEAIAEAAABMACAKDAAA7g8AIE0AAPEPACBOAADwDwAgXwAA7w8AIGAAAPIPACD2BAAApgsAIJEGAACmCwAgkgYAAKYLACCTBgAApgsAIJQGAACmCwAgFuMEAADmCAAw5AQAAPYDABDlBAAA5ggAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIfYEAQCTCAAh_QQgAOcHACGIBQAA5wiNBiL_BRAAwAgAIYgGAQDmBwAhiQYBAOYHACGKBgEA5gcAIYsGAQDmBwAhjQYQAMAIACGOBhAAwAgAIY8GEADACAAhkAYQAMAIACGRBgEA8AcAIZIGAQDwBwAhkwZAAPEHACGUBkAA8QcAIQMAAABMACACAAD1AwAwTAAA9gMAIAMAAABMACACAACfAQAwAwAAoAEAIBIaAAC-CAAg4wQAAOUIADDkBAAAXgAQ5QQAAOUIADDmBAEAAAAB6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh_QQgAOwHACGCBQEAgQgAIZ0FAQAAAAGBBgEAgQgAIYIGAQCBCAAhgwYBAIEIACGEBgEAgQgAIYUGAQCBCAAhhgYBAIEIACGHBgEAgggAIQEAAAD5AwAgAQAAAPkDACACGgAAtg8AIIcGAACmCwAgAwAAAF4AIAIAAPwDADADAAD5AwAgAwAAAF4AIAIAAPwDADADAAD5AwAgAwAAAF4AIAIAAPwDADADAAD5AwAgDxoAAO0PACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAYIFAQAAAAGdBQEAAAABgQYBAAAAAYIGAQAAAAGDBgEAAAABhAYBAAAAAYUGAQAAAAGGBgEAAAABhwYBAAAAAQFAAACABAAgDuYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABggUBAAAAAZ0FAQAAAAGBBgEAAAABggYBAAAAAYMGAQAAAAGEBgEAAAABhQYBAAAAAYYGAQAAAAGHBgEAAAABAUAAAIIEADABQAAAggQAMA8aAADsDwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIYIFAQD9CQAhnQUBAP0JACGBBgEA_QkAIYIGAQD9CQAhgwYBAP0JACGEBgEA_QkAIYUGAQD9CQAhhgYBAP0JACGHBgEAqwoAIQIAAAD5AwAgQAAAhQQAIA7mBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAhggUBAP0JACGdBQEA_QkAIYEGAQD9CQAhggYBAP0JACGDBgEA_QkAIYQGAQD9CQAhhQYBAP0JACGGBgEA_QkAIYcGAQCrCgAhAgAAAF4AIEAAAIcEACACAAAAXgAgQAAAhwQAIAMAAAD5AwAgRwAAgAQAIEgAAIUEACABAAAA-QMAIAEAAABeACAEDAAA6Q8AIE0AAOsPACBOAADqDwAghwYAAKYLACAR4wQAAOQIADDkBAAAjgQAEOUEAADkCAAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh-gQBAOYHACH9BCAA5wcAIYIFAQDmBwAhnQUBANkHACGBBgEA5gcAIYIGAQDmBwAhgwYBAOYHACGEBgEA5gcAIYUGAQDmBwAhhgYBAOYHACGHBgEA8AcAIQMAAABeACACAACNBAAwTAAAjgQAIAMAAABeACACAAD8AwAwAwAA-QMAIAEAAABiACABAAAAYgAgAwAAAGAAIAIAAGEAMAMAAGIAIAMAAABgACACAABhADADAABiACADAAAAYAAgAgAAYQAwAwAAYgAgFBEAANwNACAaAAC6DAAgJgAAuwwAIDoBAAAAAeYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGQBQEAAAABkQUCAAAAAZ0FAQAAAAG3BQEAAAAB1AUBAAAAAfoFAQAAAAH7BQEAAAAB_AUBAAAAAf0FAQAAAAH-BRAAAAAB_wUQAAAAAYAGEAAAAAEBQAAAlgQAIBE6AQAAAAHmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABkAUBAAAAAZEFAgAAAAGdBQEAAAABtwUBAAAAAdQFAQAAAAH6BQEAAAAB-wUBAAAAAfwFAQAAAAH9BQEAAAAB_gUQAAAAAf8FEAAAAAGABhAAAAABAUAAAJgEADABQAAAmAQAMBQRAADaDQAgGgAArgwAICYAAK8MACA6AQD9CQAh5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGQBQEA_QkAIZEFAgC9CgAhnQUBAP0JACG3BQEAqwoAIdQFAQD9CQAh-gUBAP0JACH7BQEA_QkAIfwFAQD9CQAh_QUBAP0JACH-BRAA5AsAIf8FEADkCwAhgAYQAOQLACECAAAAYgAgQAAAmwQAIBE6AQD9CQAh5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGQBQEA_QkAIZEFAgC9CgAhnQUBAP0JACG3BQEAqwoAIdQFAQD9CQAh-gUBAP0JACH7BQEA_QkAIfwFAQD9CQAh_QUBAP0JACH-BRAA5AsAIf8FEADkCwAhgAYQAOQLACECAAAAYAAgQAAAnQQAIAIAAABgACBAAACdBAAgAwAAAGIAIEcAAJYEACBIAACbBAAgAQAAAGIAIAEAAABgACAGDAAA5A8AIE0AAOcPACBOAADmDwAgXwAA5Q8AIGAAAOgPACC3BQAApgsAIBQ6AQDmBwAh4wQAAOMIADDkBAAApAQAEOUEAADjCAAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh_QQgAOcHACGQBQEA2QcAIZEFAgCUCAAhnQUBANkHACG3BQEA8AcAIdQFAQDmBwAh-gUBAOYHACH7BQEA5gcAIfwFAQDmBwAh_QUBAOYHACH-BRAAwAgAIf8FEADACAAhgAYQAMAIACEDAAAAYAAgAgAAowQAMEwAAKQEACADAAAAYAAgAgAAYQAwAwAAYgAgAQAAAKQBACABAAAApAEAIAMAAACiAQAgAgAAowEAMAMAAKQBACADAAAAogEAIAIAAKMBADADAACkAQAgAwAAAKIBACACAACjAQAwAwAApAEAIAcBAADjDwAg5gQBAAAAAekEQAAAAAH2BAEAAAAB9wUBAAAAAfgFQAAAAAH5BUAAAAABAUAAAKwEACAG5gQBAAAAAekEQAAAAAH2BAEAAAAB9wUBAAAAAfgFQAAAAAH5BUAAAAABAUAAAK4EADABQAAArgQAMAcBAADiDwAg5gQBAP0JACHpBEAA_gkAIfYEAQD9CQAh9wUBAP0JACH4BUAA_gkAIfkFQACsCwAhAgAAAKQBACBAAACxBAAgBuYEAQD9CQAh6QRAAP4JACH2BAEA_QkAIfcFAQD9CQAh-AVAAP4JACH5BUAArAsAIQIAAACiAQAgQAAAswQAIAIAAACiAQAgQAAAswQAIAMAAACkAQAgRwAArAQAIEgAALEEACABAAAApAEAIAEAAACiAQAgBAwAAN8PACBNAADhDwAgTgAA4A8AIPkFAACmCwAgCeMEAADiCAAw5AQAALoEABDlBAAA4ggAMOYEAQDZBwAh6QRAANoHACH2BAEA2QcAIfcFAQDmBwAh-AVAANoHACH5BUAA8QcAIQMAAACiAQAgAgAAuQQAMEwAALoEACADAAAAogEAIAIAAKMBADADAACkAQAgDxoAAL4IACAcAADhCAAg4wQAAN4IADDkBAAATgAQ5QQAAN4IADDmBAEAAAAB6QRAAOIHACHqBEAA4gcAIYgFAADgCPYFIp0FAQAAAAG3BQEAgggAIcwFEADHCAAhzQUBAIEIACH0BQAA3wj0BSL2BQAAtggAIAEAAAC9BAAgAQAAAL0EACADGgAAtg8AIBwAAN4PACC3BQAApgsAIAMAAABOACACAADABAAwAwAAvQQAIAMAAABOACACAADABAAwAwAAvQQAIAMAAABOACACAADABAAwAwAAvQQAIAwaAADdDwAgHAAAiA4AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAYgFAAAA9gUCnQUBAAAAAbcFAQAAAAHMBRAAAAABzQUBAAAAAfQFAAAA9AUC9gWAAAAAAQFAAADEBAAgCuYEAQAAAAHpBEAAAAAB6gRAAAAAAYgFAAAA9gUCnQUBAAAAAbcFAQAAAAHMBRAAAAABzQUBAAAAAfQFAAAA9AUC9gWAAAAAAQFAAADGBAAwAUAAAMYEADAMGgAA3A8AIBwAAIAOACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACGIBQAA_w32BSKdBQEA_QkAIbcFAQCrCgAhzAUQAOQLACHNBQEA_QkAIfQFAAD-DfQFIvYFgAAAAAECAAAAvQQAIEAAAMkEACAK5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhiAUAAP8N9gUinQUBAP0JACG3BQEAqwoAIcwFEADkCwAhzQUBAP0JACH0BQAA_g30BSL2BYAAAAABAgAAAE4AIEAAAMsEACACAAAATgAgQAAAywQAIAMAAAC9BAAgRwAAxAQAIEgAAMkEACABAAAAvQQAIAEAAABOACAGDAAA1w8AIE0AANoPACBOAADZDwAgXwAA2A8AIGAAANsPACC3BQAApgsAIA3jBAAA1wgAMOQEAADSBAAQ5QQAANcIADDmBAEA2QcAIekEQADaBwAh6gRAANoHACGIBQAA2Qj2BSKdBQEA2QcAIbcFAQDwBwAhzAUQAMAIACHNBQEA5gcAIfQFAADYCPQFIvYFAACqCAAgAwAAAE4AIAIAANEEADBMAADSBAAgAwAAAE4AIAIAAMAEADADAAC9BAAgAQAAACEAIAEAAAAhACADAAAAHwAgAgAAIAAwAwAAIQAgAwAAAB8AIAIAACAAMAMAACEAIAMAAAAfACACAAAgADADAAAhACAcCwAA1g8AIA8AAPAMACAQAADxDAAgEQAA8gwAIBIAAPMMACAVAAD0DAAgFgAA9QwAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABgwUBAAAAAYQFAQAAAAGIBQAAAO0FAq0FAQAAAAG3BQEAAAAB2QUQAAAAAdoFEAAAAAHpBQEAAAAB6gUBAAAAAesFAQAAAAHtBSAAAAAB7gUgAAAAAe8FIAAAAAHwBQEAAAAB8QUBAAAAAfIFQAAAAAEBQAAA2gQAIBXmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAYMFAQAAAAGEBQEAAAABiAUAAADtBQKtBQEAAAABtwUBAAAAAdkFEAAAAAHaBRAAAAAB6QUBAAAAAeoFAQAAAAHrBQEAAAAB7QUgAAAAAe4FIAAAAAHvBSAAAAAB8AUBAAAAAfEFAQAAAAHyBUAAAAABAUAAANwEADABQAAA3AQAMAEAAAAJACABAAAAJQAgHAsAANUPACAPAADnCwAgEAAA6AsAIBEAAOkLACASAADqCwAgFQAA6wsAIBYAAOwLACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAhgwUBAP0JACGEBQEA_QkAIYgFAADlC-0FIq0FAQCrCgAhtwUBAP0JACHZBRAA5AsAIdoFEADTCgAh6QUBAKsKACHqBQEA_QkAIesFAQD9CQAh7QUgAJsKACHuBSAAmwoAIe8FIACbCgAh8AUBAKsKACHxBQEAqwoAIfIFQACsCwAhAgAAACEAIEAAAOEEACAV5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIYMFAQD9CQAhhAUBAP0JACGIBQAA5QvtBSKtBQEAqwoAIbcFAQD9CQAh2QUQAOQLACHaBRAA0woAIekFAQCrCgAh6gUBAP0JACHrBQEA_QkAIe0FIACbCgAh7gUgAJsKACHvBSAAmwoAIfAFAQCrCgAh8QUBAKsKACHyBUAArAsAIQIAAAAfACBAAADjBAAgAgAAAB8AIEAAAOMEACABAAAACQAgAQAAACUAIAMAAAAhACBHAADaBAAgSAAA4QQAIAEAAAAhACABAAAAHwAgCwwAANAPACBNAADTDwAgTgAA0g8AIF8AANEPACBgAADUDwAgrQUAAKYLACDaBQAApgsAIOkFAACmCwAg8AUAAKYLACDxBQAApgsAIPIFAACmCwAgGOMEAADTCAAw5AQAAOwEABDlBAAA0wgAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIfoEAQDmBwAh_QQgAOcHACGDBQEA5gcAIYQFAQDmBwAhiAUAANQI7QUirQUBAJMIACG3BQEA5gcAIdkFEADACAAh2gUQAJUIACHpBQEAkwgAIeoFAQDmBwAh6wUBAOYHACHtBSAA5wcAIe4FIADnBwAh7wUgAOcHACHwBQEA8AcAIfEFAQDwBwAh8gVAAPEHACEDAAAAHwAgAgAA6wQAMEwAAOwEACADAAAAHwAgAgAAIAAwAwAAIQAgAQAAACsAIAEAAAArACADAAAAKQAgAgAAKgAwAwAAKwAgAwAAACkAIAIAACoAMAMAACsAIAMAAAApACACAAAqADADAAArACAMCQAAzw8AIOYEAQAAAAHoBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABhAUBAAAAAa8FAgAAAAHlBQEAAAAB5gUBAAAAAecFAQAAAAHoBSAAAAABAUAAAPQEACAL5gQBAAAAAegEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGEBQEAAAABrwUCAAAAAeUFAQAAAAHmBQEAAAAB5wUBAAAAAegFIAAAAAEBQAAA9gQAMAFAAAD2BAAwDAkAAM4PACDmBAEA_QkAIegEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhhAUBAP0JACGvBQIAvQoAIeUFAQD9CQAh5gUBAKsKACHnBQEAqwoAIegFIACbCgAhAgAAACsAIEAAAPkEACAL5gQBAP0JACHoBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYQFAQD9CQAhrwUCAL0KACHlBQEA_QkAIeYFAQCrCgAh5wUBAKsKACHoBSAAmwoAIQIAAAApACBAAAD7BAAgAgAAACkAIEAAAPsEACADAAAAKwAgRwAA9AQAIEgAAPkEACABAAAAKwAgAQAAACkAIAcMAADJDwAgTQAAzA8AIE4AAMsPACBfAADKDwAgYAAAzQ8AIOYFAACmCwAg5wUAAKYLACAO4wQAANIIADDkBAAAggUAEOUEAADSCAAw5gQBANkHACHoBAEA2QcAIekEQADaBwAh6gRAANoHACH9BCAA5wcAIYQFAQDmBwAhrwUCAJQIACHlBQEA5gcAIeYFAQDwBwAh5wUBAPAHACHoBSAA5wcAIQMAAAApACACAACBBQAwTAAAggUAIAMAAAApACACAAAqADADAAArACABAAAAMwAgAQAAADMAIAMAAAAxACACAAAyADADAAAzACADAAAAMQAgAgAAMgAwAwAAMwAgAwAAADEAIAIAADIAMAMAADMAIA0BAACSDAAgCQAAqw4AIOYEAQAAAAHoBAEAAAAB6QRAAAAAAeoEQAAAAAH2BAEAAAABiAUAAADkBQLfBQIAAAAB4AUBAAAAAeEFAQAAAAHiBSAAAAAB5AUCAAAAAQFAAACKBQAgC-YEAQAAAAHoBAEAAAAB6QRAAAAAAeoEQAAAAAH2BAEAAAABiAUAAADkBQLfBQIAAAAB4AUBAAAAAeEFAQAAAAHiBSAAAAAB5AUCAAAAAQFAAACMBQAwAUAAAIwFADANAQAAkAwAIAkAAKkOACDmBAEA_QkAIegEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQD9CQAhiAUAAI4M5AUi3wUCAL0KACHgBQEAqwoAIeEFAQD9CQAh4gUgAJsKACHkBQIAvgoAIQIAAAAzACBAAACPBQAgC-YEAQD9CQAh6AQBAP0JACHpBEAA_gkAIeoEQAD-CQAh9gQBAP0JACGIBQAAjgzkBSLfBQIAvQoAIeAFAQCrCgAh4QUBAP0JACHiBSAAmwoAIeQFAgC-CgAhAgAAADEAIEAAAJEFACACAAAAMQAgQAAAkQUAIAMAAAAzACBHAACKBQAgSAAAjwUAIAEAAAAzACABAAAAMQAgBwwAAMQPACBNAADHDwAgTgAAxg8AIF8AAMUPACBgAADIDwAg4AUAAKYLACDkBQAApgsAIA7jBAAAzggAMOQEAACYBQAQ5QQAAM4IADDmBAEA2QcAIegEAQDZBwAh6QRAANoHACHqBEAA2gcAIfYEAQDZBwAhiAUAAM8I5AUi3wUCAJQIACHgBQEA8AcAIeEFAQDmBwAh4gUgAOcHACHkBQIA9AcAIQMAAAAxACACAACXBQAwTAAAmAUAIAMAAAAxACACAAAyADADAAAzACABAAAALwAgAQAAAC8AIAMAAAAtACACAAAuADADAAAvACADAAAALQAgAgAALgAwAwAALwAgAwAAAC0AIAIAAC4AMAMAAC8AIBgJAADDDwAgFwAA3wwAIC8AAOAMACAwAADhDAAgMQAA4gwAIOYEAQAAAAHoBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABgwUBAAAAAYQFAQAAAAGIBQAAAN8FAq4FAQAAAAHUBQEAAAAB1QUBAAAAAdYFAQAAAAHXBQEAAAAB2AUQAAAAAdkFEAAAAAHaBRAAAAAB2wUCAAAAAdwFAgAAAAHdBQIAAAABAUAAAKAFACAT5gQBAAAAAegEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGDBQEAAAABhAUBAAAAAYgFAAAA3wUCrgUBAAAAAdQFAQAAAAHVBQEAAAAB1gUBAAAAAdcFAQAAAAHYBRAAAAAB2QUQAAAAAdoFEAAAAAHbBQIAAAAB3AUCAAAAAd0FAgAAAAEBQAAAogUAMAFAAACiBQAwGAkAAMIPACAXAACfDAAgLwAAoAwAIDAAAKEMACAxAACiDAAg5gQBAP0JACHoBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYMFAQD9CQAhhAUBAP0JACGIBQAAnQzfBSKuBQEAqwoAIdQFAQD9CQAh1QUBAKsKACHWBQEAqwoAIdcFAQCrCgAh2AUQANMKACHZBRAA5AsAIdoFEADTCgAh2wUCAL0KACHcBQIAvQoAId0FAgC9CgAhAgAAAC8AIEAAAKUFACAT5gQBAP0JACHoBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYMFAQD9CQAhhAUBAP0JACGIBQAAnQzfBSKuBQEAqwoAIdQFAQD9CQAh1QUBAKsKACHWBQEAqwoAIdcFAQCrCgAh2AUQANMKACHZBRAA5AsAIdoFEADTCgAh2wUCAL0KACHcBQIAvQoAId0FAgC9CgAhAgAAAC0AIEAAAKcFACACAAAALQAgQAAApwUAIAMAAAAvACBHAACgBQAgSAAApQUAIAEAAAAvACABAAAALQAgCwwAAL0PACBNAADADwAgTgAAvw8AIF8AAL4PACBgAADBDwAgrgUAAKYLACDVBQAApgsAINYFAACmCwAg1wUAAKYLACDYBQAApgsAINoFAACmCwAgFuMEAADKCAAw5AQAAK4FABDlBAAAyggAMOYEAQDZBwAh6AQBANkHACHpBEAA2gcAIeoEQADaBwAh_QQgAOcHACGDBQEA5gcAIYQFAQDmBwAhiAUAAMsI3wUirgUBAPAHACHUBQEA5gcAIdUFAQDwBwAh1gUBAPAHACHXBQEA8AcAIdgFEACVCAAh2QUQAMAIACHaBRAAlQgAIdsFAgCUCAAh3AUCAJQIACHdBQIAlAgAIQMAAAAtACACAACtBQAwTAAArgUAIAMAAAAtACACAAAuADADAAAvACAVGgAAvggAIBsAAMkIACDjBAAAxggAMOQEAABQABDlBAAAxggAMOYEAQAAAAHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGIBQAAyAjPBSKdBQEAAAABtwUBAIIIACHKBQEAAAABywUBAIEIACHMBRAAxwgAIc0FAQCBCAAhzwUBAIIIACHQBQEAgggAIdEFAQCBCAAh0gVAAIMIACHTBUAAgwgAIQEAAACxBQAgAQAAALEFACAHGgAAtg8AIBsAALwPACC3BQAApgsAIM8FAACmCwAg0AUAAKYLACDSBQAApgsAINMFAACmCwAgAwAAAFAAIAIAALQFADADAACxBQAgAwAAAFAAIAIAALQFADADAACxBQAgAwAAAFAAIAIAALQFADADAACxBQAgEhoAAIcOACAbAADpDQAg5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAYgFAAAAzwUCnQUBAAAAAbcFAQAAAAHKBQEAAAABywUBAAAAAcwFEAAAAAHNBQEAAAABzwUBAAAAAdAFAQAAAAHRBQEAAAAB0gVAAAAAAdMFQAAAAAEBQAAAuAUAIBDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABiAUAAADPBQKdBQEAAAABtwUBAAAAAcoFAQAAAAHLBQEAAAABzAUQAAAAAc0FAQAAAAHPBQEAAAAB0AUBAAAAAdEFAQAAAAHSBUAAAAAB0wVAAAAAAQFAAAC6BQAwAUAAALoFADASGgAAhg4AIBsAAOgNACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYgFAADnDc8FIp0FAQD9CQAhtwUBAKsKACHKBQEA_QkAIcsFAQD9CQAhzAUQAOQLACHNBQEA_QkAIc8FAQCrCgAh0AUBAKsKACHRBQEA_QkAIdIFQACsCwAh0wVAAKwLACECAAAAsQUAIEAAAL0FACAQ5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGIBQAA5w3PBSKdBQEA_QkAIbcFAQCrCgAhygUBAP0JACHLBQEA_QkAIcwFEADkCwAhzQUBAP0JACHPBQEAqwoAIdAFAQCrCgAh0QUBAP0JACHSBUAArAsAIdMFQACsCwAhAgAAAFAAIEAAAL8FACACAAAAUAAgQAAAvwUAIAMAAACxBQAgRwAAuAUAIEgAAL0FACABAAAAsQUAIAEAAABQACAKDAAAtw8AIE0AALoPACBOAAC5DwAgXwAAuA8AIGAAALsPACC3BQAApgsAIM8FAACmCwAg0AUAAKYLACDSBQAApgsAINMFAACmCwAgE-MEAAC_CAAw5AQAAMYFABDlBAAAvwgAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIf0EIADnBwAhiAUAAMEIzwUinQUBANkHACG3BQEA8AcAIcoFAQDZBwAhywUBAOYHACHMBRAAwAgAIc0FAQDmBwAhzwUBAPAHACHQBQEA8AcAIdEFAQDmBwAh0gVAAPEHACHTBUAA8QcAIQMAAABQACACAADFBQAwTAAAxgUAIAMAAABQACACAAC0BQAwAwAAsQUAIBMaAAC-CAAg4wQAALwIADDkBAAAUgAQ5QQAALwIADDmBAEAAAAB6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhiAUAAL0IxQUinQUBAAAAAcAFAQCCCAAhwQUBAIIIACHCBQEAAAABwwUBAAAAAcUFQACDCAAhxgVAAIMIACHHBUAAgwgAIcgFAQCCCAAhyQUBAIIIACEBAAAAyQUAIAEAAADJBQAgChoAALYPACDABQAApgsAIMEFAACmCwAgwgUAAKYLACDDBQAApgsAIMUFAACmCwAgxgUAAKYLACDHBQAApgsAIMgFAACmCwAgyQUAAKYLACADAAAAUgAgAgAAzAUAMAMAAMkFACADAAAAUgAgAgAAzAUAMAMAAMkFACADAAAAUgAgAgAAzAUAMAMAAMkFACAQGgAAtQ8AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGIBQAAAMUFAp0FAQAAAAHABQEAAAABwQUBAAAAAcIFAQAAAAHDBQEAAAABxQVAAAAAAcYFQAAAAAHHBUAAAAAByAUBAAAAAckFAQAAAAEBQAAA0AUAIA_mBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABiAUAAADFBQKdBQEAAAABwAUBAAAAAcEFAQAAAAHCBQEAAAABwwUBAAAAAcUFQAAAAAHGBUAAAAABxwVAAAAAAcgFAQAAAAHJBQEAAAABAUAAANIFADABQAAA0gUAMBAaAAC0DwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGIBQAA-A3FBSKdBQEA_QkAIcAFAQCrCgAhwQUBAKsKACHCBQEAqwoAIcMFAQCrCgAhxQVAAKwLACHGBUAArAsAIccFQACsCwAhyAUBAKsKACHJBQEAqwoAIQIAAADJBQAgQAAA1QUAIA_mBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYgFAAD4DcUFIp0FAQD9CQAhwAUBAKsKACHBBQEAqwoAIcIFAQCrCgAhwwUBAKsKACHFBUAArAsAIcYFQACsCwAhxwVAAKwLACHIBQEAqwoAIckFAQCrCgAhAgAAAFIAIEAAANcFACACAAAAUgAgQAAA1wUAIAMAAADJBQAgRwAA0AUAIEgAANUFACABAAAAyQUAIAEAAABSACAMDAAAsQ8AIE0AALMPACBOAACyDwAgwAUAAKYLACDBBQAApgsAIMIFAACmCwAgwwUAAKYLACDFBQAApgsAIMYFAACmCwAgxwUAAKYLACDIBQAApgsAIMkFAACmCwAgEuMEAAC4CAAw5AQAAN4FABDlBAAAuAgAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIf0EIADnBwAhiAUAALkIxQUinQUBANkHACHABQEA8AcAIcEFAQDwBwAhwgUBAPAHACHDBQEA8AcAIcUFQADxBwAhxgVAAPEHACHHBUAA8QcAIcgFAQDwBwAhyQUBAPAHACEDAAAAUgAgAgAA3QUAMEwAAN4FACADAAAAUgAgAgAAzAUAMAMAAMkFACAM4wQAALQIADDkBAAA5AUAEOUEAAC0CAAw5gQBAAAAAekEQADiBwAh6gRAAOIHACG3BQEAgggAIbsFAQCBCAAhvAUAALYIACC9BQEAgQgAIb4FAQCCCAAhvwUgAOwHACEBAAAA4QUAIAEAAADhBQAgDOMEAAC0CAAw5AQAAOQFABDlBAAAtAgAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIbcFAQCCCAAhuwUBAIEIACG8BQAAtggAIL0FAQCBCAAhvgUBAIIIACG_BSAA7AcAIQK3BQAApgsAIL4FAACmCwAgAwAAAOQFACACAADlBQAwAwAA4QUAIAMAAADkBQAgAgAA5QUAMAMAAOEFACADAAAA5AUAIAIAAOUFADADAADhBQAgCeYEAQAAAAHpBEAAAAAB6gRAAAAAAbcFAQAAAAG7BQEAAAABvAWAAAAAAb0FAQAAAAG-BQEAAAABvwUgAAAAAQFAAADpBQAgCeYEAQAAAAHpBEAAAAAB6gRAAAAAAbcFAQAAAAG7BQEAAAABvAWAAAAAAb0FAQAAAAG-BQEAAAABvwUgAAAAAQFAAADrBQAwAUAAAOsFADAJ5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhtwUBAKsKACG7BQEA_QkAIbwFgAAAAAG9BQEA_QkAIb4FAQCrCgAhvwUgAJsKACECAAAA4QUAIEAAAO4FACAJ5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhtwUBAKsKACG7BQEA_QkAIbwFgAAAAAG9BQEA_QkAIb4FAQCrCgAhvwUgAJsKACECAAAA5AUAIEAAAPAFACACAAAA5AUAIEAAAPAFACADAAAA4QUAIEcAAOkFACBIAADuBQAgAQAAAOEFACABAAAA5AUAIAUMAACuDwAgTQAAsA8AIE4AAK8PACC3BQAApgsAIL4FAACmCwAgDOMEAACzCAAw5AQAAPcFABDlBAAAswgAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIbcFAQDwBwAhuwUBAOYHACG8BQAAqggAIL0FAQDmBwAhvgUBAPAHACG_BSAA5wcAIQMAAADkBQAgAgAA9gUAMEwAAPcFACADAAAA5AUAIAIAAOUFADADAADhBQAgAQAAABYAIAEAAAAWACADAAAACQAgAgAAFQAwAwAAFgAgAwAAAAkAIAIAABUAMAMAABYAIAMAAAAJACACAAAVADADAAAWACAMCAAArQ8AIA0AAIMNACAOAACEDQAg5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAGwBSAAAAABtwUBAAAAAbgFAQAAAAG6BQAAALoFAgFAAAD_BQAgCeYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABsAUgAAAAAbcFAQAAAAG4BQEAAAABugUAAAC6BQIBQAAAgQYAMAFAAACBBgAwAQAAAAsAIAwIAACsDwAgDQAA2AsAIA4AANkLACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIADWCwAhsAUgAJsKACG3BQEAqwoAIbgFAQCrCgAhugUAANULugUiAgAAABYAIEAAAIUGACAJ5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAA1gsAIbAFIACbCgAhtwUBAKsKACG4BQEAqwoAIboFAADVC7oFIgIAAAAJACBAAACHBgAgAgAAAAkAIEAAAIcGACABAAAACwAgAwAAABYAIEcAAP8FACBIAACFBgAgAQAAABYAIAEAAAAJACAGDAAAqQ8AIE0AAKsPACBOAACqDwAg_QQAAKYLACC3BQAApgsAILgFAACmCwAgDOMEAACsCAAw5AQAAI8GABDlBAAArAgAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIfoEAQDmBwAh_QQgAK4IACGwBSAA5wcAIbcFAQDwBwAhuAUBAJMIACG6BQAArQi6BSIDAAAACQAgAgAAjgYAMEwAAI8GACADAAAACQAgAgAAFQAwAwAAFgAgAQAAAB0AIAEAAAAdACADAAAAGwAgAgAAHAAwAwAAHQAgAwAAABsAIAIAABwAMAMAAB0AIAMAAAAbACACAAAcADADAAAdACAHCwAAqA8AIA2AAAAAAeYEAQAAAAGtBQEAAAABrgUBAAAAAa8FAgAAAAGwBSAAAAABAUAAAJcGACAGDYAAAAAB5gQBAAAAAa0FAQAAAAGuBQEAAAABrwUCAAAAAbAFIAAAAAEBQAAAmQYAMAFAAACZBgAwBwsAAKcPACANgAAAAAHmBAEA_QkAIa0FAQD9CQAhrgUBAP0JACGvBQIAvQoAIbAFIACbCgAhAgAAAB0AIEAAAJwGACAGDYAAAAAB5gQBAP0JACGtBQEA_QkAIa4FAQD9CQAhrwUCAL0KACGwBSAAmwoAIQIAAAAbACBAAACeBgAgAgAAABsAIEAAAJ4GACADAAAAHQAgRwAAlwYAIEgAAJwGACABAAAAHQAgAQAAABsAIAUMAACiDwAgTQAApQ8AIE4AAKQPACBfAACjDwAgYAAApg8AIAkNAACqCAAg4wQAAKkIADDkBAAApQYAEOUEAACpCAAw5gQBANkHACGtBQEA2QcAIa4FAQDmBwAhrwUCAJQIACGwBSAA5wcAIQMAAAAbACACAACkBgAwTAAApQYAIAMAAAAbACACAAAcADADAAAdACABAAAAZgAgAQAAAGYAIAMAAABkACACAABlADADAABmACADAAAAZAAgAgAAZQAwAwAAZgAgAwAAAGQAIAIAAGUAMAMAAGYAIBkaAADGCgAgIgAAxQoAICMAAMcKACAkAADICgAgJQAAmwsAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGNBQEAAAABjgUBAAAAAZEFAgAAAAGZBQAAAKcFAp0FAQAAAAGgBQEAAAABoQUBAAAAAaIFAQAAAAGkBQEAAAABpQUBAAAAAacFAgAAAAGoBQIAAAABqQUCAAAAAaoFAgAAAAGrBQEAAAABrAUBAAAAAQFAAACtBgAgFOYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGNBQEAAAABjgUBAAAAAZEFAgAAAAGZBQAAAKcFAp0FAQAAAAGgBQEAAAABoQUBAAAAAaIFAQAAAAGkBQEAAAABpQUBAAAAAacFAgAAAAGoBQIAAAABqQUCAAAAAaoFAgAAAAGrBQEAAAABrAUBAAAAAQFAAACvBgAwAUAAAK8GADABAAAATAAgAQAAAGAAIAEAAABUACABAAAARgAgGRoAAMEKACAiAADACgAgIwAAwgoAICQAAMMKACAlAACZCwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGNBQEAqwoAIY4FAQD9CQAhkQUCAL0KACGZBQAAvAqnBSKdBQEAqwoAIaAFAQCrCgAhoQUBAKsKACGiBQEAqwoAIaQFAQCrCgAhpQUBAKsKACGnBQIAvQoAIagFAgC9CgAhqQUCAL4KACGqBQIAvgoAIasFAQCrCgAhrAUBAKsKACECAAAAZgAgQAAAtgYAIBTmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIY0FAQCrCgAhjgUBAP0JACGRBQIAvQoAIZkFAAC8CqcFIp0FAQCrCgAhoAUBAKsKACGhBQEAqwoAIaIFAQCrCgAhpAUBAKsKACGlBQEAqwoAIacFAgC9CgAhqAUCAL0KACGpBQIAvgoAIaoFAgC-CgAhqwUBAKsKACGsBQEAqwoAIQIAAABkACBAAAC4BgAgAgAAAGQAIEAAALgGACABAAAATAAgAQAAAGAAIAEAAABUACABAAAARgAgAwAAAGYAIEcAAK0GACBIAAC2BgAgAQAAAGYAIAEAAABkACAQDAAAnQ8AIE0AAKAPACBOAACfDwAgXwAAng8AIGAAAKEPACCNBQAApgsAIJ0FAACmCwAgoAUAAKYLACChBQAApgsAIKIFAACmCwAgpAUAAKYLACClBQAApgsAIKkFAACmCwAgqgUAAKYLACCrBQAApgsAIKwFAACmCwAgF-MEAAClCAAw5AQAAMMGABDlBAAApQgAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIf0EIADnBwAhjQUBAJMIACGOBQEA2QcAIZEFAgCUCAAhmQUAAKYIpwUinQUBAJMIACGgBQEA8AcAIaEFAQDwBwAhogUBAPAHACGkBQEAkwgAIaUFAQCTCAAhpwUCAJQIACGoBQIAlAgAIakFAgD0BwAhqgUCAPQHACGrBQEA8AcAIawFAQDwBwAhAwAAAGQAIAIAAMIGADBMAADDBgAgAwAAAGQAIAIAAGUAMAMAAGYAIAEAAABIACABAAAASAAgAwAAAEYAIAIAAEcAMAMAAEgAIAMAAABGACACAABHADADAABIACADAAAARgAgAgAARwAwAwAASAAgFQUAAOAKACATAADhCgAgGAAA3goAIBkAAO0KACAaAADfCgAgKQAA4goAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGIBQAAAJsFApkFAAAAmQUCmwUBAAAAAZwFAQAAAAGdBQEAAAABngUBAAAAAZ8FAQAAAAGgBQEAAAABoQUBAAAAAaIFAQAAAAGjBQEAAAABAUAAAMsGACAP5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAYgFAAAAmwUCmQUAAACZBQKbBQEAAAABnAUBAAAAAZ0FAQAAAAGeBQEAAAABnwUBAAAAAaAFAQAAAAGhBQEAAAABogUBAAAAAaMFAQAAAAEBQAAAzQYAMAFAAADNBgAwAQAAAEoAIAEAAABMACABAAAAVAAgFQUAAK8KACATAACwCgAgGAAArQoAIBkAAOsKACAaAACuCgAgKQAAsQoAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhiAUAAKoKmwUimQUAAKkKmQUimwUBAP0JACGcBQEAqwoAIZ0FAQCrCgAhngUBAKsKACGfBQEAqwoAIaAFAQCrCgAhoQUBAKsKACGiBQEAqwoAIaMFAQCrCgAhAgAAAEgAIEAAANMGACAP5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGIBQAAqgqbBSKZBQAAqQqZBSKbBQEA_QkAIZwFAQCrCgAhnQUBAKsKACGeBQEAqwoAIZ8FAQCrCgAhoAUBAKsKACGhBQEAqwoAIaIFAQCrCgAhowUBAKsKACECAAAARgAgQAAA1QYAIAIAAABGACBAAADVBgAgAQAAAEoAIAEAAABMACABAAAAVAAgAwAAAEgAIEcAAMsGACBIAADTBgAgAQAAAEgAIAEAAABGACALDAAAmg8AIE0AAJwPACBOAACbDwAgnAUAAKYLACCdBQAApgsAIJ4FAACmCwAgnwUAAKYLACCgBQAApgsAIKEFAACmCwAgogUAAKYLACCjBQAApgsAIBLjBAAAnggAMOQEAADfBgAQ5QQAAJ4IADDmBAEA2QcAIekEQADaBwAh6gRAANoHACH9BCAA5wcAIYgFAACgCJsFIpkFAACfCJkFIpsFAQDZBwAhnAUBAJMIACGdBQEAkwgAIZ4FAQDwBwAhnwUBAPAHACGgBQEA8AcAIaEFAQDwBwAhogUBAPAHACGjBQEAkwgAIQMAAABGACACAADeBgAwTAAA3wYAIAMAAABGACACAABHADADAABIACABAAAAdQAgAQAAAHUAIAMAAABzACACAAB0ADADAAB1ACADAAAAcwAgAgAAdAAwAwAAdQAgAwAAAHMAIAIAAHQAMAMAAHUAIBARAADcCgAgIgAA2goAICUAAIcLACAoAADbCgAg5gQBAAAAAekEQAAAAAGNBQEAAAABjgUBAAAAAY8FAQAAAAGQBQEAAAABkQUCAAAAAZIFEAAAAAGUBQAAAJQFA5UFAgAAAAGWBQIAAAABlwUCAAAAAQFAAADnBgAgDOYEAQAAAAHpBEAAAAABjQUBAAAAAY4FAQAAAAGPBQEAAAABkAUBAAAAAZEFAgAAAAGSBRAAAAABlAUAAACUBQOVBQIAAAABlgUCAAAAAZcFAgAAAAEBQAAA6QYAMAFAAADpBgAwAQAAAEEAIBARAADYCgAgIgAA1goAICUAAIULACAoAADXCgAg5gQBAP0JACHpBEAA_gkAIY0FAQD9CQAhjgUBAP0JACGPBQEAqwoAIZAFAQD9CQAhkQUCAL0KACGSBRAA0woAIZQFAADUCpQFI5UFAgC-CgAhlgUCAL4KACGXBQIAvgoAIQIAAAB1ACBAAADtBgAgDOYEAQD9CQAh6QRAAP4JACGNBQEA_QkAIY4FAQD9CQAhjwUBAKsKACGQBQEA_QkAIZEFAgC9CgAhkgUQANMKACGUBQAA1AqUBSOVBQIAvgoAIZYFAgC-CgAhlwUCAL4KACECAAAAcwAgQAAA7wYAIAIAAABzACBAAADvBgAgAQAAAEEAIAMAAAB1ACBHAADnBgAgSAAA7QYAIAEAAAB1ACABAAAAcwAgCwwAAJUPACBNAACYDwAgTgAAlw8AIF8AAJYPACBgAACZDwAgjwUAAKYLACCSBQAApgsAIJQFAACmCwAglQUAAKYLACCWBQAApgsAIJcFAACmCwAgD-MEAACSCAAw5AQAAPcGABDlBAAAkggAMOYEAQDZBwAh6QRAANoHACGNBQEA2QcAIY4FAQDZBwAhjwUBAJMIACGQBQEA2QcAIZEFAgCUCAAhkgUQAJUIACGUBQAAlgiUBSOVBQIA9AcAIZYFAgD0BwAhlwUCAPQHACEDAAAAcwAgAgAA9gYAMEwAAPcGACADAAAAcwAgAgAAdAAwAwAAdQAgISAAAIsIACAmAACMCAAgJwAA7gcAIDIAAIcIACAzAACICAAgNAAAiQgAIDUAAIoIACA2AACNCAAgNwAAjggAIDgAAI8IACA5AACQCAAgOgAAkQgAIOMEAACACAAw5AQAAFQAEOUEAACACAAw5gQBAAAAAekEQADiBwAh6gRAAOIHACH6BAEAgQgAIf0EIADsBwAh_gQBAAAAAf8EAQCCCAAhgAUBAAAAAYEFQACDCAAhggUBAAAAAYMFAQCCCAAhhAUBAIIIACGGBQAAhAiGBSKIBQAAhQiIBSKJBUAAgwgAIYoFQACDCAAhiwVAAIMIACGMBQIAhggAIQEAAAD6BgAgAQAAAPoGACAWIAAAjg8AICYAAI8PACAnAAClCwAgMgAAig8AIDMAAIsPACA0AACMDwAgNQAAjQ8AIDYAAJAPACA3AACRDwAgOAAAkg8AIDkAAJMPACA6AACUDwAg_wQAAKYLACCABQAApgsAIIEFAACmCwAgggUAAKYLACCDBQAApgsAIIQFAACmCwAgiQUAAKYLACCKBQAApgsAIIsFAACmCwAgjAUAAKYLACADAAAAVAAgAgAA_QYAMAMAAPoGACADAAAAVAAgAgAA_QYAMAMAAPoGACADAAAAVAAgAgAA_QYAMAMAAPoGACAeIAAAgg8AICYAAIMPACAnAACEDwAgMgAA_g4AIDMAAP8OACA0AACADwAgNQAAgQ8AIDYAAIUPACA3AACGDwAgOAAAhw8AIDkAAIgPACA6AACJDwAg5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAH-BAEAAAAB_wQBAAAAAYAFAQAAAAGBBUAAAAABggUBAAAAAYMFAQAAAAGEBQEAAAABhgUAAACGBQKIBQAAAIgFAokFQAAAAAGKBUAAAAABiwVAAAAAAYwFAgAAAAEBQAAAgQcAIBLmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAf4EAQAAAAH_BAEAAAABgAUBAAAAAYEFQAAAAAGCBQEAAAABgwUBAAAAAYQFAQAAAAGGBQAAAIYFAogFAAAAiAUCiQVAAAAAAYoFQAAAAAGLBUAAAAABjAUCAAAAAQFAAACDBwAwAUAAAIMHADAeIAAAswsAICYAALQLACAnAAC1CwAgMgAArwsAIDMAALALACA0AACxCwAgNQAAsgsAIDYAALYLACA3AAC3CwAgOAAAuAsAIDkAALkLACA6AAC6CwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIf4EAQD9CQAh_wQBAKsKACGABQEAqwoAIYEFQACsCwAhggUBAKsKACGDBQEAqwoAIYQFAQCrCgAhhgUAAK0LhgUiiAUAAK4LiAUiiQVAAKwLACGKBUAArAsAIYsFQACsCwAhjAUCAL4KACECAAAA-gYAIEAAAIYHACAS5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIf4EAQD9CQAh_wQBAKsKACGABQEAqwoAIYEFQACsCwAhggUBAKsKACGDBQEAqwoAIYQFAQCrCgAhhgUAAK0LhgUiiAUAAK4LiAUiiQVAAKwLACGKBUAArAsAIYsFQACsCwAhjAUCAL4KACECAAAAVAAgQAAAiAcAIAIAAABUACBAAACIBwAgAwAAAPoGACBHAACBBwAgSAAAhgcAIAEAAAD6BgAgAQAAAFQAIA8MAACnCwAgTQAAqgsAIE4AAKkLACBfAACoCwAgYAAAqwsAIP8EAACmCwAggAUAAKYLACCBBQAApgsAIIIFAACmCwAggwUAAKYLACCEBQAApgsAIIkFAACmCwAgigUAAKYLACCLBQAApgsAIIwFAACmCwAgFeMEAADvBwAw5AQAAI8HABDlBAAA7wcAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIfoEAQDmBwAh_QQgAOcHACH-BAEA5gcAIf8EAQDwBwAhgAUBAPAHACGBBUAA8QcAIYIFAQDwBwAhgwUBAPAHACGEBQEA8AcAIYYFAADyB4YFIogFAADzB4gFIokFQADxBwAhigVAAPEHACGLBUAA8QcAIYwFAgD0BwAhAwAAAFQAIAIAAI4HADBMAACPBwAgAwAAAFQAIAIAAP0GADADAAD6BgAgDRcAAO0HACAqAADuBwAgKwAA7gcAIOMEAADrBwAw5AQAAEoAEOUEAADrBwAw5gQBAAAAAekEQADiBwAh6gRAAOIHACH6BAEAAAAB-wQBAAAAAfwEIADsBwAh_QQgAOwHACEBAAAAkgcAIAEAAACSBwAgAxcAAKQLACAqAAClCwAgKwAApQsAIAMAAABKACACAACVBwAwAwAAkgcAIAMAAABKACACAACVBwAwAwAAkgcAIAMAAABKACACAACVBwAwAwAAkgcAIAoXAAChCwAgKgAAogsAICsAAKMLACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB-wQBAAAAAfwEIAAAAAH9BCAAAAABAUAAAJkHACAH5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAfsEAQAAAAH8BCAAAAAB_QQgAAAAAQFAAACbBwAwAUAAAJsHADAKFwAAnAoAICoAAJ0KACArAACeCgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH7BAEA_QkAIfwEIACbCgAh_QQgAJsKACECAAAAkgcAIEAAAJ4HACAH5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH7BAEA_QkAIfwEIACbCgAh_QQgAJsKACECAAAASgAgQAAAoAcAIAIAAABKACBAAACgBwAgAwAAAJIHACBHAACZBwAgSAAAngcAIAEAAACSBwAgAQAAAEoAIAMMAACYCgAgTQAAmgoAIE4AAJkKACAK4wQAAOUHADDkBAAApwcAEOUEAADlBwAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh-gQBAOYHACH7BAEA5gcAIfwEIADnBwAh_QQgAOcHACEDAAAASgAgAgAApgcAMEwAAKcHACADAAAASgAgAgAAlQcAMAMAAJIHACAJAQAA4wcAIBMAAOQHACDjBAAA4QcAMOQEAACNAQAQ5QQAAOEHADDmBAEAAAAB6QRAAOIHACHqBEAA4gcAIfYEAQAAAAEBAAAAqgcAIAEAAACqBwAgAgEAAJYKACATAACXCgAgAwAAAI0BACACAACtBwAwAwAAqgcAIAMAAACNAQAgAgAArQcAMAMAAKoHACADAAAAjQEAIAIAAK0HADADAACqBwAgBgEAAJQKACATAACVCgAg5gQBAAAAAekEQAAAAAHqBEAAAAAB9gQBAAAAAQFAAACxBwAgBOYEAQAAAAHpBEAAAAAB6gRAAAAAAfYEAQAAAAEBQAAAswcAMAFAAACzBwAwBgEAAIYKACATAACHCgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh9gQBAP0JACECAAAAqgcAIEAAALYHACAE5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh9gQBAP0JACECAAAAjQEAIEAAALgHACACAAAAjQEAIEAAALgHACADAAAAqgcAIEcAALEHACBIAAC2BwAgAQAAAKoHACABAAAAjQEAIAMMAACDCgAgTQAAhQoAIE4AAIQKACAH4wQAAOAHADDkBAAAvwcAEOUEAADgBwAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh9gQBANkHACEDAAAAjQEAIAIAAL4HADBMAAC_BwAgAwAAAI0BACACAACtBwAwAwAAqgcAIAEAAAA3ACABAAAANwAgAwAAADUAIAIAADYAMAMAADcAIAMAAAA1ACACAAA2ADADAAA3ACADAAAANQAgAgAANgAwAwAANwAgBwkAAIIKACAUAACBCgAg5gQBAAAAAecEAQAAAAHoBAEAAAAB6QRAAAAAAeoEQAAAAAEBQAAAxwcAIAXmBAEAAAAB5wQBAAAAAegEAQAAAAHpBEAAAAAB6gRAAAAAAQFAAADJBwAwAUAAAMkHADAHCQAAgAoAIBQAAP8JACDmBAEA_QkAIecEAQD9CQAh6AQBAP0JACHpBEAA_gkAIeoEQAD-CQAhAgAAADcAIEAAAMwHACAF5gQBAP0JACHnBAEA_QkAIegEAQD9CQAh6QRAAP4JACHqBEAA_gkAIQIAAAA1ACBAAADOBwAgAgAAADUAIEAAAM4HACADAAAANwAgRwAAxwcAIEgAAMwHACABAAAANwAgAQAAADUAIAMMAAD6CQAgTQAA_AkAIE4AAPsJACAI4wQAANgHADDkBAAA1QcAEOUEAADYBwAw5gQBANkHACHnBAEA2QcAIegEAQDZBwAh6QRAANoHACHqBEAA2gcAIQMAAAA1ACACAADUBwAwTAAA1QcAIAMAAAA1ACACAAA2ADADAAA3ACAI4wQAANgHADDkBAAA1QcAEOUEAADYBwAw5gQBANkHACHnBAEA2QcAIegEAQDZBwAh6QRAANoHACHqBEAA2gcAIQsMAADcBwAgTQAA3wcAIE4AAN8HACDrBAEAAAAB7AQBAAAABO0EAQAAAATuBAEAAAAB7wQBAAAAAfAEAQAAAAHxBAEAAAAB8gQBAN4HACELDAAA3AcAIE0AAN0HACBOAADdBwAg6wRAAAAAAewEQAAAAATtBEAAAAAE7gRAAAAAAe8EQAAAAAHwBEAAAAAB8QRAAAAAAfIEQADbBwAhCwwAANwHACBNAADdBwAgTgAA3QcAIOsEQAAAAAHsBEAAAAAE7QRAAAAABO4EQAAAAAHvBEAAAAAB8ARAAAAAAfEEQAAAAAHyBEAA2wcAIQjrBAIAAAAB7AQCAAAABO0EAgAAAATuBAIAAAAB7wQCAAAAAfAEAgAAAAHxBAIAAAAB8gQCANwHACEI6wRAAAAAAewEQAAAAATtBEAAAAAE7gRAAAAAAe8EQAAAAAHwBEAAAAAB8QRAAAAAAfIEQADdBwAhCwwAANwHACBNAADfBwAgTgAA3wcAIOsEAQAAAAHsBAEAAAAE7QQBAAAABO4EAQAAAAHvBAEAAAAB8AQBAAAAAfEEAQAAAAHyBAEA3gcAIQvrBAEAAAAB7AQBAAAABO0EAQAAAATuBAEAAAAB7wQBAAAAAfAEAQAAAAHxBAEAAAAB8gQBAN8HACHzBAEAAAAB9AQBAAAAAfUEAQAAAAEH4wQAAOAHADDkBAAAvwcAEOUEAADgBwAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh9gQBANkHACEJAQAA4wcAIBMAAOQHACDjBAAA4QcAMOQEAACNAQAQ5QQAAOEHADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEAtQgAIQjrBEAAAAAB7ARAAAAABO0EQAAAAATuBEAAAAAB7wRAAAAAAfAEQAAAAAHxBEAAAAAB8gRAAN0HACEjIAAAiwgAICYAAIwIACAnAADuBwAgMgAAhwgAIDMAAIgIACA0AACJCAAgNQAAiggAIDYAAI0IACA3AACOCAAgOAAAjwgAIDkAAJAIACA6AACRCAAg4wQAAIAIADDkBAAAVAAQ5QQAAIAIADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH6BAEAgQgAIf0EIADsBwAh_gQBAIEIACH_BAEAgggAIYAFAQCCCAAhgQVAAIMIACGCBQEAgggAIYMFAQCCCAAhhAUBAIIIACGGBQAAhAiGBSKIBQAAhQiIBSKJBUAAgwgAIYoFQACDCAAhiwVAAIMIACGMBQIAhggAIdUGAABUACDWBgAAVAAgA_cEAAA1ACD4BAAANQAg-QQAADUAIArjBAAA5QcAMOQEAACnBwAQ5QQAAOUHADDmBAEA2QcAIekEQADaBwAh6gRAANoHACH6BAEA5gcAIfsEAQDmBwAh_AQgAOcHACH9BCAA5wcAIQ4MAADcBwAgTQAA3wcAIE4AAN8HACDrBAEAAAAB7AQBAAAABO0EAQAAAATuBAEAAAAB7wQBAAAAAfAEAQAAAAHxBAEAAAAB8gQBAOoHACHzBAEAAAAB9AQBAAAAAfUEAQAAAAEFDAAA3AcAIE0AAOkHACBOAADpBwAg6wQgAAAAAfIEIADoBwAhBQwAANwHACBNAADpBwAgTgAA6QcAIOsEIAAAAAHyBCAA6AcAIQLrBCAAAAAB8gQgAOkHACEODAAA3AcAIE0AAN8HACBOAADfBwAg6wQBAAAAAewEAQAAAATtBAEAAAAE7gQBAAAAAe8EAQAAAAHwBAEAAAAB8QQBAAAAAfIEAQDqBwAh8wQBAAAAAfQEAQAAAAH1BAEAAAABDRcAAO0HACAqAADuBwAgKwAA7gcAIOMEAADrBwAw5AQAAEoAEOUEAADrBwAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh-gQBAIEIACH7BAEAgQgAIfwEIADsBwAh_QQgAOwHACEC6wQgAAAAAfIEIADpBwAhA_cEAABBACD4BAAAQQAg-QQAAEEAIAP3BAAARgAg-AQAAEYAIPkEAABGACAV4wQAAO8HADDkBAAAjwcAEOUEAADvBwAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh-gQBAOYHACH9BCAA5wcAIf4EAQDmBwAh_wQBAPAHACGABQEA8AcAIYEFQADxBwAhggUBAPAHACGDBQEA8AcAIYQFAQDwBwAhhgUAAPIHhgUiiAUAAPMHiAUiiQVAAPEHACGKBUAA8QcAIYsFQADxBwAhjAUCAPQHACEODAAA9gcAIE0AAP8HACBOAAD_BwAg6wQBAAAAAewEAQAAAAXtBAEAAAAF7gQBAAAAAe8EAQAAAAHwBAEAAAAB8QQBAAAAAfIEAQD-BwAh8wQBAAAAAfQEAQAAAAH1BAEAAAABCwwAAPYHACBNAAD9BwAgTgAA_QcAIOsEQAAAAAHsBEAAAAAF7QRAAAAABe4EQAAAAAHvBEAAAAAB8ARAAAAAAfEEQAAAAAHyBEAA_AcAIQcMAADcBwAgTQAA-wcAIE4AAPsHACDrBAAAAIYFAuwEAAAAhgUI7QQAAACGBQjyBAAA-geGBSIHDAAA3AcAIE0AAPkHACBOAAD5BwAg6wQAAACIBQLsBAAAAIgFCO0EAAAAiAUI8gQAAPgHiAUiDQwAAPYHACBNAAD2BwAgTgAA9gcAIF8AAPcHACBgAAD2BwAg6wQCAAAAAewEAgAAAAXtBAIAAAAF7gQCAAAAAe8EAgAAAAHwBAIAAAAB8QQCAAAAAfIEAgD1BwAhDQwAAPYHACBNAAD2BwAgTgAA9gcAIF8AAPcHACBgAAD2BwAg6wQCAAAAAewEAgAAAAXtBAIAAAAF7gQCAAAAAe8EAgAAAAHwBAIAAAAB8QQCAAAAAfIEAgD1BwAhCOsEAgAAAAHsBAIAAAAF7QQCAAAABe4EAgAAAAHvBAIAAAAB8AQCAAAAAfEEAgAAAAHyBAIA9gcAIQjrBAgAAAAB7AQIAAAABe0ECAAAAAXuBAgAAAAB7wQIAAAAAfAECAAAAAHxBAgAAAAB8gQIAPcHACEHDAAA3AcAIE0AAPkHACBOAAD5BwAg6wQAAACIBQLsBAAAAIgFCO0EAAAAiAUI8gQAAPgHiAUiBOsEAAAAiAUC7AQAAACIBQjtBAAAAIgFCPIEAAD5B4gFIgcMAADcBwAgTQAA-wcAIE4AAPsHACDrBAAAAIYFAuwEAAAAhgUI7QQAAACGBQjyBAAA-geGBSIE6wQAAACGBQLsBAAAAIYFCO0EAAAAhgUI8gQAAPsHhgUiCwwAAPYHACBNAAD9BwAgTgAA_QcAIOsEQAAAAAHsBEAAAAAF7QRAAAAABe4EQAAAAAHvBEAAAAAB8ARAAAAAAfEEQAAAAAHyBEAA_AcAIQjrBEAAAAAB7ARAAAAABe0EQAAAAAXuBEAAAAAB7wRAAAAAAfAEQAAAAAHxBEAAAAAB8gRAAP0HACEODAAA9gcAIE0AAP8HACBOAAD_BwAg6wQBAAAAAewEAQAAAAXtBAEAAAAF7gQBAAAAAe8EAQAAAAHwBAEAAAAB8QQBAAAAAfIEAQD-BwAh8wQBAAAAAfQEAQAAAAH1BAEAAAABC-sEAQAAAAHsBAEAAAAF7QQBAAAABe4EAQAAAAHvBAEAAAAB8AQBAAAAAfEEAQAAAAHyBAEA_wcAIfMEAQAAAAH0BAEAAAAB9QQBAAAAASEgAACLCAAgJgAAjAgAICcAAO4HACAyAACHCAAgMwAAiAgAIDQAAIkIACA1AACKCAAgNgAAjQgAIDcAAI4IACA4AACPCAAgOQAAkAgAIDoAAJEIACDjBAAAgAgAMOQEAABUABDlBAAAgAgAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh_QQgAOwHACH-BAEAgQgAIf8EAQCCCAAhgAUBAIIIACGBBUAAgwgAIYIFAQCCCAAhgwUBAIIIACGEBQEAgggAIYYFAACECIYFIogFAACFCIgFIokFQACDCAAhigVAAIMIACGLBUAAgwgAIYwFAgCGCAAhC-sEAQAAAAHsBAEAAAAE7QQBAAAABO4EAQAAAAHvBAEAAAAB8AQBAAAAAfEEAQAAAAHyBAEA3wcAIfMEAQAAAAH0BAEAAAAB9QQBAAAAAQvrBAEAAAAB7AQBAAAABe0EAQAAAAXuBAEAAAAB7wQBAAAAAfAEAQAAAAHxBAEAAAAB8gQBAP8HACHzBAEAAAAB9AQBAAAAAfUEAQAAAAEI6wRAAAAAAewEQAAAAAXtBEAAAAAF7gRAAAAAAe8EQAAAAAHwBEAAAAAB8QRAAAAAAfIEQAD9BwAhBOsEAAAAhgUC7AQAAACGBQjtBAAAAIYFCPIEAAD7B4YFIgTrBAAAAIgFAuwEAAAAiAUI7QQAAACIBQjyBAAA-QeIBSII6wQCAAAAAewEAgAAAAXtBAIAAAAF7gQCAAAAAe8EAgAAAAHwBAIAAAAB8QQCAAAAAfIEAgD2BwAhDAEAAOMHACATAACXCQAg4wQAAJYJADDkBAAAAwAQ5QQAAJYJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEAtQgAIZAGEADHCAAh1QYAAAMAINYGAAADACALAQAA4wcAIBMAAOQHACDjBAAA4QcAMOQEAACNAQAQ5QQAAOEHADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEAtQgAIdUGAACNAQAg1gYAAI0BACAD9wQAAI8BACD4BAAAjwEAIPkEAACPAQAgA_cEAACSAQAg-AQAAJIBACD5BAAAkgEAIAP3BAAAVgAg-AQAAFYAIPkEAABWACAD9wQAAGQAIPgEAABkACD5BAAAZAAgA_cEAAAxACD4BAAAMQAg-QQAADEAIAP3BAAAmwEAIPgEAACbAQAg-QQAAJsBACAD9wQAAEwAIPgEAABMACD5BAAATAAgA_cEAACiAQAg-AQAAKIBACD5BAAAogEAIAP3BAAACwAg-AQAAAsAIPkEAAALACAP4wQAAJIIADDkBAAA9wYAEOUEAACSCAAw5gQBANkHACHpBEAA2gcAIY0FAQDZBwAhjgUBANkHACGPBQEAkwgAIZAFAQDZBwAhkQUCAJQIACGSBRAAlQgAIZQFAACWCJQFI5UFAgD0BwAhlgUCAPQHACGXBQIA9AcAIQsMAAD2BwAgTQAA_wcAIE4AAP8HACDrBAEAAAAB7AQBAAAABe0EAQAAAAXuBAEAAAAB7wQBAAAAAfAEAQAAAAHxBAEAAAAB8gQBAJ0IACENDAAA3AcAIE0AANwHACBOAADcBwAgXwAAnAgAIGAAANwHACDrBAIAAAAB7AQCAAAABO0EAgAAAATuBAIAAAAB7wQCAAAAAfAEAgAAAAHxBAIAAAAB8gQCAJsIACENDAAA9gcAIE0AAJoIACBOAACaCAAgXwAAmggAIGAAAJoIACDrBBAAAAAB7AQQAAAABe0EEAAAAAXuBBAAAAAB7wQQAAAAAfAEEAAAAAHxBBAAAAAB8gQQAJkIACEHDAAA9gcAIE0AAJgIACBOAACYCAAg6wQAAACUBQPsBAAAAJQFCe0EAAAAlAUJ8gQAAJcIlAUjBwwAAPYHACBNAACYCAAgTgAAmAgAIOsEAAAAlAUD7AQAAACUBQntBAAAAJQFCfIEAACXCJQFIwTrBAAAAJQFA-wEAAAAlAUJ7QQAAACUBQnyBAAAmAiUBSMNDAAA9gcAIE0AAJoIACBOAACaCAAgXwAAmggAIGAAAJoIACDrBBAAAAAB7AQQAAAABe0EEAAAAAXuBBAAAAAB7wQQAAAAAfAEEAAAAAHxBBAAAAAB8gQQAJkIACEI6wQQAAAAAewEEAAAAAXtBBAAAAAF7gQQAAAAAe8EEAAAAAHwBBAAAAAB8QQQAAAAAfIEEACaCAAhDQwAANwHACBNAADcBwAgTgAA3AcAIF8AAJwIACBgAADcBwAg6wQCAAAAAewEAgAAAATtBAIAAAAE7gQCAAAAAe8EAgAAAAHwBAIAAAAB8QQCAAAAAfIEAgCbCAAhCOsECAAAAAHsBAgAAAAE7QQIAAAABO4ECAAAAAHvBAgAAAAB8AQIAAAAAfEECAAAAAHyBAgAnAgAIQsMAAD2BwAgTQAA_wcAIE4AAP8HACDrBAEAAAAB7AQBAAAABe0EAQAAAAXuBAEAAAAB7wQBAAAAAfAEAQAAAAHxBAEAAAAB8gQBAJ0IACES4wQAAJ4IADDkBAAA3wYAEOUEAACeCAAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh_QQgAOcHACGIBQAAoAibBSKZBQAAnwiZBSKbBQEA2QcAIZwFAQCTCAAhnQUBAJMIACGeBQEA8AcAIZ8FAQDwBwAhoAUBAPAHACGhBQEA8AcAIaIFAQDwBwAhowUBAJMIACEHDAAA3AcAIE0AAKQIACBOAACkCAAg6wQAAACZBQLsBAAAAJkFCO0EAAAAmQUI8gQAAKMImQUiBwwAANwHACBNAACiCAAgTgAAoggAIOsEAAAAmwUC7AQAAACbBQjtBAAAAJsFCPIEAAChCJsFIgcMAADcBwAgTQAAoggAIE4AAKIIACDrBAAAAJsFAuwEAAAAmwUI7QQAAACbBQjyBAAAoQibBSIE6wQAAACbBQLsBAAAAJsFCO0EAAAAmwUI8gQAAKIImwUiBwwAANwHACBNAACkCAAgTgAApAgAIOsEAAAAmQUC7AQAAACZBQjtBAAAAJkFCPIEAACjCJkFIgTrBAAAAJkFAuwEAAAAmQUI7QQAAACZBQjyBAAApAiZBSIX4wQAAKUIADDkBAAAwwYAEOUEAAClCAAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh_QQgAOcHACGNBQEAkwgAIY4FAQDZBwAhkQUCAJQIACGZBQAApginBSKdBQEAkwgAIaAFAQDwBwAhoQUBAPAHACGiBQEA8AcAIaQFAQCTCAAhpQUBAJMIACGnBQIAlAgAIagFAgCUCAAhqQUCAPQHACGqBQIA9AcAIasFAQDwBwAhrAUBAPAHACEHDAAA3AcAIE0AAKgIACBOAACoCAAg6wQAAACnBQLsBAAAAKcFCO0EAAAApwUI8gQAAKcIpwUiBwwAANwHACBNAACoCAAgTgAAqAgAIOsEAAAApwUC7AQAAACnBQjtBAAAAKcFCPIEAACnCKcFIgTrBAAAAKcFAuwEAAAApwUI7QQAAACnBQjyBAAAqAinBSIJDQAAqggAIOMEAACpCAAw5AQAAKUGABDlBAAAqQgAMOYEAQDZBwAhrQUBANkHACGuBQEA5gcAIa8FAgCUCAAhsAUgAOcHACEPDAAA3AcAIE0AAKsIACBOAACrCAAg6wSAAAAAAe4EgAAAAAHvBIAAAAAB8ASAAAAAAfEEgAAAAAHyBIAAAAABsQUBAAAAAbIFAQAAAAGzBQEAAAABtAWAAAAAAbUFgAAAAAG2BYAAAAABDOsEgAAAAAHuBIAAAAAB7wSAAAAAAfAEgAAAAAHxBIAAAAAB8gSAAAAAAbEFAQAAAAGyBQEAAAABswUBAAAAAbQFgAAAAAG1BYAAAAABtgWAAAAAAQzjBAAArAgAMOQEAACPBgAQ5QQAAKwIADDmBAEA2QcAIekEQADaBwAh6gRAANoHACH6BAEA5gcAIf0EIACuCAAhsAUgAOcHACG3BQEA8AcAIbgFAQCTCAAhugUAAK0IugUiBwwAANwHACBNAACyCAAgTgAAsggAIOsEAAAAugUC7AQAAAC6BQjtBAAAALoFCPIEAACxCLoFIgUMAAD2BwAgTQAAsAgAIE4AALAIACDrBCAAAAAB8gQgAK8IACEFDAAA9gcAIE0AALAIACBOAACwCAAg6wQgAAAAAfIEIACvCAAhAusEIAAAAAHyBCAAsAgAIQcMAADcBwAgTQAAsggAIE4AALIIACDrBAAAALoFAuwEAAAAugUI7QQAAAC6BQjyBAAAsQi6BSIE6wQAAAC6BQLsBAAAALoFCO0EAAAAugUI8gQAALIIugUiDOMEAACzCAAw5AQAAPcFABDlBAAAswgAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIbcFAQDwBwAhuwUBAOYHACG8BQAAqggAIL0FAQDmBwAhvgUBAPAHACG_BSAA5wcAIQzjBAAAtAgAMOQEAADkBQAQ5QQAALQIADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACG3BQEAgggAIbsFAQCBCAAhvAUAALYIACC9BQEAgQgAIb4FAQCCCAAhvwUgAOwHACEI6wQBAAAAAewEAQAAAATtBAEAAAAE7gQBAAAAAe8EAQAAAAHwBAEAAAAB8QQBAAAAAfIEAQC3CAAhDOsEgAAAAAHuBIAAAAAB7wSAAAAAAfAEgAAAAAHxBIAAAAAB8gSAAAAAAbEFAQAAAAGyBQEAAAABswUBAAAAAbQFgAAAAAG1BYAAAAABtgWAAAAAAQjrBAEAAAAB7AQBAAAABO0EAQAAAATuBAEAAAAB7wQBAAAAAfAEAQAAAAHxBAEAAAAB8gQBALcIACES4wQAALgIADDkBAAA3gUAEOUEAAC4CAAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh_QQgAOcHACGIBQAAuQjFBSKdBQEA2QcAIcAFAQDwBwAhwQUBAPAHACHCBQEA8AcAIcMFAQDwBwAhxQVAAPEHACHGBUAA8QcAIccFQADxBwAhyAUBAPAHACHJBQEA8AcAIQcMAADcBwAgTQAAuwgAIE4AALsIACDrBAAAAMUFAuwEAAAAxQUI7QQAAADFBQjyBAAAugjFBSIHDAAA3AcAIE0AALsIACBOAAC7CAAg6wQAAADFBQLsBAAAAMUFCO0EAAAAxQUI8gQAALoIxQUiBOsEAAAAxQUC7AQAAADFBQjtBAAAAMUFCPIEAAC7CMUFIhMaAAC-CAAg4wQAALwIADDkBAAAUgAQ5QQAALwIADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH9BCAA7AcAIYgFAAC9CMUFIp0FAQC1CAAhwAUBAIIIACHBBQEAgggAIcIFAQCCCAAhwwUBAIIIACHFBUAAgwgAIcYFQACDCAAhxwVAAIMIACHIBQEAgggAIckFAQCCCAAhBOsEAAAAxQUC7AQAAADFBQjtBAAAAMUFCPIEAAC7CMUFIiEBAACzCQAgEwAAtgkAIBsAALEJACAcAADhCAAgHQAAsgkAICAAALQJACAhAAC1CQAgJgAAjAgAICcAAO4HACDjBAAArgkAMOQEAABMABDlBAAArgkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfYEAQCvCQAh_QQgAOwHACGIBQAAsAmNBiL_BRAAxwgAIYgGAQCBCAAhiQYBAIEIACGKBgEAgQgAIYsGAQCBCAAhjQYQAMcIACGOBhAAxwgAIY8GEADHCAAhkAYQAMcIACGRBgEAgggAIZIGAQCCCAAhkwZAAIMIACGUBkAAgwgAIdUGAABMACDWBgAATAAgE-MEAAC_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_QQgAOcHACGEBQEA5gcAIa8FAgCUCAAh5QUBAOYHACHmBQEA8AcAIecFAQDwBwAh6AUgAOcHACEY4wQAANMIADDkBAAA7AQAEOUEAADTCAAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh-gQBAOYHACH9BCAA5wcAIYMFAQDmBwAhhAUBAOYHACGIBQAA1AjtBSKtBQEAkwgAIbcFAQDmBwAh2QUQAMAIACHaBRAAlQgAIekFAQCTCAAh6gUBAOYHACHrBQEA5gcAIe0FIADnBwAh7gUgAOcHACHvBSAA5wcAIfAFAQDwBwAh8QUBAPAHACHyBUAA8QcAIQcMAADcBwAgTQAA1ggAIE4AANYIACDrBAAAAO0FAuwEAAAA7QUI7QQAAADtBQjyBAAA1QjtBSIHDAAA3AcAIE0AANYIACBOAADWCAAg6wQAAADtBQLsBAAAAO0FCO0EAAAA7QUI8gQAANUI7QUiBOsEAAAA7QUC7AQAAADtBQjtBAAAAO0FCPIEAADWCO0FIg3jBAAA1wgAMOQEAADSBAAQ5QQAANcIADDmBAEA2QcAIekEQADaBwAh6gRAANoHACGIBQAA2Qj2BSKdBQEA2QcAIbcFAQDwBwAhzAUQAMAIACHNBQEA5gcAIfQFAADYCPQFIvYFAACqCAAgBwwAANwHACBNAADdCAAgTgAA3QgAIOsEAAAA9AUC7AQAAAD0BQjtBAAAAPQFCPIEAADcCPQFIgcMAADcBwAgTQAA2wgAIE4AANsIACDrBAAAAPYFAuwEAAAA9gUI7QQAAAD2BQjyBAAA2gj2BSIHDAAA3AcAIE0AANsIACBOAADbCAAg6wQAAAD2BQLsBAAAAPYFCO0EAAAA9gUI8gQAANoI9gUiBOsEAAAA9gUC7AQAAAD2BQjtBAAAAPYFCPIEAADbCPYFIgcMAADcBwAgTQAA3QgAIE4AAN0IACDrBAAAAPQFAuwEAAAA9AUI7QQAAAD0BQjyBAAA3Aj0BSIE6wQAAAD0BQLsBAAAAPQFCO0EAAAA9AUI8gQAAN0I9AUiDxoAAL4IACAcAADhCAAg4wQAAN4IADDkBAAATgAQ5QQAAN4IADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACGIBQAA4Aj2BSKdBQEAtQgAIbcFAQCCCAAhzAUQAMcIACHNBQEAgQgAIfQFAADfCPQFIvYFAAC2CAAgBOsEAAAA9AUC7AQAAAD0BQjtBAAAAPQFCPIEAADdCPQFIgTrBAAAAPYFAuwEAAAA9gUI7QQAAAD2BQjyBAAA2wj2BSIXGgAAvggAIBsAAMkIACDjBAAAxggAMOQEAABQABDlBAAAxggAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhiAUAAMgIzwUinQUBALUIACG3BQEAgggAIcoFAQC1CAAhywUBAIEIACHMBRAAxwgAIc0FAQCBCAAhzwUBAIIIACHQBQEAgggAIdEFAQCBCAAh0gVAAIMIACHTBUAAgwgAIdUGAABQACDWBgAAUAAgCeMEAADiCAAw5AQAALoEABDlBAAA4ggAMOYEAQDZBwAh6QRAANoHACH2BAEA2QcAIfcFAQDmBwAh-AVAANoHACH5BUAA8QcAIRQ6AQDmBwAh4wQAAOMIADDkBAAApAQAEOUEAADjCAAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh_QQgAOcHACGQBQEA2QcAIZEFAgCUCAAhnQUBANkHACG3BQEA8AcAIdQFAQDmBwAh-gUBAOYHACH7BQEA5gcAIfwFAQDmBwAh_QUBAOYHACH-BRAAwAgAIf8FEADACAAhgAYQAMAIACER4wQAAOQIADDkBAAAjgQAEOUEAADkCAAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh-gQBAOYHACH9BCAA5wcAIYIFAQDmBwAhnQUBANkHACGBBgEA5gcAIYIGAQDmBwAhgwYBAOYHACGEBgEA5gcAIYUGAQDmBwAhhgYBAOYHACGHBgEA8AcAIRIaAAC-CAAg4wQAAOUIADDkBAAAXgAQ5QQAAOUIADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH6BAEAgQgAIf0EIADsBwAhggUBAIEIACGdBQEAtQgAIYEGAQCBCAAhggYBAIEIACGDBgEAgQgAIYQGAQCBCAAhhQYBAIEIACGGBgEAgQgAIYcGAQCCCAAhFuMEAADmCAAw5AQAAPYDABDlBAAA5ggAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIfYEAQCTCAAh_QQgAOcHACGIBQAA5wiNBiL_BRAAwAgAIYgGAQDmBwAhiQYBAOYHACGKBgEA5gcAIYsGAQDmBwAhjQYQAMAIACGOBhAAwAgAIY8GEADACAAhkAYQAMAIACGRBgEA8AcAIZIGAQDwBwAhkwZAAPEHACGUBkAA8QcAIQcMAADcBwAgTQAA6QgAIE4AAOkIACDrBAAAAI0GAuwEAAAAjQYI7QQAAACNBgjyBAAA6AiNBiIHDAAA3AcAIE0AAOkIACBOAADpCAAg6wQAAACNBgLsBAAAAI0GCO0EAAAAjQYI8gQAAOgIjQYiBOsEAAAAjQYC7AQAAACNBgjtBAAAAI0GCPIEAADpCI0GIhPjBAAA6ggAMOQEAADeAwAQ5QQAAOoIADDmBAEA2QcAIekEQADaBwAh6gRAANoHACH2BAEA2QcAIZkFAADrCJcGIuAFAQDmBwAhlQYBAOYHACGYBgAA7AiYBiKaBgAA7QiaBiKbBgEA5gcAIZwGAACqCAAgnQYgAOcHACGeBkAA8QcAIZ8GQADxBwAhoAZAAPEHACGhBgEA8AcAIQcMAADcBwAgTQAA8wgAIE4AAPMIACDrBAAAAJcGAuwEAAAAlwYI7QQAAACXBgjyBAAA8giXBiIHDAAA3AcAIE0AAPEIACBOAADxCAAg6wQAAACYBgLsBAAAAJgGCO0EAAAAmAYI8gQAAPAImAYiBwwAANwHACBNAADvCAAgTgAA7wgAIOsEAAAAmgYC7AQAAACaBgjtBAAAAJoGCPIEAADuCJoGIgcMAADcBwAgTQAA7wgAIE4AAO8IACDrBAAAAJoGAuwEAAAAmgYI7QQAAACaBgjyBAAA7giaBiIE6wQAAACaBgLsBAAAAJoGCO0EAAAAmgYI8gQAAO8ImgYiBwwAANwHACBNAADxCAAgTgAA8QgAIOsEAAAAmAYC7AQAAACYBgjtBAAAAJgGCPIEAADwCJgGIgTrBAAAAJgGAuwEAAAAmAYI7QQAAACYBgjyBAAA8QiYBiIHDAAA3AcAIE0AAPMIACBOAADzCAAg6wQAAACXBgLsBAAAAJcGCO0EAAAAlwYI8gQAAPIIlwYiBOsEAAAAlwYC7AQAAACXBgjtBAAAAJcGCPIEAADzCJcGIgzjBAAA9AgAMOQEAADIAwAQ5QQAAPQIADDmBAEA2QcAIekEQADaBwAh6gRAANoHACH9BCAA5wcAIZAFAQDZBwAhmwUBANkHACGiBgIAlAgAIaMGAgCUCAAhpAYCAJQIACELCAEA5gcAIeMEAAD1CAAw5AQAALIDABDlBAAA9QgAMOYEAQDZBwAh6QRAANoHACHqBEAA2gcAIYgFAAD2CKkGIqUGAQDmBwAhpgYBAOYHACGnBgIAlAgAIQcMAADcBwAgTQAA-AgAIE4AAPgIACDrBAAAAKkGAuwEAAAAqQYI7QQAAACpBgjyBAAA9wipBiIHDAAA3AcAIE0AAPgIACBOAAD4CAAg6wQAAACpBgLsBAAAAKkGCO0EAAAAqQYI8gQAAPcIqQYiBOsEAAAAqQYC7AQAAACpBgjtBAAAAKkGCPIEAAD4CKkGIgsIAQCBCAAh4wQAAPkIADDkBAAAnwMAEOUEAAD5CAAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAhiAUAAPsIqQYipQYBAIEIACGmBgEAgQgAIacGAgD6CAAhCOsEAgAAAAHsBAIAAAAE7QQCAAAABO4EAgAAAAHvBAIAAAAB8AQCAAAAAfEEAgAAAAHyBAIA3AcAIQTrBAAAAKkGAuwEAAAAqQYI7QQAAACpBgjyBAAA-AipBiIN4wQAAPwIADDkBAAAmQMAEOUEAAD8CAAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAh9gQBAJMIACH9BCAA5wcAIZ0FAQDZBwAh-QVAANoHACH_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_cEAAAFACD4BAAABQAg-QQAAAUAIBPjBAAAmAkAMOQEAAD0AQAQ5QQAAJgJADDmBAEA2QcAIekEQADaBwAh6gRAANoHACH6BAEA5gcAIYgFAACZCcEGIrcFAQDwBwAh5wUBAOYHACHqBQEA5gcAIe0FIADnBwAh8AUBAPAHACHxBQEA8AcAIacGAgCUCAAhvAYBAOYHACG9BgEA8AcAIb4GAQDwBwAhvwYBAPAHACEHDAAA3AcAIE0AAJsJACBOAACbCQAg6wQAAADBBgLsBAAAAMEGCO0EAAAAwQYI8gQAAJoJwQYiBwwAANwHACBNAACbCQAgTgAAmwkAIOsEAAAAwQYC7AQAAADBBgjtBAAAAMEGCPIEAACaCcEGIgTrBAAAAMEGAuwEAAAAwQYI7QQAAADBBgjyBAAAmwnBBiIUDgAAngkAIOMEAACcCQAw5AQAACUAEOUEAACcCQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh-gQBAIEIACGIBQAAnQnBBiK3BQEAgggAIecFAQCBCAAh6gUBAIEIACHtBSAA7AcAIfAFAQCCCAAh8QUBAIIIACGnBgIA-ggAIbwGAQCBCAAhvQYBAIIIACG-BgEAgggAIb8GAQCCCAAhBOsEAAAAwQYC7AQAAADBBgjtBAAAAMEGCPIEAACbCcEGIgP3BAAAHwAg-AQAAB8AIPkEAAAfACAT4wQAAJ8JADDkBAAA3AEAEOUEAACfCQAw5gQBANkHACHpBEAA2gcAIeoEQADaBwAhgwUBAOYHACGIBQAAoQnJBiK3BQEA8AcAIeAFAQDmBwAhpwYCAJQIACGxBkAA8QcAIcEGAQDwBwAhwgYBAPAHACHDBgEA8AcAIcQGAQDwBwAhxgYAAKAJxgYixwZAANoHACHJBgEA8AcAIQcMAADcBwAgTQAApQkAIE4AAKUJACDrBAAAAMYGAuwEAAAAxgYI7QQAAADGBgjyBAAApAnGBiIHDAAA3AcAIE0AAKMJACBOAACjCQAg6wQAAADJBgLsBAAAAMkGCO0EAAAAyQYI8gQAAKIJyQYiBwwAANwHACBNAACjCQAgTgAAowkAIOsEAAAAyQYC7AQAAADJBgjtBAAAAMkGCPIEAACiCckGIgTrBAAAAMkGAuwEAAAAyQYI7QQAAADJBgjyBAAAownJBiIHDAAA3AcAIE0AAKUJACBOAAClCQAg6wQAAADGBgLsBAAAAMYGCO0EAAAAxgYI8gQAAKQJxgYiBOsEAAAAxgYC7AQAAADGBgjtBAAAAMYGCPIEAAClCcYGIhPjBAAApgkAMOQEAADJAQAQ5QQAAKYJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACGDBQEAgQgAIYgFAACoCckGIrcFAQCCCAAh4AUBAIEIACGnBgIA-ggAIbEGQACDCAAhwQYBAIIIACHCBgEAgggAIcMGAQCCCAAhxAYBAIIIACHGBgAApwnGBiLHBkAA4gcAIckGAQCCCAAhBOsEAAAAxgYC7AQAAADGBgjtBAAAAMYGCPIEAAClCcYGIgTrBAAAAMkGAuwEAAAAyQYI7QQAAADJBgjyBAAAownJBiIT4wQAAKkJADDkBAAAwwEAEOUEAACpCQAw5gQBANkHACHpBEAA8QcAIeoEQADxBwAh9gQBANkHACH6BAEA5gcAIYIFAQDmBwAhgQYBAOYHACGCBgEA5gcAIYMGAQDmBwAhhAYBAPAHACGFBgEA5gcAIYYGAQDwBwAhhwYBAOYHACHLBgAAqgnLBiLMBiAArggAIc0GIACuCAAhBwwAANwHACBNAACsCQAgTgAArAkAIOsEAAAAywYC7AQAAADLBgjtBAAAAMsGCPIEAACrCcsGIgcMAADcBwAgTQAArAkAIE4AAKwJACDrBAAAAMsGAuwEAAAAywYI7QQAAADLBgjyBAAAqwnLBiIE6wQAAADLBgLsBAAAAMsGCO0EAAAAywYI8gQAAKwJywYiCgEAAOMHACDjBAAArQkAMOQEAACiAQAQ5QQAAK0JADDmBAEAtQgAIekEQADiBwAh9gQBALUIACH3BQEAgQgAIfgFQADiBwAh-QVAAIMIACEfAQAAswkAIBMAALYJACAbAACxCQAgHAAA4QgAIB0AALIJACAgAAC0CQAgIQAAtQkAICYAAIwIACAnAADuBwAg4wQAAK4JADDkBAAATAAQ5QQAAK4JADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEArwkAIf0EIADsBwAhiAUAALAJjQYi_wUQAMcIACGIBgEAgQgAIYkGAQCBCAAhigYBAIEIACGLBgEAgQgAIY0GEADHCAAhjgYQAMcIACGPBhAAxwgAIZAGEADHCAAhkQYBAIIIACGSBgEAgggAIZMGQACDCAAhlAZAAIMIACEI6wQBAAAAAewEAQAAAAXtBAEAAAAF7gQBAAAAAe8EAQAAAAHwBAEAAAAB8QQBAAAAAfIEAQC3CQAhBOsEAAAAjQYC7AQAAACNBgjtBAAAAI0GCPIEAADpCI0GIhEaAAC-CAAgHAAA4QgAIOMEAADeCAAw5AQAAE4AEOUEAADeCAAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAhiAUAAOAI9gUinQUBALUIACG3BQEAgggAIcwFEADHCAAhzQUBAIEIACH0BQAA3wj0BSL2BQAAtggAINUGAABOACDWBgAATgAgFRoAAL4IACDjBAAAvAgAMOQEAABSABDlBAAAvAgAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhiAUAAL0IxQUinQUBALUIACHABQEAgggAIcEFAQCCCAAhwgUBAIIIACHDBQEAgggAIcUFQACDCAAhxgVAAIMIACHHBUAAgwgAIcgFAQCCCAAhyQUBAIIIACHVBgAAUgAg1gYAAFIAICMgAACLCAAgJgAAjAgAICcAAO4HACAyAACHCAAgMwAAiAgAIDQAAIkIACA1AACKCAAgNgAAjQgAIDcAAI4IACA4AACPCAAgOQAAkAgAIDoAAJEIACDjBAAAgAgAMOQEAABUABDlBAAAgAgAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh_QQgAOwHACH-BAEAgQgAIf8EAQCCCAAhgAUBAIIIACGBBUAAgwgAIYIFAQCCCAAhgwUBAIIIACGEBQEAgggAIYYFAACECIYFIogFAACFCIgFIokFQACDCAAhigVAAIMIACGLBUAAgwgAIYwFAgCGCAAh1QYAAFQAINYGAABUACASAQAAswkAIBoAAL4IACAfAADQCQAg4wQAAM8JADDkBAAAVgAQ5QQAAM8JADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEArwkAIf0EIADsBwAhnQUBALUIACH5BUAA4gcAIf8FEADHCAAhqQYBALUIACGqBgEAgQgAIdUGAABWACDWBgAAVgAgFBoAAL4IACDjBAAA5QgAMOQEAABeABDlBAAA5QgAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh_QQgAOwHACGCBQEAgQgAIZ0FAQC1CAAhgQYBAIEIACGCBgEAgQgAIYMGAQCBCAAhhAYBAIEIACGFBgEAgQgAIYYGAQCBCAAhhwYBAIIIACHVBgAAXgAg1gYAAF4AIAP3BAAAYAAg-AQAAGAAIPkEAABgACAI6wQBAAAAAewEAQAAAAXtBAEAAAAF7gQBAAAAAe8EAQAAAAHwBAEAAAAB8QQBAAAAAfIEAQC3CQAhFAEAAOMHACDjBAAAuAkAMOQEAACbAQAQ5QQAALgJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEAtQgAIZkFAAC5CZcGIuAFAQCBCAAhlQYBAIEIACGYBgAAugmYBiKaBgAAuwmaBiKbBgEAgQgAIZwGAAC2CAAgnQYgAOwHACGeBkAAgwgAIZ8GQACDCAAhoAZAAIMIACGhBgEAgggAIQTrBAAAAJcGAuwEAAAAlwYI7QQAAACXBgjyBAAA8wiXBiIE6wQAAACYBgLsBAAAAJgGCO0EAAAAmAYI8gQAAPEImAYiBOsEAAAAmgYC7AQAAACaBgjtBAAAAJoGCPIEAADvCJoGIhEBAACzCQAgCAAAvQm2BiLjBAAAvAkAMOQEAACSAQAQ5QQAALwJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEArwkAIfoEAQCBCAAh_gQBAIEIACGCBQEAgggAIYgFAAC-CbcGIpIGAQCCCAAhlQYBAIEIACG0BgEAgQgAIbcGQACDCAAhBOsEAAAAtgYC7AQAAAC2BgjtBAAAALYGCPIEAACOCbYGIgTrBAAAALcGAuwEAAAAtwYI7QQAAAC3BgjyBAAAjAm3BiIUAQAA4wcAIOMEAAC_CQAw5AQAAI8BABDlBAAAvwkAMOYEAQC1CAAh6QRAAIMIACHqBEAAgwgAIfYEAQC1CAAh-gQBAIEIACGCBQEAgQgAIYEGAQCBCAAhggYBAIEIACGDBgEAgQgAIYQGAQCCCAAhhQYBAIEIACGGBgEAgggAIYcGAQCBCAAhywYAAMAJywYizAYgAMEJACHNBiAAwQkAIQTrBAAAAMsGAuwEAAAAywYI7QQAAADLBgjyBAAArAnLBiIC6wQgAAAAAfIEIACwCAAhExEAAMcJACAiAADFCQAgJQAAxAkAICgAAMYJACDjBAAAwgkAMOQEAABzABDlBAAAwgkAMOYEAQC1CAAh6QRAAOIHACGNBQEAtQgAIY4FAQC1CAAhjwUBAK8JACGQBQEAtQgAIZEFAgD6CAAhkgUQAIYJACGUBQAAwwmUBSOVBQIAhggAIZYFAgCGCAAhlwUCAIYIACEE6wQAAACUBQPsBAAAAJQFCe0EAAAAlAUJ8gQAAJgIlAUjGgUAALMJACATAADXCQAgGAAA1QkAIBkAANYJACAaAADKCQAgKQAAjAgAIOMEAADSCQAw5AQAAEYAEOUEAADSCQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGIBQAA1AmbBSKZBQAA0wmZBSKbBQEAtQgAIZwFAQCvCQAhnQUBAK8JACGeBQEAgggAIZ8FAQCCCAAhoAUBAIIIACGhBQEAgggAIaIFAQCCCAAhowUBAK8JACHVBgAARgAg1gYAAEYAIBMRAADHCQAgGAAA1QkAICwAAIwIACAtAADXCQAgLgAA1wkAIOMEAADZCQAw5AQAAEEAEOUEAADZCQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGQBQEAtQgAIZsFAQC1CAAhogYCAPoIACGjBgIA-ggAIaQGAgD6CAAh1QYAAEEAINYGAABBACATEQAAxwkAIBgAANUJACAsAACMCAAgLQAA1wkAIC4AANcJACDjBAAA2QkAMOQEAABBABDlBAAA2QkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhkAUBALUIACGbBQEAtQgAIaIGAgD6CAAhowYCAPoIACGkBgIA-ggAIdUGAABBACDWBgAAQQAgHQkAAN0JACAXAADtBwAgLwAA1wkAIDAAAJcJACAxAAC2CQAg4wQAAOEJADDkBAAALQAQ5QQAAOEJADDmBAEAtQgAIegEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhgwUBAIEIACGEBQEAgQgAIYgFAADiCd8FIq4FAQCCCAAh1AUBAIEIACHVBQEAgggAIdYFAQCCCAAh1wUBAIIIACHYBRAAhgkAIdkFEADHCAAh2gUQAIYJACHbBQIA-ggAIdwFAgD6CAAh3QUCAPoIACHVBgAALQAg1gYAAC0AIBwaAADKCQAgIgAAxQkAICMAAMsJACAkAACzCQAgJQAAzAkAIOMEAADICQAw5AQAAGQAEOUEAADICQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGNBQEArwkAIY4FAQC1CAAhkQUCAPoIACGZBQAAyQmnBSKdBQEArwkAIaAFAQCCCAAhoQUBAIIIACGiBQEAgggAIaQFAQCvCQAhpQUBAK8JACGnBQIA-ggAIagFAgD6CAAhqQUCAIYIACGqBQIAhggAIasFAQCCCAAhrAUBAIIIACEE6wQAAACnBQLsBAAAAKcFCO0EAAAApwUI8gQAAKgIpwUiIQEAALMJACATAAC2CQAgGwAAsQkAIBwAAOEIACAdAACyCQAgIAAAtAkAICEAALUJACAmAACMCAAgJwAA7gcAIOMEAACuCQAw5AQAAEwAEOUEAACuCQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh9gQBAK8JACH9BCAA7AcAIYgFAACwCY0GIv8FEADHCAAhiAYBAIEIACGJBgEAgQgAIYoGAQCBCAAhiwYBAIEIACGNBhAAxwgAIY4GEADHCAAhjwYQAMcIACGQBhAAxwgAIZEGAQCCCAAhkgYBAIIIACGTBkAAgwgAIZQGQACDCAAh1QYAAEwAINYGAABMACAZEQAAxwkAIBoAAL4IACAmAACMCAAgOgEAgQgAIeMEAADNCQAw5AQAAGAAEOUEAADNCQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGQBQEAtQgAIZEFAgD6CAAhnQUBALUIACG3BQEAgggAIdQFAQCBCAAh-gUBAIEIACH7BQEAgQgAIfwFAQCBCAAh_QUBAIEIACH-BRAAxwgAIf8FEADHCAAhgAYQAMcIACHVBgAAYAAg1gYAAGAAIBoFAACzCQAgEwAA1wkAIBgAANUJACAZAADWCQAgGgAAygkAICkAAIwIACDjBAAA0gkAMOQEAABGABDlBAAA0gkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhiAUAANQJmwUimQUAANMJmQUimwUBALUIACGcBQEArwkAIZ0FAQCvCQAhngUBAIIIACGfBQEAgggAIaAFAQCCCAAhoQUBAIIIACGiBQEAgggAIaMFAQCvCQAh1QYAAEYAINYGAABGACAXEQAAxwkAIBoAAL4IACAmAACMCAAgOgEAgQgAIeMEAADNCQAw5AQAAGAAEOUEAADNCQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGQBQEAtQgAIZEFAgD6CAAhnQUBALUIACG3BQEAgggAIdQFAQCBCAAh-gUBAIEIACH7BQEAgQgAIfwFAQCBCAAh_QUBAIEIACH-BRAAxwgAIf8FEADHCAAhgAYQAMcIACED9gQBAAAAAZ0FAQAAAAGpBgEAAAABEAEAALMJACAaAAC-CAAgHwAA0AkAIOMEAADPCQAw5AQAAFYAEOUEAADPCQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh9gQBAK8JACH9BCAA7AcAIZ0FAQC1CAAh-QVAAOIHACH_BRAAxwgAIakGAQC1CAAhqgYBAIEIACEYHgAAiwgAIOMEAACECQAw5AQAAO4CABDlBAAAhAkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh-wQBAIEIACH9BCAA7AcAIYgFAACHCbQGIpkFAACFCawGIrcFAQCCCAAhvAUQAMcIACH4BUAAgwgAIawGEACGCQAhrQYQAIYJACGuBgIAhggAIa8GAgCGCAAhsAYCAIYIACGxBkAAgwgAIbIGIADsBwAh1QYAAO4CACDWBgAA7gIAIAKZBQAAAJkFAp0FAQAAAAEYBQAAswkAIBMAANcJACAYAADVCQAgGQAA1gkAIBoAAMoJACApAACMCAAg4wQAANIJADDkBAAARgAQ5QQAANIJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH9BCAA7AcAIYgFAADUCZsFIpkFAADTCZkFIpsFAQC1CAAhnAUBAK8JACGdBQEArwkAIZ4FAQCCCAAhnwUBAIIIACGgBQEAgggAIaEFAQCCCAAhogUBAIIIACGjBQEArwkAIQTrBAAAAJkFAuwEAAAAmQUI7QQAAACZBQjyBAAApAiZBSIE6wQAAACbBQLsBAAAAJsFCO0EAAAAmwUI8gQAAKIImwUiDxcAAO0HACAqAADuBwAgKwAA7gcAIOMEAADrBwAw5AQAAEoAEOUEAADrBwAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh-gQBAIEIACH7BAEAgQgAIfwEIADsBwAh_QQgAOwHACHVBgAASgAg1gYAAEoAIA8XAADtBwAgKgAA7gcAICsAAO4HACDjBAAA6wcAMOQEAABKABDlBAAA6wcAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh-wQBAIEIACH8BCAA7AcAIf0EIADsBwAh1QYAAEoAINYGAABKACAD9wQAAHMAIPgEAABzACD5BAAAcwAgApAFAQAAAAGbBQEAAAABEREAAMcJACAYAADVCQAgLAAAjAgAIC0AANcJACAuAADXCQAg4wQAANkJADDkBAAAQQAQ5QQAANkJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH9BCAA7AcAIZAFAQC1CAAhmwUBALUIACGiBgIA-ggAIaMGAgD6CAAhpAYCAPoIACEC5wQBAAAAAegEAQAAAAEKCQAA3QkAIBQAANwJACDjBAAA2wkAMOQEAAA1ABDlBAAA2wkAMOYEAQC1CAAh5wQBALUIACHoBAEAtQgAIekEQADiBwAh6gRAAOIHACELAQAA4wcAIBMAAOQHACDjBAAA4QcAMOQEAACNAQAQ5QQAAOEHADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEAtQgAIdUGAACNAQAg1gYAAI0BACAhCwAA5gkAIA8AAOcJACAQAADoCQAgEQAA6QkAIBIAAI0IACAVAADkBwAgFgAA6gkAIOMEAADkCQAw5AQAAB8AEOUEAADkCQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh-gQBAIEIACH9BCAA7AcAIYMFAQCBCAAhhAUBAIEIACGIBQAA5QntBSKtBQEArwkAIbcFAQCBCAAh2QUQAMcIACHaBRAAhgkAIekFAQCvCQAh6gUBAIEIACHrBQEAgQgAIe0FIADsBwAh7gUgAOwHACHvBSAA7AcAIfAFAQCCCAAh8QUBAIIIACHyBUAAgwgAIdUGAAAfACDWBgAAHwAgAugEAQAAAAH2BAEAAAABEAEAAOMHACAJAADdCQAg4wQAAN8JADDkBAAAMQAQ5QQAAN8JADDmBAEAtQgAIegEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfYEAQC1CAAhiAUAAOAJ5AUi3wUCAPoIACHgBQEAgggAIeEFAQCBCAAh4gUgAOwHACHkBQIAhggAIQTrBAAAAOQFAuwEAAAA5AUI7QQAAADkBQjyBAAA0QjkBSIbCQAA3QkAIBcAAO0HACAvAADXCQAgMAAAlwkAIDEAALYJACDjBAAA4QkAMOQEAAAtABDlBAAA4QkAMOYEAQC1CAAh6AQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGDBQEAgQgAIYQFAQCBCAAhiAUAAOIJ3wUirgUBAIIIACHUBQEAgQgAIdUFAQCCCAAh1gUBAIIIACHXBQEAgggAIdgFEACGCQAh2QUQAMcIACHaBRAAhgkAIdsFAgD6CAAh3AUCAPoIACHdBQIA-ggAIQTrBAAAAN8FAuwEAAAA3wUI7QQAAADfBQjyBAAAzQjfBSIPCQAA3QkAIOMEAADjCQAw5AQAACkAEOUEAADjCQAw5gQBALUIACHoBAEAtQgAIekEQADiBwAh6gRAAOIHACH9BCAA7AcAIYQFAQCBCAAhrwUCAPoIACHlBQEAgQgAIeYFAQCCCAAh5wUBAIIIACHoBSAA7AcAIR8LAADmCQAgDwAA5wkAIBAAAOgJACARAADpCQAgEgAAjQgAIBUAAOQHACAWAADqCQAg4wQAAOQJADDkBAAAHwAQ5QQAAOQJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH6BAEAgQgAIf0EIADsBwAhgwUBAIEIACGEBQEAgQgAIYgFAADlCe0FIq0FAQCvCQAhtwUBAIEIACHZBRAAxwgAIdoFEACGCQAh6QUBAK8JACHqBQEAgQgAIesFAQCBCAAh7QUgAOwHACHuBSAA7AcAIe8FIADsBwAh8AUBAIIIACHxBQEAgggAIfIFQACDCAAhBOsEAAAA7QUC7AQAAADtBQjtBAAAAO0FCPIEAADWCO0FIhEIAADwCQAgDQAA8QkAIA4AAJ4JACDjBAAA7gkAMOQEAAAJABDlBAAA7gkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh_QQgAMEJACGwBSAA7AcAIbcFAQCCCAAhuAUBAK8JACG6BQAA7wm6BSLVBgAACQAg1gYAAAkAIBYOAACeCQAg4wQAAJwJADDkBAAAJQAQ5QQAAJwJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH6BAEAgQgAIYgFAACdCcEGIrcFAQCCCAAh5wUBAIEIACHqBQEAgQgAIe0FIADsBwAh8AUBAIIIACHxBQEAgggAIacGAgD6CAAhvAYBAIEIACG9BgEAgggAIb4GAQCCCAAhvwYBAIIIACHVBgAAJQAg1gYAACUAIAP3BAAAKQAg-AQAACkAIPkEAAApACAD9wQAAC0AIPgEAAAtACD5BAAALQAgA_cEAAARACD4BAAAEQAg-QQAABEAIAKtBQEAAAABrgUBAAAAAQoLAADtCQAgDQAAtggAIOMEAADsCQAw5AQAABsAEOUEAADsCQAw5gQBALUIACGtBQEAtQgAIa4FAQCBCAAhrwUCAPoIACGwBSAA7AcAIREIAADwCQAgDQAA8QkAIA4AAJ4JACDjBAAA7gkAMOQEAAAJABDlBAAA7gkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh_QQgAMEJACGwBSAA7AcAIbcFAQCCCAAhuAUBAK8JACG6BQAA7wm6BSLVBgAACQAg1gYAAAkAIA8IAADwCQAgDQAA8QkAIA4AAJ4JACDjBAAA7gkAMOQEAAAJABDlBAAA7gkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh_QQgAMEJACGwBSAA7AcAIbcFAQCCCAAhuAUBAK8JACG6BQAA7wm6BSIE6wQAAAC6BQLsBAAAALoFCO0EAAAAugUI8gQAALIIugUiGgUAAOMHACAGAADwCQAgBwAAkQgAIAoAAOoJACALAAD2CQAg4wQAAPQJADDkBAAACwAQ5QQAAPQJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH6BAEAgQgAIf0EIADsBwAhgwUBAIIIACGEBQEAgggAIYgFAAD1CbsGIrcFAQCCCAAh6gUBAIIIACHtBSAA7AcAIfAFAQCCCAAh8QUBAIIIACGnBgIAhggAIbgGAQC1CAAhuQYBAK8JACHVBgAACwAg1gYAAAsAIAP3BAAAGwAg-AQAABsAIPkEAAAbACAICAAA8wkAIAkAAN0JACDjBAAA8gkAMOQEAAARABDlBAAA8gkAMOYEAQC1CAAh6AQBALUIACG4BQEAtQgAIRoFAADjBwAgBgAA8AkAIAcAAJEIACAKAADqCQAgCwAA9gkAIOMEAAD0CQAw5AQAAAsAEOUEAAD0CQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh-gQBAIEIACH9BCAA7AcAIYMFAQCCCAAhhAUBAIIIACGIBQAA9Qm7BiK3BQEAgggAIeoFAQCCCAAh7QUgAOwHACHwBQEAgggAIfEFAQCCCAAhpwYCAIYIACG4BgEAtQgAIbkGAQCvCQAh1QYAAAsAINYGAAALACAYBQAA4wcAIAYAAPAJACAHAACRCAAgCgAA6gkAIAsAAPYJACDjBAAA9AkAMOQEAAALABDlBAAA9AkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh_QQgAOwHACGDBQEAgggAIYQFAQCCCAAhiAUAAPUJuwYitwUBAIIIACHqBQEAgggAIe0FIADsBwAh8AUBAIIIACHxBQEAgggAIacGAgCGCAAhuAYBALUIACG5BgEArwkAIQTrBAAAALsGAuwEAAAAuwYI7QQAAAC7BgjyBAAAkwm7BiID9wQAAAkAIPgEAAAJACD5BAAACQAgApAFAQAAAAG7BgEAAAABCwQAAPkJACARAADHCQAg4wQAAPgJADDkBAAABQAQ5QQAAPgJADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACGQBQEAtQgAIZEFAgD6CAAhuwYBALUIACEMAQAA4wcAIBMAAJcJACDjBAAAlgkAMOQEAAADABDlBAAAlgkAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfYEAQC1CAAhkAYQAMcIACHVBgAAAwAg1gYAAAMAIAAAAAHaBgEAAAABAdoGQAAAAAEFRwAA-BIAIEgAAP4SACDXBgAA-RIAINgGAAD9EgAg3QYAAKoHACAFRwAA9hIAIEgAAPsSACDXBgAA9xIAINgGAAD6EgAg3QYAACEAIANHAAD4EgAg1wYAAPkSACDdBgAAqgcAIANHAAD2EgAg1wYAAPcSACDdBgAAIQAgAAAABUcAAPASACBIAAD0EgAg1wYAAPESACDYBgAA8xIAIN0GAAD6BgAgC0cAAIgKADBIAACNCgAw1wYAAIkKADDYBgAAigoAMNkGAACLCgAg2gYAAIwKADDbBgAAjAoAMNwGAACMCgAw3QYAAIwKADDeBgAAjgoAMN8GAACPCgAwBQkAAIIKACDmBAEAAAAB6AQBAAAAAekEQAAAAAHqBEAAAAABAgAAADcAIEcAAJMKACADAAAANwAgRwAAkwoAIEgAAJIKACABQAAA8hIAMAsJAADdCQAgFAAA3AkAIOMEAADbCQAw5AQAADUAEOUEAADbCQAw5gQBAAAAAecEAQC1CAAh6AQBALUIACHpBEAA4gcAIeoEQADiBwAh0QYAANoJACACAAAANwAgQAAAkgoAIAIAAACQCgAgQAAAkQoAIAjjBAAAjwoAMOQEAACQCgAQ5QQAAI8KADDmBAEAtQgAIecEAQC1CAAh6AQBALUIACHpBEAA4gcAIeoEQADiBwAhCOMEAACPCgAw5AQAAJAKABDlBAAAjwoAMOYEAQC1CAAh5wQBALUIACHoBAEAtQgAIekEQADiBwAh6gRAAOIHACEE5gQBAP0JACHoBAEA_QkAIekEQAD-CQAh6gRAAP4JACEFCQAAgAoAIOYEAQD9CQAh6AQBAP0JACHpBEAA_gkAIeoEQAD-CQAhBQkAAIIKACDmBAEAAAAB6AQBAAAAAekEQAAAAAHqBEAAAAABA0cAAPASACDXBgAA8RIAIN0GAAD6BgAgBEcAAIgKADDXBgAAiQoAMNkGAACLCgAg3QYAAIwKADAWIAAAjg8AICYAAI8PACAnAAClCwAgMgAAig8AIDMAAIsPACA0AACMDwAgNQAAjQ8AIDYAAJAPACA3AACRDwAgOAAAkg8AIDkAAJMPACA6AACUDwAg_wQAAKYLACCABQAApgsAIIEFAACmCwAgggUAAKYLACCDBQAApgsAIIQFAACmCwAgiQUAAKYLACCKBQAApgsAIIsFAACmCwAgjAUAAKYLACAAAAAAAdoGIAAAAAELRwAA7goAMEgAAPMKADDXBgAA7woAMNgGAADwCgAw2QYAAPEKACDaBgAA8goAMNsGAADyCgAw3AYAAPIKADDdBgAA8goAMN4GAAD0CgAw3wYAAPUKADALRwAA4woAMEgAAOcKADDXBgAA5AoAMNgGAADlCgAw2QYAAOYKACDaBgAAowoAMNsGAACjCgAw3AYAAKMKADDdBgAAowoAMN4GAADoCgAw3wYAAKYKADALRwAAnwoAMEgAAKQKADDXBgAAoAoAMNgGAAChCgAw2QYAAKIKACDaBgAAowoAMNsGAACjCgAw3AYAAKMKADDdBgAAowoAMN4GAAClCgAw3wYAAKYKADATBQAA4AoAIBMAAOEKACAYAADeCgAgGgAA3woAICkAAOIKACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABiAUAAACbBQKZBQAAAJkFApsFAQAAAAGdBQEAAAABngUBAAAAAZ8FAQAAAAGgBQEAAAABoQUBAAAAAaIFAQAAAAGjBQEAAAABAgAAAEgAIEcAAN0KACADAAAASAAgRwAA3QoAIEgAAKwKACABQAAA7xIAMBkFAACzCQAgEwAA1wkAIBgAANUJACAZAADWCQAgGgAAygkAICkAAIwIACDjBAAA0gkAMOQEAABGABDlBAAA0gkAMOYEAQAAAAHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGIBQAA1AmbBSKZBQAA0wmZBSKbBQEAtQgAIZwFAQCvCQAhnQUBAK8JACGeBQEAgggAIZ8FAQCCCAAhoAUBAIIIACGhBQEAgggAIaIFAQAAAAGjBQEArwkAIc8GAADRCQAgAgAAAEgAIEAAAKwKACACAAAApwoAIEAAAKgKACAS4wQAAKYKADDkBAAApwoAEOUEAACmCgAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGIBQAA1AmbBSKZBQAA0wmZBSKbBQEAtQgAIZwFAQCvCQAhnQUBAK8JACGeBQEAgggAIZ8FAQCCCAAhoAUBAIIIACGhBQEAgggAIaIFAQCCCAAhowUBAK8JACES4wQAAKYKADDkBAAApwoAEOUEAACmCgAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGIBQAA1AmbBSKZBQAA0wmZBSKbBQEAtQgAIZwFAQCvCQAhnQUBAK8JACGeBQEAgggAIZ8FAQCCCAAhoAUBAIIIACGhBQEAgggAIaIFAQCCCAAhowUBAK8JACEO5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGIBQAAqgqbBSKZBQAAqQqZBSKbBQEA_QkAIZ0FAQCrCgAhngUBAKsKACGfBQEAqwoAIaAFAQCrCgAhoQUBAKsKACGiBQEAqwoAIaMFAQCrCgAhAdoGAAAAmQUCAdoGAAAAmwUCAdoGAQAAAAETBQAArwoAIBMAALAKACAYAACtCgAgGgAArgoAICkAALEKACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYgFAACqCpsFIpkFAACpCpkFIpsFAQD9CQAhnQUBAKsKACGeBQEAqwoAIZ8FAQCrCgAhoAUBAKsKACGhBQEAqwoAIaIFAQCrCgAhowUBAKsKACEFRwAAvxIAIEgAAO0SACDXBgAAwBIAINgGAADsEgAg3QYAAJIHACAHRwAAvRIAIEgAAOoSACDXBgAAvhIAINgGAADpEgAg2wYAAEwAINwGAABMACDdBgAAoAEAIAdHAAC7EgAgSAAA5xIAINcGAAC8EgAg2AYAAOYSACDbBgAAVAAg3AYAAFQAIN0GAAD6BgAgC0cAAMkKADBIAADOCgAw1wYAAMoKADDYBgAAywoAMNkGAADMCgAg2gYAAM0KADDbBgAAzQoAMNwGAADNCgAw3QYAAM0KADDeBgAAzwoAMN8GAADQCgAwC0cAALIKADBIAAC3CgAw1wYAALMKADDYBgAAtAoAMNkGAAC1CgAg2gYAALYKADDbBgAAtgoAMNwGAAC2CgAw3QYAALYKADDeBgAAuAoAMN8GAAC5CgAwFxoAAMYKACAiAADFCgAgIwAAxwoAICQAAMgKACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABjgUBAAAAAZEFAgAAAAGZBQAAAKcFAp0FAQAAAAGgBQEAAAABoQUBAAAAAaIFAQAAAAGkBQEAAAABpQUBAAAAAacFAgAAAAGoBQIAAAABqQUCAAAAAaoFAgAAAAGrBQEAAAABrAUBAAAAAQIAAABmACBHAADECgAgAwAAAGYAIEcAAMQKACBIAAC_CgAgAUAAAOUSADAcGgAAygkAICIAAMUJACAjAADLCQAgJAAAswkAICUAAMwJACDjBAAAyAkAMOQEAABkABDlBAAAyAkAMOYEAQAAAAHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGNBQEArwkAIY4FAQC1CAAhkQUCAPoIACGZBQAAyQmnBSKdBQEArwkAIaAFAQCCCAAhoQUBAIIIACGiBQEAAAABpAUBAK8JACGlBQEArwkAIacFAgD6CAAhqAUCAPoIACGpBQIAhggAIaoFAgCGCAAhqwUBAIIIACGsBQEAgggAIQIAAABmACBAAAC_CgAgAgAAALoKACBAAAC7CgAgF-MEAAC5CgAw5AQAALoKABDlBAAAuQoAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhjQUBAK8JACGOBQEAtQgAIZEFAgD6CAAhmQUAAMkJpwUinQUBAK8JACGgBQEAgggAIaEFAQCCCAAhogUBAIIIACGkBQEArwkAIaUFAQCvCQAhpwUCAPoIACGoBQIA-ggAIakFAgCGCAAhqgUCAIYIACGrBQEAgggAIawFAQCCCAAhF-MEAAC5CgAw5AQAALoKABDlBAAAuQoAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhjQUBAK8JACGOBQEAtQgAIZEFAgD6CAAhmQUAAMkJpwUinQUBAK8JACGgBQEAgggAIaEFAQCCCAAhogUBAIIIACGkBQEArwkAIaUFAQCvCQAhpwUCAPoIACGoBQIA-ggAIakFAgCGCAAhqgUCAIYIACGrBQEAgggAIawFAQCCCAAhE-YEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhjgUBAP0JACGRBQIAvQoAIZkFAAC8CqcFIp0FAQCrCgAhoAUBAKsKACGhBQEAqwoAIaIFAQCrCgAhpAUBAKsKACGlBQEAqwoAIacFAgC9CgAhqAUCAL0KACGpBQIAvgoAIaoFAgC-CgAhqwUBAKsKACGsBQEAqwoAIQHaBgAAAKcFAgXaBgIAAAAB4AYCAAAAAeEGAgAAAAHiBgIAAAAB4wYCAAAAAQXaBgIAAAAB4AYCAAAAAeEGAgAAAAHiBgIAAAAB4wYCAAAAARcaAADBCgAgIgAAwAoAICMAAMIKACAkAADDCgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGOBQEA_QkAIZEFAgC9CgAhmQUAALwKpwUinQUBAKsKACGgBQEAqwoAIaEFAQCrCgAhogUBAKsKACGkBQEAqwoAIaUFAQCrCgAhpwUCAL0KACGoBQIAvQoAIakFAgC-CgAhqgUCAL4KACGrBQEAqwoAIawFAQCrCgAhBUcAANcSACBIAADjEgAg1wYAANgSACDYBgAA4hIAIN0GAABDACAHRwAA1RIAIEgAAOASACDXBgAA1hIAINgGAADfEgAg2wYAAEwAINwGAABMACDdBgAAoAEAIAdHAADTEgAgSAAA3RIAINcGAADUEgAg2AYAANwSACDbBgAAYAAg3AYAAGAAIN0GAABiACAHRwAA0RIAIEgAANoSACDXBgAA0hIAINgGAADZEgAg2wYAAFQAINwGAABUACDdBgAA-gYAIBcaAADGCgAgIgAAxQoAICMAAMcKACAkAADICgAg5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAY4FAQAAAAGRBQIAAAABmQUAAACnBQKdBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABpAUBAAAAAaUFAQAAAAGnBQIAAAABqAUCAAAAAakFAgAAAAGqBQIAAAABqwUBAAAAAawFAQAAAAEDRwAA1xIAINcGAADYEgAg3QYAAEMAIANHAADVEgAg1wYAANYSACDdBgAAoAEAIANHAADTEgAg1wYAANQSACDdBgAAYgAgA0cAANESACDXBgAA0hIAIN0GAAD6BgAgDhEAANwKACAiAADaCgAgKAAA2woAIOYEAQAAAAHpBEAAAAABjgUBAAAAAY8FAQAAAAGQBQEAAAABkQUCAAAAAZIFEAAAAAGUBQAAAJQFA5UFAgAAAAGWBQIAAAABlwUCAAAAAQIAAAB1ACBHAADZCgAgAwAAAHUAIEcAANkKACBIAADVCgAgAUAAANASADATEQAAxwkAICIAAMUJACAlAADECQAgKAAAxgkAIOMEAADCCQAw5AQAAHMAEOUEAADCCQAw5gQBAAAAAekEQADiBwAhjQUBALUIACGOBQEAtQgAIY8FAQCvCQAhkAUBALUIACGRBQIA-ggAIZIFEACGCQAhlAUAAMMJlAUjlQUCAIYIACGWBQIAhggAIZcFAgCGCAAhAgAAAHUAIEAAANUKACACAAAA0QoAIEAAANIKACAP4wQAANAKADDkBAAA0QoAEOUEAADQCgAw5gQBALUIACHpBEAA4gcAIY0FAQC1CAAhjgUBALUIACGPBQEArwkAIZAFAQC1CAAhkQUCAPoIACGSBRAAhgkAIZQFAADDCZQFI5UFAgCGCAAhlgUCAIYIACGXBQIAhggAIQ_jBAAA0AoAMOQEAADRCgAQ5QQAANAKADDmBAEAtQgAIekEQADiBwAhjQUBALUIACGOBQEAtQgAIY8FAQCvCQAhkAUBALUIACGRBQIA-ggAIZIFEACGCQAhlAUAAMMJlAUjlQUCAIYIACGWBQIAhggAIZcFAgCGCAAhC-YEAQD9CQAh6QRAAP4JACGOBQEA_QkAIY8FAQCrCgAhkAUBAP0JACGRBQIAvQoAIZIFEADTCgAhlAUAANQKlAUjlQUCAL4KACGWBQIAvgoAIZcFAgC-CgAhBdoGEAAAAAHgBhAAAAAB4QYQAAAAAeIGEAAAAAHjBhAAAAABAdoGAAAAlAUDDhEAANgKACAiAADWCgAgKAAA1woAIOYEAQD9CQAh6QRAAP4JACGOBQEA_QkAIY8FAQCrCgAhkAUBAP0JACGRBQIAvQoAIZIFEADTCgAhlAUAANQKlAUjlQUCAL4KACGWBQIAvgoAIZcFAgC-CgAhBUcAAMUSACBIAADOEgAg1wYAAMYSACDYBgAAzRIAIN0GAABDACAHRwAAwxIAIEgAAMsSACDXBgAAxBIAINgGAADKEgAg2wYAAEEAINwGAABBACDdBgAAQwAgBUcAAMESACBIAADIEgAg1wYAAMISACDYBgAAxxIAIN0GAAAvACAOEQAA3AoAICIAANoKACAoAADbCgAg5gQBAAAAAekEQAAAAAGOBQEAAAABjwUBAAAAAZAFAQAAAAGRBQIAAAABkgUQAAAAAZQFAAAAlAUDlQUCAAAAAZYFAgAAAAGXBQIAAAABA0cAAMUSACDXBgAAxhIAIN0GAABDACADRwAAwxIAINcGAADEEgAg3QYAAEMAIANHAADBEgAg1wYAAMISACDdBgAALwAgEwUAAOAKACATAADhCgAgGAAA3goAIBoAAN8KACApAADiCgAg5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAYgFAAAAmwUCmQUAAACZBQKbBQEAAAABnQUBAAAAAZ4FAQAAAAGfBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABowUBAAAAAQNHAAC_EgAg1wYAAMASACDdBgAAkgcAIANHAAC9EgAg1wYAAL4SACDdBgAAoAEAIANHAAC7EgAg1wYAALwSACDdBgAA-gYAIARHAADJCgAw1wYAAMoKADDZBgAAzAoAIN0GAADNCgAwBEcAALIKADDXBgAAswoAMNkGAAC1CgAg3QYAALYKADATBQAA4AoAIBMAAOEKACAZAADtCgAgGgAA3woAICkAAOIKACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABiAUAAACbBQKZBQAAAJkFApwFAQAAAAGdBQEAAAABngUBAAAAAZ8FAQAAAAGgBQEAAAABoQUBAAAAAaIFAQAAAAGjBQEAAAABAgAAAEgAIEcAAOwKACADAAAASAAgRwAA7AoAIEgAAOoKACABQAAAuhIAMAIAAABIACBAAADqCgAgAgAAAKcKACBAAADpCgAgDuYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhiAUAAKoKmwUimQUAAKkKmQUinAUBAKsKACGdBQEAqwoAIZ4FAQCrCgAhnwUBAKsKACGgBQEAqwoAIaEFAQCrCgAhogUBAKsKACGjBQEAqwoAIRMFAACvCgAgEwAAsAoAIBkAAOsKACAaAACuCgAgKQAAsQoAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhiAUAAKoKmwUimQUAAKkKmQUinAUBAKsKACGdBQEAqwoAIZ4FAQCrCgAhnwUBAKsKACGgBQEAqwoAIaEFAQCrCgAhogUBAKsKACGjBQEAqwoAIQdHAAC1EgAgSAAAuBIAINcGAAC2EgAg2AYAALcSACDbBgAASgAg3AYAAEoAIN0GAACSBwAgEwUAAOAKACATAADhCgAgGQAA7QoAIBoAAN8KACApAADiCgAg5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAYgFAAAAmwUCmQUAAACZBQKcBQEAAAABnQUBAAAAAZ4FAQAAAAGfBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABowUBAAAAAQNHAAC1EgAg1wYAALYSACDdBgAAkgcAIAwRAACdCwAgLAAAngsAIC0AAJ8LACAuAACgCwAg5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAZAFAQAAAAGiBgIAAAABowYCAAAAAaQGAgAAAAECAAAAQwAgRwAAnAsAIAMAAABDACBHAACcCwAgSAAA-AoAIAFAAAC0EgAwEhEAAMcJACAYAADVCQAgLAAAjAgAIC0AANcJACAuAADXCQAg4wQAANkJADDkBAAAQQAQ5QQAANkJADDmBAEAAAAB6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhkAUBALUIACGbBQEAtQgAIaIGAgD6CAAhowYCAPoIACGkBgIA-ggAIdAGAADYCQAgAgAAAEMAIEAAAPgKACACAAAA9goAIEAAAPcKACAM4wQAAPUKADDkBAAA9goAEOUEAAD1CgAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGQBQEAtQgAIZsFAQC1CAAhogYCAPoIACGjBgIA-ggAIaQGAgD6CAAhDOMEAAD1CgAw5AQAAPYKABDlBAAA9QoAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhkAUBALUIACGbBQEAtQgAIaIGAgD6CAAhowYCAPoIACGkBgIA-ggAIQjmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIZAFAQD9CQAhogYCAL0KACGjBgIAvQoAIaQGAgC9CgAhDBEAAPkKACAsAAD6CgAgLQAA-woAIC4AAPwKACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIZAFAQD9CQAhogYCAL0KACGjBgIAvQoAIaQGAgC9CgAhBUcAAKISACBIAACyEgAg1wYAAKMSACDYBgAAsRIAIN0GAAAvACALRwAAkQsAMEgAAJULADDXBgAAkgsAMNgGAACTCwAw2QYAAJQLACDaBgAAtgoAMNsGAAC2CgAw3AYAALYKADDdBgAAtgoAMN4GAACWCwAw3wYAALkKADALRwAAiAsAMEgAAIwLADDXBgAAiQsAMNgGAACKCwAw2QYAAIsLACDaBgAAzQoAMNsGAADNCgAw3AYAAM0KADDdBgAAzQoAMN4GAACNCwAw3wYAANAKADALRwAA_QoAMEgAAIELADDXBgAA_goAMNgGAAD_CgAw2QYAAIALACDaBgAAzQoAMNsGAADNCgAw3AYAAM0KADDdBgAAzQoAMN4GAACCCwAw3wYAANAKADAOEQAA3AoAICIAANoKACAlAACHCwAg5gQBAAAAAekEQAAAAAGNBQEAAAABjgUBAAAAAZAFAQAAAAGRBQIAAAABkgUQAAAAAZQFAAAAlAUDlQUCAAAAAZYFAgAAAAGXBQIAAAABAgAAAHUAIEcAAIYLACADAAAAdQAgRwAAhgsAIEgAAIQLACABQAAAsBIAMAIAAAB1ACBAAACECwAgAgAAANEKACBAAACDCwAgC-YEAQD9CQAh6QRAAP4JACGNBQEA_QkAIY4FAQD9CQAhkAUBAP0JACGRBQIAvQoAIZIFEADTCgAhlAUAANQKlAUjlQUCAL4KACGWBQIAvgoAIZcFAgC-CgAhDhEAANgKACAiAADWCgAgJQAAhQsAIOYEAQD9CQAh6QRAAP4JACGNBQEA_QkAIY4FAQD9CQAhkAUBAP0JACGRBQIAvQoAIZIFEADTCgAhlAUAANQKlAUjlQUCAL4KACGWBQIAvgoAIZcFAgC-CgAhBUcAAKsSACBIAACuEgAg1wYAAKwSACDYBgAArRIAIN0GAABIACAOEQAA3AoAICIAANoKACAlAACHCwAg5gQBAAAAAekEQAAAAAGNBQEAAAABjgUBAAAAAZAFAQAAAAGRBQIAAAABkgUQAAAAAZQFAAAAlAUDlQUCAAAAAZYFAgAAAAGXBQIAAAABA0cAAKsSACDXBgAArBIAIN0GAABIACAOEQAA3AoAICUAAIcLACAoAADbCgAg5gQBAAAAAekEQAAAAAGNBQEAAAABjwUBAAAAAZAFAQAAAAGRBQIAAAABkgUQAAAAAZQFAAAAlAUDlQUCAAAAAZYFAgAAAAGXBQIAAAABAgAAAHUAIEcAAJALACADAAAAdQAgRwAAkAsAIEgAAI8LACABQAAAqhIAMAIAAAB1ACBAAACPCwAgAgAAANEKACBAAACOCwAgC-YEAQD9CQAh6QRAAP4JACGNBQEA_QkAIY8FAQCrCgAhkAUBAP0JACGRBQIAvQoAIZIFEADTCgAhlAUAANQKlAUjlQUCAL4KACGWBQIAvgoAIZcFAgC-CgAhDhEAANgKACAlAACFCwAgKAAA1woAIOYEAQD9CQAh6QRAAP4JACGNBQEA_QkAIY8FAQCrCgAhkAUBAP0JACGRBQIAvQoAIZIFEADTCgAhlAUAANQKlAUjlQUCAL4KACGWBQIAvgoAIZcFAgC-CgAhDhEAANwKACAlAACHCwAgKAAA2woAIOYEAQAAAAHpBEAAAAABjQUBAAAAAY8FAQAAAAGQBQEAAAABkQUCAAAAAZIFEAAAAAGUBQAAAJQFA5UFAgAAAAGWBQIAAAABlwUCAAAAARcaAADGCgAgIwAAxwoAICQAAMgKACAlAACbCwAg5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAY0FAQAAAAGRBQIAAAABmQUAAACnBQKdBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABpAUBAAAAAaUFAQAAAAGnBQIAAAABqAUCAAAAAakFAgAAAAGqBQIAAAABqwUBAAAAAawFAQAAAAECAAAAZgAgRwAAmgsAIAMAAABmACBHAACaCwAgSAAAmAsAIAFAAACpEgAwAgAAAGYAIEAAAJgLACACAAAAugoAIEAAAJcLACAT5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGNBQEAqwoAIZEFAgC9CgAhmQUAALwKpwUinQUBAKsKACGgBQEAqwoAIaEFAQCrCgAhogUBAKsKACGkBQEAqwoAIaUFAQCrCgAhpwUCAL0KACGoBQIAvQoAIakFAgC-CgAhqgUCAL4KACGrBQEAqwoAIawFAQCrCgAhFxoAAMEKACAjAADCCgAgJAAAwwoAICUAAJkLACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIY0FAQCrCgAhkQUCAL0KACGZBQAAvAqnBSKdBQEAqwoAIaAFAQCrCgAhoQUBAKsKACGiBQEAqwoAIaQFAQCrCgAhpQUBAKsKACGnBQIAvQoAIagFAgC9CgAhqQUCAL4KACGqBQIAvgoAIasFAQCrCgAhrAUBAKsKACEHRwAApBIAIEgAAKcSACDXBgAApRIAINgGAACmEgAg2wYAAEYAINwGAABGACDdBgAASAAgFxoAAMYKACAjAADHCgAgJAAAyAoAICUAAJsLACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABjQUBAAAAAZEFAgAAAAGZBQAAAKcFAp0FAQAAAAGgBQEAAAABoQUBAAAAAaIFAQAAAAGkBQEAAAABpQUBAAAAAacFAgAAAAGoBQIAAAABqQUCAAAAAaoFAgAAAAGrBQEAAAABrAUBAAAAAQNHAACkEgAg1wYAAKUSACDdBgAASAAgDBEAAJ0LACAsAACeCwAgLQAAnwsAIC4AAKALACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABkAUBAAAAAaIGAgAAAAGjBgIAAAABpAYCAAAAAQNHAACiEgAg1wYAAKMSACDdBgAALwAgBEcAAJELADDXBgAAkgsAMNkGAACUCwAg3QYAALYKADAERwAAiAsAMNcGAACJCwAw2QYAAIsLACDdBgAAzQoAMARHAAD9CgAw1wYAAP4KADDZBgAAgAsAIN0GAADNCgAwBEcAAO4KADDXBgAA7woAMNkGAADxCgAg3QYAAPIKADAERwAA4woAMNcGAADkCgAw2QYAAOYKACDdBgAAowoAMARHAACfCgAw1wYAAKAKADDZBgAAogoAIN0GAACjCgAwAAAAAAAAAAAB2gZAAAAAAQHaBgAAAIYFAgHaBgAAAIgFAgdHAADsDgAgSAAA7w4AINcGAADtDgAg2AYAAO4OACDbBgAAAwAg3AYAAAMAIN0GAAD3AQAgB0cAAOcOACBIAADqDgAg1wYAAOgOACDYBgAA6Q4AINsGAACNAQAg3AYAAI0BACDdBgAAqgcAIAtHAADaDgAwSAAA3w4AMNcGAADbDgAw2AYAANwOADDZBgAA3Q4AINoGAADeDgAw2wYAAN4OADDcBgAA3g4AMN0GAADeDgAw3gYAAOAOADDfBgAA4Q4AMAtHAADMDgAwSAAA0Q4AMNcGAADNDgAw2AYAAM4OADDZBgAAzw4AINoGAADQDgAw2wYAANAOADDcBgAA0A4AMN0GAADQDgAw3gYAANIOADDfBgAA0w4AMAtHAAC-DgAwSAAAww4AMNcGAAC_DgAw2AYAAMAOADDZBgAAwQ4AINoGAADCDgAw2wYAAMIOADDcBgAAwg4AMN0GAADCDgAw3gYAAMQOADDfBgAAxQ4AMAtHAAC1DgAwSAAAuQ4AMNcGAAC2DgAw2AYAALcOADDZBgAAuA4AINoGAAC2CgAw2wYAALYKADDcBgAAtgoAMN0GAAC2CgAw3gYAALoOADDfBgAAuQoAMAtHAACsDgAwSAAAsA4AMNcGAACtDgAw2AYAAK4OADDZBgAArw4AINoGAACjCgAw2wYAAKMKADDcBgAAowoAMN0GAACjCgAw3gYAALEOADDfBgAApgoAMAtHAAChDgAwSAAApQ4AMNcGAACiDgAw2AYAAKMOADDZBgAApA4AINoGAACIDAAw2wYAAIgMADDcBgAAiAwAMN0GAACIDAAw3gYAAKYOADDfBgAAiwwAMAtHAACSDgAwSAAAlw4AMNcGAACTDgAw2AYAAJQOADDZBgAAlQ4AINoGAACWDgAw2wYAAJYOADDcBgAAlg4AMN0GAACWDgAw3gYAAJgOADDfBgAAmQ4AMAtHAACsDQAwSAAAsQ0AMNcGAACtDQAw2AYAAK4NADDZBgAArw0AINoGAACwDQAw2wYAALANADDcBgAAsA0AMN0GAACwDQAw3gYAALINADDfBgAAsw0AMAtHAACgDQAwSAAApQ0AMNcGAAChDQAw2AYAAKINADDZBgAAow0AINoGAACkDQAw2wYAAKQNADDcBgAApA0AMN0GAACkDQAw3gYAAKYNADDfBgAApw0AMAtHAAC7CwAwSAAAwAsAMNcGAAC8CwAw2AYAAL0LADDZBgAAvgsAINoGAAC_CwAw2wYAAL8LADDcBgAAvwsAMN0GAAC_CwAw3gYAAMELADDfBgAAwgsAMBMGAACfDQAgBwAAmw0AIAoAAJwNACALAACdDQAg5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAGDBQEAAAABhAUBAAAAAYgFAAAAuwYCtwUBAAAAAeoFAQAAAAHtBSAAAAAB8AUBAAAAAfEFAQAAAAGnBgIAAAABuQYBAAAAAQIAAAAPACBHAACeDQAgAwAAAA8AIEcAAJ4NACBIAADGCwAgAUAAAKESADAYBQAA4wcAIAYAAPAJACAHAACRCAAgCgAA6gkAIAsAAPYJACDjBAAA9AkAMOQEAAALABDlBAAA9AkAMOYEAQAAAAHpBEAA4gcAIeoEQADiBwAh-gQBAAAAAf0EIADsBwAhgwUBAIIIACGEBQEAgggAIYgFAAD1CbsGIrcFAQCCCAAh6gUBAAAAAe0FIADsBwAh8AUBAIIIACHxBQEAgggAIacGAgCGCAAhuAYBALUIACG5BgEArwkAIQIAAAAPACBAAADGCwAgAgAAAMMLACBAAADECwAgE-MEAADCCwAw5AQAAMMLABDlBAAAwgsAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh_QQgAOwHACGDBQEAgggAIYQFAQCCCAAhiAUAAPUJuwYitwUBAIIIACHqBQEAgggAIe0FIADsBwAh8AUBAIIIACHxBQEAgggAIacGAgCGCAAhuAYBALUIACG5BgEArwkAIRPjBAAAwgsAMOQEAADDCwAQ5QQAAMILADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH6BAEAgQgAIf0EIADsBwAhgwUBAIIIACGEBQEAgggAIYgFAAD1CbsGIrcFAQCCCAAh6gUBAIIIACHtBSAA7AcAIfAFAQCCCAAh8QUBAIIIACGnBgIAhggAIbgGAQC1CAAhuQYBAK8JACEP5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIYMFAQCrCgAhhAUBAKsKACGIBQAAxQu7BiK3BQEAqwoAIeoFAQCrCgAh7QUgAJsKACHwBQEAqwoAIfEFAQCrCgAhpwYCAL4KACG5BgEAqwoAIQHaBgAAALsGAhMGAADHCwAgBwAAyAsAIAoAAMkLACALAADKCwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIYMFAQCrCgAhhAUBAKsKACGIBQAAxQu7BiK3BQEAqwoAIeoFAQCrCgAh7QUgAJsKACHwBQEAqwoAIfEFAQCrCgAhpwYCAL4KACG5BgEAqwoAIQdHAADlEQAgSAAAnxIAINcGAADmEQAg2AYAAJ4SACDbBgAACwAg3AYAAAsAIN0GAAAPACALRwAAkA0AMEgAAJQNADDXBgAAkQ0AMNgGAACSDQAw2QYAAJMNACDaBgAAvwsAMNsGAAC_CwAw3AYAAL8LADDdBgAAvwsAMN4GAACVDQAw3wYAAMILADALRwAAhQ0AMEgAAIkNADDXBgAAhg0AMNgGAACHDQAw2QYAAIgNACDaBgAA8QsAMNsGAADxCwAw3AYAAPELADDdBgAA8QsAMN4GAACKDQAw3wYAAPQLADALRwAAywsAMEgAANALADDXBgAAzAsAMNgGAADNCwAw2QYAAM4LACDaBgAAzwsAMNsGAADPCwAw3AYAAM8LADDdBgAAzwsAMN4GAADRCwAw3wYAANILADAKDQAAgw0AIA4AAIQNACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAbAFIAAAAAG3BQEAAAABugUAAAC6BQICAAAAFgAgRwAAgg0AIAMAAAAWACBHAACCDQAgSAAA1wsAIAFAAACdEgAwDwgAAPAJACANAADxCQAgDgAAngkAIOMEAADuCQAw5AQAAAkAEOUEAADuCQAw5gQBAAAAAekEQADiBwAh6gRAAOIHACH6BAEAAAAB_QQgAMEJACGwBSAA7AcAIbcFAQCCCAAhuAUBAK8JACG6BQAA7wm6BSICAAAAFgAgQAAA1wsAIAIAAADTCwAgQAAA1AsAIAzjBAAA0gsAMOQEAADTCwAQ5QQAANILADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH6BAEAgQgAIf0EIADBCQAhsAUgAOwHACG3BQEAgggAIbgFAQCvCQAhugUAAO8JugUiDOMEAADSCwAw5AQAANMLABDlBAAA0gsAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh_QQgAMEJACGwBSAA7AcAIbcFAQCCCAAhuAUBAK8JACG6BQAA7wm6BSII5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAA1gsAIbAFIACbCgAhtwUBAKsKACG6BQAA1Qu6BSIB2gYAAAC6BQIB2gYgAAAAAQoNAADYCwAgDgAA2QsAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgANYLACGwBSAAmwoAIbcFAQCrCgAhugUAANULugUiC0cAAPYMADBIAAD7DAAw1wYAAPcMADDYBgAA-AwAMNkGAAD5DAAg2gYAAPoMADDbBgAA-gwAMNwGAAD6DAAw3QYAAPoMADDeBgAA_AwAMN8GAAD9DAAwC0cAANoLADBIAADfCwAw1wYAANsLADDYBgAA3AsAMNkGAADdCwAg2gYAAN4LADDbBgAA3gsAMNwGAADeCwAw3QYAAN4LADDeBgAA4AsAMN8GAADhCwAwGg8AAPAMACAQAADxDAAgEQAA8gwAIBIAAPMMACAVAAD0DAAgFgAA9QwAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABgwUBAAAAAYQFAQAAAAGIBQAAAO0FArcFAQAAAAHZBRAAAAAB2gUQAAAAAekFAQAAAAHqBQEAAAAB6wUBAAAAAe0FIAAAAAHuBSAAAAAB7wUgAAAAAfAFAQAAAAHxBQEAAAAB8gVAAAAAAQIAAAAhACBHAADvDAAgAwAAACEAIEcAAO8MACBIAADmCwAgAUAAAJwSADAfCwAA5gkAIA8AAOcJACAQAADoCQAgEQAA6QkAIBIAAI0IACAVAADkBwAgFgAA6gkAIOMEAADkCQAw5AQAAB8AEOUEAADkCQAw5gQBAAAAAekEQADiBwAh6gRAAOIHACH6BAEAgQgAIf0EIADsBwAhgwUBAIEIACGEBQEAgQgAIYgFAADlCe0FIq0FAQCvCQAhtwUBAIEIACHZBRAAxwgAIdoFEACGCQAh6QUBAK8JACHqBQEAAAAB6wUBAIEIACHtBSAA7AcAIe4FIADsBwAh7wUgAOwHACHwBQEAgggAIfEFAQCCCAAh8gVAAIMIACECAAAAIQAgQAAA5gsAIAIAAADiCwAgQAAA4wsAIBjjBAAA4QsAMOQEAADiCwAQ5QQAAOELADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH6BAEAgQgAIf0EIADsBwAhgwUBAIEIACGEBQEAgQgAIYgFAADlCe0FIq0FAQCvCQAhtwUBAIEIACHZBRAAxwgAIdoFEACGCQAh6QUBAK8JACHqBQEAgQgAIesFAQCBCAAh7QUgAOwHACHuBSAA7AcAIe8FIADsBwAh8AUBAIIIACHxBQEAgggAIfIFQACDCAAhGOMEAADhCwAw5AQAAOILABDlBAAA4QsAMOYEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfoEAQCBCAAh_QQgAOwHACGDBQEAgQgAIYQFAQCBCAAhiAUAAOUJ7QUirQUBAK8JACG3BQEAgQgAIdkFEADHCAAh2gUQAIYJACHpBQEArwkAIeoFAQCBCAAh6wUBAIEIACHtBSAA7AcAIe4FIADsBwAh7wUgAOwHACHwBQEAgggAIfEFAQCCCAAh8gVAAIMIACEU5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIYMFAQD9CQAhhAUBAP0JACGIBQAA5QvtBSK3BQEA_QkAIdkFEADkCwAh2gUQANMKACHpBQEAqwoAIeoFAQD9CQAh6wUBAP0JACHtBSAAmwoAIe4FIACbCgAh7wUgAJsKACHwBQEAqwoAIfEFAQCrCgAh8gVAAKwLACEF2gYQAAAAAeAGEAAAAAHhBhAAAAAB4gYQAAAAAeMGEAAAAAEB2gYAAADtBQIaDwAA5wsAIBAAAOgLACARAADpCwAgEgAA6gsAIBUAAOsLACAWAADsCwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIYMFAQD9CQAhhAUBAP0JACGIBQAA5QvtBSK3BQEA_QkAIdkFEADkCwAh2gUQANMKACHpBQEAqwoAIeoFAQD9CQAh6wUBAP0JACHtBSAAmwoAIe4FIACbCgAh7wUgAJsKACHwBQEAqwoAIfEFAQCrCgAh8gVAAKwLACEHRwAA9BEAIEgAAJoSACDXBgAA9REAINgGAACZEgAg2wYAACUAINwGAAAlACDdBgAA3wEAIAtHAADjDAAwSAAA6AwAMNcGAADkDAAw2AYAAOUMADDZBgAA5gwAINoGAADnDAAw2wYAAOcMADDcBgAA5wwAMN0GAADnDAAw3gYAAOkMADDfBgAA6gwAMAtHAACTDAAwSAAAmAwAMNcGAACUDAAw2AYAAJUMADDZBgAAlgwAINoGAACXDAAw2wYAAJcMADDcBgAAlwwAMN0GAACXDAAw3gYAAJkMADDfBgAAmgwAMAtHAACEDAAwSAAAiQwAMNcGAACFDAAw2AYAAIYMADDZBgAAhwwAINoGAACIDAAw2wYAAIgMADDcBgAAiAwAMN0GAACIDAAw3gYAAIoMADDfBgAAiwwAMAtHAAD7CwAwSAAA_wsAMNcGAAD8CwAw2AYAAP0LADDZBgAA_gsAINoGAACMCgAw2wYAAIwKADDcBgAAjAoAMN0GAACMCgAw3gYAAIAMADDfBgAAjwoAMAtHAADtCwAwSAAA8gsAMNcGAADuCwAw2AYAAO8LADDZBgAA8AsAINoGAADxCwAw2wYAAPELADDcBgAA8QsAMN0GAADxCwAw3gYAAPMLADDfBgAA9AsAMAMIAAD6CwAg5gQBAAAAAbgFAQAAAAECAAAAEwAgRwAA-QsAIAMAAAATACBHAAD5CwAgSAAA9wsAIAFAAACYEgAwCAgAAPMJACAJAADdCQAg4wQAAPIJADDkBAAAEQAQ5QQAAPIJADDmBAEAAAAB6AQBALUIACG4BQEAtQgAIQIAAAATACBAAAD3CwAgAgAAAPULACBAAAD2CwAgBuMEAAD0CwAw5AQAAPULABDlBAAA9AsAMOYEAQC1CAAh6AQBALUIACG4BQEAtQgAIQbjBAAA9AsAMOQEAAD1CwAQ5QQAAPQLADDmBAEAtQgAIegEAQC1CAAhuAUBALUIACEC5gQBAP0JACG4BQEA_QkAIQMIAAD4CwAg5gQBAP0JACG4BQEA_QkAIQVHAACTEgAgSAAAlhIAINcGAACUEgAg2AYAAJUSACDdBgAADwAgAwgAAPoLACDmBAEAAAABuAUBAAAAAQNHAACTEgAg1wYAAJQSACDdBgAADwAgBRQAAIEKACDmBAEAAAAB5wQBAAAAAekEQAAAAAHqBEAAAAABAgAAADcAIEcAAIMMACADAAAANwAgRwAAgwwAIEgAAIIMACABQAAAkhIAMAIAAAA3ACBAAACCDAAgAgAAAJAKACBAAACBDAAgBOYEAQD9CQAh5wQBAP0JACHpBEAA_gkAIeoEQAD-CQAhBRQAAP8JACDmBAEA_QkAIecEAQD9CQAh6QRAAP4JACHqBEAA_gkAIQUUAACBCgAg5gQBAAAAAecEAQAAAAHpBEAAAAAB6gRAAAAAAQsBAACSDAAg5gQBAAAAAekEQAAAAAHqBEAAAAAB9gQBAAAAAYgFAAAA5AUC3wUCAAAAAeAFAQAAAAHhBQEAAAAB4gUgAAAAAeQFAgAAAAECAAAAMwAgRwAAkQwAIAMAAAAzACBHAACRDAAgSAAAjwwAIAFAAACREgAwEQEAAOMHACAJAADdCQAg4wQAAN8JADDkBAAAMQAQ5QQAAN8JADDmBAEAAAAB6AQBALUIACHpBEAA4gcAIeoEQADiBwAh9gQBALUIACGIBQAA4AnkBSLfBQIA-ggAIeAFAQCCCAAh4QUBAIEIACHiBSAA7AcAIeQFAgCGCAAh0gYAAN4JACACAAAAMwAgQAAAjwwAIAIAAACMDAAgQAAAjQwAIA7jBAAAiwwAMOQEAACMDAAQ5QQAAIsMADDmBAEAtQgAIegEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfYEAQC1CAAhiAUAAOAJ5AUi3wUCAPoIACHgBQEAgggAIeEFAQCBCAAh4gUgAOwHACHkBQIAhggAIQ7jBAAAiwwAMOQEAACMDAAQ5QQAAIsMADDmBAEAtQgAIegEAQC1CAAh6QRAAOIHACHqBEAA4gcAIfYEAQC1CAAhiAUAAOAJ5AUi3wUCAPoIACHgBQEAgggAIeEFAQCBCAAh4gUgAOwHACHkBQIAhggAIQrmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH2BAEA_QkAIYgFAACODOQFIt8FAgC9CgAh4AUBAKsKACHhBQEA_QkAIeIFIACbCgAh5AUCAL4KACEB2gYAAADkBQILAQAAkAwAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQD9CQAhiAUAAI4M5AUi3wUCAL0KACHgBQEAqwoAIeEFAQD9CQAh4gUgAJsKACHkBQIAvgoAIQVHAACMEgAgSAAAjxIAINcGAACNEgAg2AYAAI4SACDdBgAA-gYAIAsBAACSDAAg5gQBAAAAAekEQAAAAAHqBEAAAAAB9gQBAAAAAYgFAAAA5AUC3wUCAAAAAeAFAQAAAAHhBQEAAAAB4gUgAAAAAeQFAgAAAAEDRwAAjBIAINcGAACNEgAg3QYAAPoGACAWFwAA3wwAIC8AAOAMACAwAADhDAAgMQAA4gwAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGDBQEAAAABhAUBAAAAAYgFAAAA3wUCrgUBAAAAAdQFAQAAAAHVBQEAAAAB1gUBAAAAAdcFAQAAAAHYBRAAAAAB2QUQAAAAAdoFEAAAAAHbBQIAAAAB3AUCAAAAAd0FAgAAAAECAAAALwAgRwAA3gwAIAMAAAAvACBHAADeDAAgSAAAngwAIAFAAACLEgAwGwkAAN0JACAXAADtBwAgLwAA1wkAIDAAAJcJACAxAAC2CQAg4wQAAOEJADDkBAAALQAQ5QQAAOEJADDmBAEAAAAB6AQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGDBQEAgQgAIYQFAQCBCAAhiAUAAOIJ3wUirgUBAIIIACHUBQEAgQgAIdUFAQCCCAAh1gUBAIIIACHXBQEAgggAIdgFEACGCQAh2QUQAMcIACHaBRAAhgkAIdsFAgD6CAAh3AUCAPoIACHdBQIA-ggAIQIAAAAvACBAAACeDAAgAgAAAJsMACBAAACcDAAgFuMEAACaDAAw5AQAAJsMABDlBAAAmgwAMOYEAQC1CAAh6AQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGDBQEAgQgAIYQFAQCBCAAhiAUAAOIJ3wUirgUBAIIIACHUBQEAgQgAIdUFAQCCCAAh1gUBAIIIACHXBQEAgggAIdgFEACGCQAh2QUQAMcIACHaBRAAhgkAIdsFAgD6CAAh3AUCAPoIACHdBQIA-ggAIRbjBAAAmgwAMOQEAACbDAAQ5QQAAJoMADDmBAEAtQgAIegEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhgwUBAIEIACGEBQEAgQgAIYgFAADiCd8FIq4FAQCCCAAh1AUBAIEIACHVBQEAgggAIdYFAQCCCAAh1wUBAIIIACHYBRAAhgkAIdkFEADHCAAh2gUQAIYJACHbBQIA-ggAIdwFAgD6CAAh3QUCAPoIACES5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGDBQEA_QkAIYQFAQD9CQAhiAUAAJ0M3wUirgUBAKsKACHUBQEA_QkAIdUFAQCrCgAh1gUBAKsKACHXBQEAqwoAIdgFEADTCgAh2QUQAOQLACHaBRAA0woAIdsFAgC9CgAh3AUCAL0KACHdBQIAvQoAIQHaBgAAAN8FAhYXAACfDAAgLwAAoAwAIDAAAKEMACAxAACiDAAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGDBQEA_QkAIYQFAQD9CQAhiAUAAJ0M3wUirgUBAKsKACHUBQEA_QkAIdUFAQCrCgAh1gUBAKsKACHXBQEAqwoAIdgFEADTCgAh2QUQAOQLACHaBRAA0woAIdsFAgC9CgAh3AUCAL0KACHdBQIAvQoAIQtHAADTDAAwSAAA1wwAMNcGAADUDAAw2AYAANUMADDZBgAA1gwAINoGAADyCgAw2wYAAPIKADDcBgAA8goAMN0GAADyCgAw3gYAANgMADDfBgAA9QoAMAtHAADKDAAwSAAAzgwAMNcGAADLDAAw2AYAAMwMADDZBgAAzQwAINoGAADNCgAw2wYAAM0KADDcBgAAzQoAMN0GAADNCgAw3gYAAM8MADDfBgAA0AoAMAtHAAC8DAAwSAAAwQwAMNcGAAC9DAAw2AYAAL4MADDZBgAAvwwAINoGAADADAAw2wYAAMAMADDcBgAAwAwAMN0GAADADAAw3gYAAMIMADDfBgAAwwwAMAtHAACjDAAwSAAAqAwAMNcGAACkDAAw2AYAAKUMADDZBgAApgwAINoGAACnDAAw2wYAAKcMADDcBgAApwwAMN0GAACnDAAw3gYAAKkMADDfBgAAqgwAMBIaAAC6DAAgJgAAuwwAIDoBAAAAAeYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGRBQIAAAABnQUBAAAAAbcFAQAAAAHUBQEAAAAB-gUBAAAAAfsFAQAAAAH8BQEAAAAB_QUBAAAAAf4FEAAAAAH_BRAAAAABgAYQAAAAAQIAAABiACBHAAC5DAAgAwAAAGIAIEcAALkMACBIAACtDAAgAUAAAIoSADAXEQAAxwkAIBoAAL4IACAmAACMCAAgOgEAgQgAIeMEAADNCQAw5AQAAGAAEOUEAADNCQAw5gQBAAAAAekEQADiBwAh6gRAAOIHACH9BCAA7AcAIZAFAQC1CAAhkQUCAPoIACGdBQEAtQgAIbcFAQCCCAAh1AUBAIEIACH6BQEAgQgAIfsFAQCBCAAh_AUBAIEIACH9BQEAgQgAIf4FEADHCAAh_wUQAMcIACGABhAAxwgAIQIAAABiACBAAACtDAAgAgAAAKsMACBAAACsDAAgFDoBAIEIACHjBAAAqgwAMOQEAACrDAAQ5QQAAKoMADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH9BCAA7AcAIZAFAQC1CAAhkQUCAPoIACGdBQEAtQgAIbcFAQCCCAAh1AUBAIEIACH6BQEAgQgAIfsFAQCBCAAh_AUBAIEIACH9BQEAgQgAIf4FEADHCAAh_wUQAMcIACGABhAAxwgAIRQ6AQCBCAAh4wQAAKoMADDkBAAAqwwAEOUEAACqDAAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh_QQgAOwHACGQBQEAtQgAIZEFAgD6CAAhnQUBALUIACG3BQEAgggAIdQFAQCBCAAh-gUBAIEIACH7BQEAgQgAIfwFAQCBCAAh_QUBAIEIACH-BRAAxwgAIf8FEADHCAAhgAYQAMcIACEQOgEA_QkAIeYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhkQUCAL0KACGdBQEA_QkAIbcFAQCrCgAh1AUBAP0JACH6BQEA_QkAIfsFAQD9CQAh_AUBAP0JACH9BQEA_QkAIf4FEADkCwAh_wUQAOQLACGABhAA5AsAIRIaAACuDAAgJgAArwwAIDoBAP0JACHmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIZEFAgC9CgAhnQUBAP0JACG3BQEAqwoAIdQFAQD9CQAh-gUBAP0JACH7BQEA_QkAIfwFAQD9CQAh_QUBAP0JACH-BRAA5AsAIf8FEADkCwAhgAYQAOQLACEFRwAAhBIAIEgAAIgSACDXBgAAhRIAINgGAACHEgAg3QYAAKABACALRwAAsAwAMEgAALQMADDXBgAAsQwAMNgGAACyDAAw2QYAALMMACDaBgAAtgoAMNsGAAC2CgAw3AYAALYKADDdBgAAtgoAMN4GAAC1DAAw3wYAALkKADAXGgAAxgoAICIAAMUKACAkAADICgAgJQAAmwsAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGNBQEAAAABjgUBAAAAAZEFAgAAAAGZBQAAAKcFAp0FAQAAAAGgBQEAAAABoQUBAAAAAaIFAQAAAAGlBQEAAAABpwUCAAAAAagFAgAAAAGpBQIAAAABqgUCAAAAAasFAQAAAAGsBQEAAAABAgAAAGYAIEcAALgMACADAAAAZgAgRwAAuAwAIEgAALcMACABQAAAhhIAMAIAAABmACBAAAC3DAAgAgAAALoKACBAAAC2DAAgE-YEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhjQUBAKsKACGOBQEA_QkAIZEFAgC9CgAhmQUAALwKpwUinQUBAKsKACGgBQEAqwoAIaEFAQCrCgAhogUBAKsKACGlBQEAqwoAIacFAgC9CgAhqAUCAL0KACGpBQIAvgoAIaoFAgC-CgAhqwUBAKsKACGsBQEAqwoAIRcaAADBCgAgIgAAwAoAICQAAMMKACAlAACZCwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGNBQEAqwoAIY4FAQD9CQAhkQUCAL0KACGZBQAAvAqnBSKdBQEAqwoAIaAFAQCrCgAhoQUBAKsKACGiBQEAqwoAIaUFAQCrCgAhpwUCAL0KACGoBQIAvQoAIakFAgC-CgAhqgUCAL4KACGrBQEAqwoAIawFAQCrCgAhFxoAAMYKACAiAADFCgAgJAAAyAoAICUAAJsLACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABjQUBAAAAAY4FAQAAAAGRBQIAAAABmQUAAACnBQKdBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABpQUBAAAAAacFAgAAAAGoBQIAAAABqQUCAAAAAaoFAgAAAAGrBQEAAAABrAUBAAAAARIaAAC6DAAgJgAAuwwAIDoBAAAAAeYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGRBQIAAAABnQUBAAAAAbcFAQAAAAHUBQEAAAAB-gUBAAAAAfsFAQAAAAH8BQEAAAAB_QUBAAAAAf4FEAAAAAH_BRAAAAABgAYQAAAAAQNHAACEEgAg1wYAAIUSACDdBgAAoAEAIARHAACwDAAw1wYAALEMADDZBgAAswwAIN0GAAC2CgAwBgQAAMkMACDmBAEAAAAB6QRAAAAAAeoEQAAAAAGRBQIAAAABuwYBAAAAAQIAAAAHACBHAADIDAAgAwAAAAcAIEcAAMgMACBIAADGDAAgAUAAAIMSADAMBAAA-QkAIBEAAMcJACDjBAAA-AkAMOQEAAAFABDlBAAA-AkAMOYEAQAAAAHpBEAA4gcAIeoEQADiBwAhkAUBALUIACGRBQIA-ggAIbsGAQC1CAAh1AYAAPcJACACAAAABwAgQAAAxgwAIAIAAADEDAAgQAAAxQwAIAnjBAAAwwwAMOQEAADEDAAQ5QQAAMMMADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACGQBQEAtQgAIZEFAgD6CAAhuwYBALUIACEJ4wQAAMMMADDkBAAAxAwAEOUEAADDDAAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAhkAUBALUIACGRBQIA-ggAIbsGAQC1CAAhBeYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIZEFAgC9CgAhuwYBAP0JACEGBAAAxwwAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIZEFAgC9CgAhuwYBAP0JACEFRwAA_hEAIEgAAIESACDXBgAA_xEAINgGAACAEgAg3QYAAPcBACAGBAAAyQwAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAZEFAgAAAAG7BgEAAAABA0cAAP4RACDXBgAA_xEAIN0GAAD3AQAgDiIAANoKACAlAACHCwAgKAAA2woAIOYEAQAAAAHpBEAAAAABjQUBAAAAAY4FAQAAAAGPBQEAAAABkQUCAAAAAZIFEAAAAAGUBQAAAJQFA5UFAgAAAAGWBQIAAAABlwUCAAAAAQIAAAB1ACBHAADSDAAgAwAAAHUAIEcAANIMACBIAADRDAAgAUAAAP0RADACAAAAdQAgQAAA0QwAIAIAAADRCgAgQAAA0AwAIAvmBAEA_QkAIekEQAD-CQAhjQUBAP0JACGOBQEA_QkAIY8FAQCrCgAhkQUCAL0KACGSBRAA0woAIZQFAADUCpQFI5UFAgC-CgAhlgUCAL4KACGXBQIAvgoAIQ4iAADWCgAgJQAAhQsAICgAANcKACDmBAEA_QkAIekEQAD-CQAhjQUBAP0JACGOBQEA_QkAIY8FAQCrCgAhkQUCAL0KACGSBRAA0woAIZQFAADUCpQFI5UFAgC-CgAhlgUCAL4KACGXBQIAvgoAIQ4iAADaCgAgJQAAhwsAICgAANsKACDmBAEAAAAB6QRAAAAAAY0FAQAAAAGOBQEAAAABjwUBAAAAAZEFAgAAAAGSBRAAAAABlAUAAACUBQOVBQIAAAABlgUCAAAAAZcFAgAAAAEMGAAA3QwAICwAAJ4LACAtAACfCwAgLgAAoAsAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGbBQEAAAABogYCAAAAAaMGAgAAAAGkBgIAAAABAgAAAEMAIEcAANwMACADAAAAQwAgRwAA3AwAIEgAANoMACABQAAA_BEAMAIAAABDACBAAADaDAAgAgAAAPYKACBAAADZDAAgCOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhmwUBAP0JACGiBgIAvQoAIaMGAgC9CgAhpAYCAL0KACEMGAAA2wwAICwAAPoKACAtAAD7CgAgLgAA_AoAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhmwUBAP0JACGiBgIAvQoAIaMGAgC9CgAhpAYCAL0KACEFRwAA9xEAIEgAAPoRACDXBgAA-BEAINgGAAD5EQAg3QYAAJIHACAMGAAA3QwAICwAAJ4LACAtAACfCwAgLgAAoAsAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGbBQEAAAABogYCAAAAAaMGAgAAAAGkBgIAAAABA0cAAPcRACDXBgAA-BEAIN0GAACSBwAgFhcAAN8MACAvAADgDAAgMAAA4QwAIDEAAOIMACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABgwUBAAAAAYQFAQAAAAGIBQAAAN8FAq4FAQAAAAHUBQEAAAAB1QUBAAAAAdYFAQAAAAHXBQEAAAAB2AUQAAAAAdkFEAAAAAHaBRAAAAAB2wUCAAAAAdwFAgAAAAHdBQIAAAABBEcAANMMADDXBgAA1AwAMNkGAADWDAAg3QYAAPIKADAERwAAygwAMNcGAADLDAAw2QYAAM0MACDdBgAAzQoAMARHAAC8DAAw1wYAAL0MADDZBgAAvwwAIN0GAADADAAwBEcAAKMMADDXBgAApAwAMNkGAACmDAAg3QYAAKcMADAK5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAYQFAQAAAAGvBQIAAAAB5QUBAAAAAeYFAQAAAAHnBQEAAAAB6AUgAAAAAQIAAAArACBHAADuDAAgAwAAACsAIEcAAO4MACBIAADtDAAgAUAAAPYRADAPCQAA3QkAIOMEAADjCQAw5AQAACkAEOUEAADjCQAw5gQBAAAAAegEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhhAUBAIEIACGvBQIA-ggAIeUFAQCBCAAh5gUBAIIIACHnBQEAgggAIegFIADsBwAhAgAAACsAIEAAAO0MACACAAAA6wwAIEAAAOwMACAO4wQAAOoMADDkBAAA6wwAEOUEAADqDAAw5gQBALUIACHoBAEAtQgAIekEQADiBwAh6gRAAOIHACH9BCAA7AcAIYQFAQCBCAAhrwUCAPoIACHlBQEAgQgAIeYFAQCCCAAh5wUBAIIIACHoBSAA7AcAIQ7jBAAA6gwAMOQEAADrDAAQ5QQAAOoMADDmBAEAtQgAIegEAQC1CAAh6QRAAOIHACHqBEAA4gcAIf0EIADsBwAhhAUBAIEIACGvBQIA-ggAIeUFAQCBCAAh5gUBAIIIACHnBQEAgggAIegFIADsBwAhCuYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhhAUBAP0JACGvBQIAvQoAIeUFAQD9CQAh5gUBAKsKACHnBQEAqwoAIegFIACbCgAhCuYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhhAUBAP0JACGvBQIAvQoAIeUFAQD9CQAh5gUBAKsKACHnBQEAqwoAIegFIACbCgAhCuYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGEBQEAAAABrwUCAAAAAeUFAQAAAAHmBQEAAAAB5wUBAAAAAegFIAAAAAEaDwAA8AwAIBAAAPEMACARAADyDAAgEgAA8wwAIBUAAPQMACAWAAD1DAAg5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAGDBQEAAAABhAUBAAAAAYgFAAAA7QUCtwUBAAAAAdkFEAAAAAHaBRAAAAAB6QUBAAAAAeoFAQAAAAHrBQEAAAAB7QUgAAAAAe4FIAAAAAHvBSAAAAAB8AUBAAAAAfEFAQAAAAHyBUAAAAABA0cAAPQRACDXBgAA9REAIN0GAADfAQAgBEcAAOMMADDXBgAA5AwAMNkGAADmDAAg3QYAAOcMADAERwAAkwwAMNcGAACUDAAw2QYAAJYMACDdBgAAlwwAMARHAACEDAAw1wYAAIUMADDZBgAAhwwAIN0GAACIDAAwBEcAAPsLADDXBgAA_AsAMNkGAAD-CwAg3QYAAIwKADAERwAA7QsAMNcGAADuCwAw2QYAAPALACDdBgAA8QsAMAUNgAAAAAHmBAEAAAABrgUBAAAAAa8FAgAAAAGwBSAAAAABAgAAAB0AIEcAAIENACADAAAAHQAgRwAAgQ0AIEgAAIANACABQAAA8xEAMAsLAADtCQAgDQAAtggAIOMEAADsCQAw5AQAABsAEOUEAADsCQAw5gQBAAAAAa0FAQC1CAAhrgUBAIEIACGvBQIA-ggAIbAFIADsBwAh0wYAAOsJACACAAAAHQAgQAAAgA0AIAIAAAD-DAAgQAAA_wwAIAkNAAC2CAAg4wQAAP0MADDkBAAA_gwAEOUEAAD9DAAw5gQBALUIACGtBQEAtQgAIa4FAQCBCAAhrwUCAPoIACGwBSAA7AcAIQkNAAC2CAAg4wQAAP0MADDkBAAA_gwAEOUEAAD9DAAw5gQBALUIACGtBQEAtQgAIa4FAQCBCAAhrwUCAPoIACGwBSAA7AcAIQUNgAAAAAHmBAEA_QkAIa4FAQD9CQAhrwUCAL0KACGwBSAAmwoAIQUNgAAAAAHmBAEA_QkAIa4FAQD9CQAhrwUCAL0KACGwBSAAmwoAIQUNgAAAAAHmBAEAAAABrgUBAAAAAa8FAgAAAAGwBSAAAAABCg0AAIMNACAOAACEDQAg5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAGwBSAAAAABtwUBAAAAAboFAAAAugUCBEcAAPYMADDXBgAA9wwAMNkGAAD5DAAg3QYAAPoMADAERwAA2gsAMNcGAADbCwAw2QYAAN0LACDdBgAA3gsAMAMJAACPDQAg5gQBAAAAAegEAQAAAAECAAAAEwAgRwAAjg0AIAMAAAATACBHAACODQAgSAAAjA0AIAFAAADyEQAwAgAAABMAIEAAAIwNACACAAAA9QsAIEAAAIsNACAC5gQBAP0JACHoBAEA_QkAIQMJAACNDQAg5gQBAP0JACHoBAEA_QkAIQVHAADtEQAgSAAA8BEAINcGAADuEQAg2AYAAO8RACDdBgAAIQAgAwkAAI8NACDmBAEAAAAB6AQBAAAAAQNHAADtEQAg1wYAAO4RACDdBgAAIQAgEwUAAJoNACAHAACbDQAgCgAAnA0AIAsAAJ0NACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAYMFAQAAAAGEBQEAAAABiAUAAAC7BgK3BQEAAAAB6gUBAAAAAe0FIAAAAAHwBQEAAAAB8QUBAAAAAacGAgAAAAG4BgEAAAABAgAAAA8AIEcAAJkNACADAAAADwAgRwAAmQ0AIEgAAJcNACABQAAA7BEAMAIAAAAPACBAAACXDQAgAgAAAMMLACBAAACWDQAgD-YEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACGDBQEAqwoAIYQFAQCrCgAhiAUAAMULuwYitwUBAKsKACHqBQEAqwoAIe0FIACbCgAh8AUBAKsKACHxBQEAqwoAIacGAgC-CgAhuAYBAP0JACETBQAAmA0AIAcAAMgLACAKAADJCwAgCwAAygsAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACGDBQEAqwoAIYQFAQCrCgAhiAUAAMULuwYitwUBAKsKACHqBQEAqwoAIe0FIACbCgAh8AUBAKsKACHxBQEAqwoAIacGAgC-CgAhuAYBAP0JACEFRwAA5xEAIEgAAOoRACDXBgAA6BEAINgGAADpEQAg3QYAAPoGACATBQAAmg0AIAcAAJsNACAKAACcDQAgCwAAnQ0AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABgwUBAAAAAYQFAQAAAAGIBQAAALsGArcFAQAAAAHqBQEAAAAB7QUgAAAAAfAFAQAAAAHxBQEAAAABpwYCAAAAAbgGAQAAAAEDRwAA5xEAINcGAADoEQAg3QYAAPoGACAERwAAkA0AMNcGAACRDQAw2QYAAJMNACDdBgAAvwsAMARHAACFDQAw1wYAAIYNADDZBgAAiA0AIN0GAADxCwAwBEcAAMsLADDXBgAAzAsAMNkGAADOCwAg3QYAAM8LADATBgAAnw0AIAcAAJsNACAKAACcDQAgCwAAnQ0AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABgwUBAAAAAYQFAQAAAAGIBQAAALsGArcFAQAAAAHqBQEAAAAB7QUgAAAAAfAFAQAAAAHxBQEAAAABpwYCAAAAAbkGAQAAAAEDRwAA5REAINcGAADmEQAg3QYAAA8AIAXmBAEAAAAB6QRAAAAAAfcFAQAAAAH4BUAAAAAB-QVAAAAAAQIAAACkAQAgRwAAqw0AIAMAAACkAQAgRwAAqw0AIEgAAKoNACABQAAA5BEAMAoBAADjBwAg4wQAAK0JADDkBAAAogEAEOUEAACtCQAw5gQBAAAAAekEQADiBwAh9gQBALUIACH3BQEAAAAB-AVAAOIHACH5BUAAgwgAIQIAAACkAQAgQAAAqg0AIAIAAACoDQAgQAAAqQ0AIAnjBAAApw0AMOQEAACoDQAQ5QQAAKcNADDmBAEAtQgAIekEQADiBwAh9gQBALUIACH3BQEAgQgAIfgFQADiBwAh-QVAAIMIACEJ4wQAAKcNADDkBAAAqA0AEOUEAACnDQAw5gQBALUIACHpBEAA4gcAIfYEAQC1CAAh9wUBAIEIACH4BUAA4gcAIfkFQACDCAAhBeYEAQD9CQAh6QRAAP4JACH3BQEA_QkAIfgFQAD-CQAh-QVAAKwLACEF5gQBAP0JACHpBEAA_gkAIfcFAQD9CQAh-AVAAP4JACH5BUAArAsAIQXmBAEAAAAB6QRAAAAAAfcFAQAAAAH4BUAAAAAB-QVAAAAAARoTAACPDgAgGwAAig4AIBwAAI0OACAdAACLDgAgIAAAjA4AICEAAI4OACAmAACQDgAgJwAAkQ4AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGIBQAAAI0GAv8FEAAAAAGIBgEAAAABiQYBAAAAAYoGAQAAAAGLBgEAAAABjQYQAAAAAY4GEAAAAAGPBhAAAAABkAYQAAAAAZEGAQAAAAGSBgEAAAABkwZAAAAAAZQGQAAAAAECAAAAoAEAIEcAAIkOACADAAAAoAEAIEcAAIkOACBIAAC3DQAgAUAAAOMRADAfAQAAswkAIBMAALYJACAbAACxCQAgHAAA4QgAIB0AALIJACAgAAC0CQAgIQAAtQkAICYAAIwIACAnAADuBwAg4wQAAK4JADDkBAAATAAQ5QQAAK4JADDmBAEAAAAB6QRAAOIHACHqBEAA4gcAIfYEAQCvCQAh_QQgAOwHACGIBQAAsAmNBiL_BRAAxwgAIYgGAQCBCAAhiQYBAIEIACGKBgEAgQgAIYsGAQCBCAAhjQYQAMcIACGOBhAAxwgAIY8GEADHCAAhkAYQAMcIACGRBgEAgggAIZIGAQCCCAAhkwZAAIMIACGUBkAAgwgAIQIAAACgAQAgQAAAtw0AIAIAAAC0DQAgQAAAtQ0AIBbjBAAAsw0AMOQEAAC0DQAQ5QQAALMNADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEArwkAIf0EIADsBwAhiAUAALAJjQYi_wUQAMcIACGIBgEAgQgAIYkGAQCBCAAhigYBAIEIACGLBgEAgQgAIY0GEADHCAAhjgYQAMcIACGPBhAAxwgAIZAGEADHCAAhkQYBAIIIACGSBgEAgggAIZMGQACDCAAhlAZAAIMIACEW4wQAALMNADDkBAAAtA0AEOUEAACzDQAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh9gQBAK8JACH9BCAA7AcAIYgFAACwCY0GIv8FEADHCAAhiAYBAIEIACGJBgEAgQgAIYoGAQCBCAAhiwYBAIEIACGNBhAAxwgAIY4GEADHCAAhjwYQAMcIACGQBhAAxwgAIZEGAQCCCAAhkgYBAIIIACGTBkAAgwgAIZQGQACDCAAhEuYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhiAUAALYNjQYi_wUQAOQLACGIBgEA_QkAIYkGAQD9CQAhigYBAP0JACGLBgEA_QkAIY0GEADkCwAhjgYQAOQLACGPBhAA5AsAIZAGEADkCwAhkQYBAKsKACGSBgEAqwoAIZMGQACsCwAhlAZAAKwLACEB2gYAAACNBgIaEwAAvQ0AIBsAALgNACAcAAC7DQAgHQAAuQ0AICAAALoNACAhAAC8DQAgJgAAvg0AICcAAL8NACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYgFAAC2DY0GIv8FEADkCwAhiAYBAP0JACGJBgEA_QkAIYoGAQD9CQAhiwYBAP0JACGNBhAA5AsAIY4GEADkCwAhjwYQAOQLACGQBhAA5AsAIZEGAQCrCgAhkgYBAKsKACGTBkAArAsAIZQGQACsCwAhB0cAAPkNACBIAAD8DQAg1wYAAPoNACDYBgAA-w0AINsGAABOACDcBgAATgAg3QYAAL0EACAHRwAA8w0AIEgAAPYNACDXBgAA9A0AINgGAAD1DQAg2wYAAFIAINwGAABSACDdBgAAyQUAIAdHAADqDQAgSAAA7Q0AINcGAADrDQAg2AYAAOwNACDbBgAAVgAg3AYAAFYAIN0GAABZACAHRwAA4g0AIEgAAOUNACDXBgAA4w0AINgGAADkDQAg2wYAAFAAINwGAABQACDdBgAAsQUAIAdHAADdDQAgSAAA4A0AINcGAADeDQAg2AYAAN8NACDbBgAAXgAg3AYAAF4AIN0GAAD5AwAgC0cAANINADBIAADWDQAw1wYAANMNADDYBgAA1A0AMNkGAADVDQAg2gYAAKcMADDbBgAApwwAMNwGAACnDAAw3QYAAKcMADDeBgAA1w0AMN8GAACqDAAwC0cAAMkNADBIAADNDQAw1wYAAMoNADDYBgAAyw0AMNkGAADMDQAg2gYAALYKADDbBgAAtgoAMNwGAAC2CgAw3QYAALYKADDeBgAAzg0AMN8GAAC5CgAwC0cAAMANADBIAADEDQAw1wYAAMENADDYBgAAwg0AMNkGAADDDQAg2gYAAKMKADDbBgAAowoAMNwGAACjCgAw3QYAAKMKADDeBgAAxQ0AMN8GAACmCgAwEwUAAOAKACATAADhCgAgGAAA3goAIBkAAO0KACApAADiCgAg5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAYgFAAAAmwUCmQUAAACZBQKbBQEAAAABnAUBAAAAAZ4FAQAAAAGfBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABowUBAAAAAQIAAABIACBHAADIDQAgAwAAAEgAIEcAAMgNACBIAADHDQAgAUAAAOIRADACAAAASAAgQAAAxw0AIAIAAACnCgAgQAAAxg0AIA7mBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYgFAACqCpsFIpkFAACpCpkFIpsFAQD9CQAhnAUBAKsKACGeBQEAqwoAIZ8FAQCrCgAhoAUBAKsKACGhBQEAqwoAIaIFAQCrCgAhowUBAKsKACETBQAArwoAIBMAALAKACAYAACtCgAgGQAA6woAICkAALEKACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYgFAACqCpsFIpkFAACpCpkFIpsFAQD9CQAhnAUBAKsKACGeBQEAqwoAIZ8FAQCrCgAhoAUBAKsKACGhBQEAqwoAIaIFAQCrCgAhowUBAKsKACETBQAA4AoAIBMAAOEKACAYAADeCgAgGQAA7QoAICkAAOIKACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABiAUAAACbBQKZBQAAAJkFApsFAQAAAAGcBQEAAAABngUBAAAAAZ8FAQAAAAGgBQEAAAABoQUBAAAAAaIFAQAAAAGjBQEAAAABFyIAAMUKACAjAADHCgAgJAAAyAoAICUAAJsLACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABjQUBAAAAAY4FAQAAAAGRBQIAAAABmQUAAACnBQKgBQEAAAABoQUBAAAAAaIFAQAAAAGkBQEAAAABpQUBAAAAAacFAgAAAAGoBQIAAAABqQUCAAAAAaoFAgAAAAGrBQEAAAABrAUBAAAAAQIAAABmACBHAADRDQAgAwAAAGYAIEcAANENACBIAADQDQAgAUAAAOERADACAAAAZgAgQAAA0A0AIAIAAAC6CgAgQAAAzw0AIBPmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIY0FAQCrCgAhjgUBAP0JACGRBQIAvQoAIZkFAAC8CqcFIqAFAQCrCgAhoQUBAKsKACGiBQEAqwoAIaQFAQCrCgAhpQUBAKsKACGnBQIAvQoAIagFAgC9CgAhqQUCAL4KACGqBQIAvgoAIasFAQCrCgAhrAUBAKsKACEXIgAAwAoAICMAAMIKACAkAADDCgAgJQAAmQsAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhjQUBAKsKACGOBQEA_QkAIZEFAgC9CgAhmQUAALwKpwUioAUBAKsKACGhBQEAqwoAIaIFAQCrCgAhpAUBAKsKACGlBQEAqwoAIacFAgC9CgAhqAUCAL0KACGpBQIAvgoAIaoFAgC-CgAhqwUBAKsKACGsBQEAqwoAIRciAADFCgAgIwAAxwoAICQAAMgKACAlAACbCwAg5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAY0FAQAAAAGOBQEAAAABkQUCAAAAAZkFAAAApwUCoAUBAAAAAaEFAQAAAAGiBQEAAAABpAUBAAAAAaUFAQAAAAGnBQIAAAABqAUCAAAAAakFAgAAAAGqBQIAAAABqwUBAAAAAawFAQAAAAESEQAA3A0AICYAALsMACA6AQAAAAHmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABkAUBAAAAAZEFAgAAAAG3BQEAAAAB1AUBAAAAAfoFAQAAAAH7BQEAAAAB_AUBAAAAAf0FAQAAAAH-BRAAAAAB_wUQAAAAAYAGEAAAAAECAAAAYgAgRwAA2w0AIAMAAABiACBHAADbDQAgSAAA2Q0AIAFAAADgEQAwAgAAAGIAIEAAANkNACACAAAAqwwAIEAAANgNACAQOgEA_QkAIeYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhkAUBAP0JACGRBQIAvQoAIbcFAQCrCgAh1AUBAP0JACH6BQEA_QkAIfsFAQD9CQAh_AUBAP0JACH9BQEA_QkAIf4FEADkCwAh_wUQAOQLACGABhAA5AsAIRIRAADaDQAgJgAArwwAIDoBAP0JACHmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIZAFAQD9CQAhkQUCAL0KACG3BQEAqwoAIdQFAQD9CQAh-gUBAP0JACH7BQEA_QkAIfwFAQD9CQAh_QUBAP0JACH-BRAA5AsAIf8FEADkCwAhgAYQAOQLACEFRwAA2xEAIEgAAN4RACDXBgAA3BEAINgGAADdEQAg3QYAAC8AIBIRAADcDQAgJgAAuwwAIDoBAAAAAeYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGQBQEAAAABkQUCAAAAAbcFAQAAAAHUBQEAAAAB-gUBAAAAAfsFAQAAAAH8BQEAAAAB_QUBAAAAAf4FEAAAAAH_BRAAAAABgAYQAAAAAQNHAADbEQAg1wYAANwRACDdBgAALwAgDeYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABggUBAAAAAYEGAQAAAAGCBgEAAAABgwYBAAAAAYQGAQAAAAGFBgEAAAABhgYBAAAAAYcGAQAAAAECAAAA-QMAIEcAAN0NACADAAAAXgAgRwAA3Q0AIEgAAOENACAPAAAAXgAgQAAA4Q0AIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACGCBQEA_QkAIYEGAQD9CQAhggYBAP0JACGDBgEA_QkAIYQGAQD9CQAhhQYBAP0JACGGBgEA_QkAIYcGAQCrCgAhDeYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACGCBQEA_QkAIYEGAQD9CQAhggYBAP0JACGDBgEA_QkAIYQGAQD9CQAhhQYBAP0JACGGBgEA_QkAIYcGAQCrCgAhEBsAAOkNACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABiAUAAADPBQK3BQEAAAABygUBAAAAAcsFAQAAAAHMBRAAAAABzQUBAAAAAc8FAQAAAAHQBQEAAAAB0QUBAAAAAdIFQAAAAAHTBUAAAAABAgAAALEFACBHAADiDQAgAwAAAFAAIEcAAOINACBIAADmDQAgEgAAAFAAIBsAAOgNACBAAADmDQAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGIBQAA5w3PBSK3BQEAqwoAIcoFAQD9CQAhywUBAP0JACHMBRAA5AsAIc0FAQD9CQAhzwUBAKsKACHQBQEAqwoAIdEFAQD9CQAh0gVAAKwLACHTBUAArAsAIRAbAADoDQAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGIBQAA5w3PBSK3BQEAqwoAIcoFAQD9CQAhywUBAP0JACHMBRAA5AsAIc0FAQD9CQAhzwUBAKsKACHQBQEAqwoAIdEFAQD9CQAh0gVAAKwLACHTBUAArAsAIQHaBgAAAM8FAgVHAADWEQAgSAAA2REAINcGAADXEQAg2AYAANgRACDdBgAAvQQAIANHAADWEQAg1wYAANcRACDdBgAAvQQAIAsBAADyDQAgHwAA8Q0AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfYEAQAAAAH9BCAAAAAB-QVAAAAAAf8FEAAAAAGpBgEAAAABqgYBAAAAAQIAAABZACBHAADqDQAgAwAAAFYAIEcAAOoNACBIAADuDQAgDQAAAFYAIAEAAPANACAfAADvDQAgQAAA7g0AIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQCrCgAh_QQgAJsKACH5BUAA_gkAIf8FEADkCwAhqQYBAP0JACGqBgEA_QkAIQsBAADwDQAgHwAA7w0AIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQCrCgAh_QQgAJsKACH5BUAA_gkAIf8FEADkCwAhqQYBAP0JACGqBgEA_QkAIQVHAADOEQAgSAAA1BEAINcGAADPEQAg2AYAANMRACDdBgAA6wIAIAdHAADMEQAgSAAA0REAINcGAADNEQAg2AYAANARACDbBgAAVAAg3AYAAFQAIN0GAAD6BgAgA0cAAM4RACDXBgAAzxEAIN0GAADrAgAgA0cAAMwRACDXBgAAzREAIN0GAAD6BgAgDuYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGIBQAAAMUFAsAFAQAAAAHBBQEAAAABwgUBAAAAAcMFAQAAAAHFBUAAAAABxgVAAAAAAccFQAAAAAHIBQEAAAAByQUBAAAAAQIAAADJBQAgRwAA8w0AIAMAAABSACBHAADzDQAgSAAA9w0AIBAAAABSACBAAAD3DQAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGIBQAA-A3FBSLABQEAqwoAIcEFAQCrCgAhwgUBAKsKACHDBQEAqwoAIcUFQACsCwAhxgVAAKwLACHHBUAArAsAIcgFAQCrCgAhyQUBAKsKACEO5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGIBQAA-A3FBSLABQEAqwoAIcEFAQCrCgAhwgUBAKsKACHDBQEAqwoAIcUFQACsCwAhxgVAAKwLACHHBUAArAsAIcgFAQCrCgAhyQUBAKsKACEB2gYAAADFBQIKHAAAiA4AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAYgFAAAA9gUCtwUBAAAAAcwFEAAAAAHNBQEAAAAB9AUAAAD0BQL2BYAAAAABAgAAAL0EACBHAAD5DQAgAwAAAE4AIEcAAPkNACBIAAD9DQAgDAAAAE4AIBwAAIAOACBAAAD9DQAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhiAUAAP8N9gUitwUBAKsKACHMBRAA5AsAIc0FAQD9CQAh9AUAAP4N9AUi9gWAAAAAAQocAACADgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhiAUAAP8N9gUitwUBAKsKACHMBRAA5AsAIc0FAQD9CQAh9AUAAP4N9AUi9gWAAAAAAQHaBgAAAPQFAgHaBgAAAPYFAgdHAACBDgAgSAAAhA4AINcGAACCDgAg2AYAAIMOACDbBgAAUAAg3AYAAFAAIN0GAACxBQAgEBoAAIcOACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABiAUAAADPBQKdBQEAAAABtwUBAAAAAcsFAQAAAAHMBRAAAAABzQUBAAAAAc8FAQAAAAHQBQEAAAAB0QUBAAAAAdIFQAAAAAHTBUAAAAABAgAAALEFACBHAACBDgAgAwAAAFAAIEcAAIEOACBIAACFDgAgEgAAAFAAIBoAAIYOACBAAACFDgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGIBQAA5w3PBSKdBQEA_QkAIbcFAQCrCgAhywUBAP0JACHMBRAA5AsAIc0FAQD9CQAhzwUBAKsKACHQBQEAqwoAIdEFAQD9CQAh0gVAAKwLACHTBUAArAsAIRAaAACGDgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGIBQAA5w3PBSKdBQEA_QkAIbcFAQCrCgAhywUBAP0JACHMBRAA5AsAIc0FAQD9CQAhzwUBAKsKACHQBQEAqwoAIdEFAQD9CQAh0gVAAKwLACHTBUAArAsAIQVHAADHEQAgSAAAyhEAINcGAADIEQAg2AYAAMkRACDdBgAAoAEAIANHAADHEQAg1wYAAMgRACDdBgAAoAEAIANHAACBDgAg1wYAAIIOACDdBgAAsQUAIBoTAACPDgAgGwAAig4AIBwAAI0OACAdAACLDgAgIAAAjA4AICEAAI4OACAmAACQDgAgJwAAkQ4AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGIBQAAAI0GAv8FEAAAAAGIBgEAAAABiQYBAAAAAYoGAQAAAAGLBgEAAAABjQYQAAAAAY4GEAAAAAGPBhAAAAABkAYQAAAAAZEGAQAAAAGSBgEAAAABkwZAAAAAAZQGQAAAAAEDRwAA-Q0AINcGAAD6DQAg3QYAAL0EACADRwAA8w0AINcGAAD0DQAg3QYAAMkFACADRwAA6g0AINcGAADrDQAg3QYAAFkAIANHAADiDQAg1wYAAOMNACDdBgAAsQUAIANHAADdDQAg1wYAAN4NACDdBgAA-QMAIARHAADSDQAw1wYAANMNADDZBgAA1Q0AIN0GAACnDAAwBEcAAMkNADDXBgAAyg0AMNkGAADMDQAg3QYAALYKADAERwAAwA0AMNcGAADBDQAw2QYAAMMNACDdBgAAowoAMA_mBAEAAAAB6QRAAAAAAeoEQAAAAAGZBQAAAJcGAuAFAQAAAAGVBgEAAAABmAYAAACYBgKaBgAAAJoGApsGAQAAAAGcBoAAAAABnQYgAAAAAZ4GQAAAAAGfBkAAAAABoAZAAAAAAaEGAQAAAAECAAAAnQEAIEcAAKAOACADAAAAnQEAIEcAAKAOACBIAACfDgAgAUAAAMYRADAUAQAA4wcAIOMEAAC4CQAw5AQAAJsBABDlBAAAuAkAMOYEAQAAAAHpBEAA4gcAIeoEQADiBwAh9gQBALUIACGZBQAAuQmXBiLgBQEAgQgAIZUGAQCBCAAhmAYAALoJmAYimgYAALsJmgYimwYBAIEIACGcBgAAtggAIJ0GIADsBwAhngZAAIMIACGfBkAAgwgAIaAGQACDCAAhoQYBAIIIACECAAAAnQEAIEAAAJ8OACACAAAAmg4AIEAAAJsOACAT4wQAAJkOADDkBAAAmg4AEOUEAACZDgAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh9gQBALUIACGZBQAAuQmXBiLgBQEAgQgAIZUGAQCBCAAhmAYAALoJmAYimgYAALsJmgYimwYBAIEIACGcBgAAtggAIJ0GIADsBwAhngZAAIMIACGfBkAAgwgAIaAGQACDCAAhoQYBAIIIACET4wQAAJkOADDkBAAAmg4AEOUEAACZDgAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh9gQBALUIACGZBQAAuQmXBiLgBQEAgQgAIZUGAQCBCAAhmAYAALoJmAYimgYAALsJmgYimwYBAIEIACGcBgAAtggAIJ0GIADsBwAhngZAAIMIACGfBkAAgwgAIaAGQACDCAAhoQYBAIIIACEP5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhmQUAAJwOlwYi4AUBAP0JACGVBgEA_QkAIZgGAACdDpgGIpoGAACeDpoGIpsGAQD9CQAhnAaAAAAAAZ0GIACbCgAhngZAAKwLACGfBkAArAsAIaAGQACsCwAhoQYBAKsKACEB2gYAAACXBgIB2gYAAACYBgIB2gYAAACaBgIP5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhmQUAAJwOlwYi4AUBAP0JACGVBgEA_QkAIZgGAACdDpgGIpoGAACeDpoGIpsGAQD9CQAhnAaAAAAAAZ0GIACbCgAhngZAAKwLACGfBkAArAsAIaAGQACsCwAhoQYBAKsKACEP5gQBAAAAAekEQAAAAAHqBEAAAAABmQUAAACXBgLgBQEAAAABlQYBAAAAAZgGAAAAmAYCmgYAAACaBgKbBgEAAAABnAaAAAAAAZ0GIAAAAAGeBkAAAAABnwZAAAAAAaAGQAAAAAGhBgEAAAABCwkAAKsOACDmBAEAAAAB6AQBAAAAAekEQAAAAAHqBEAAAAABiAUAAADkBQLfBQIAAAAB4AUBAAAAAeEFAQAAAAHiBSAAAAAB5AUCAAAAAQIAAAAzACBHAACqDgAgAwAAADMAIEcAAKoOACBIAACoDgAgAUAAAMURADACAAAAMwAgQAAAqA4AIAIAAACMDAAgQAAApw4AIArmBAEA_QkAIegEAQD9CQAh6QRAAP4JACHqBEAA_gkAIYgFAACODOQFIt8FAgC9CgAh4AUBAKsKACHhBQEA_QkAIeIFIACbCgAh5AUCAL4KACELCQAAqQ4AIOYEAQD9CQAh6AQBAP0JACHpBEAA_gkAIeoEQAD-CQAhiAUAAI4M5AUi3wUCAL0KACHgBQEAqwoAIeEFAQD9CQAh4gUgAJsKACHkBQIAvgoAIQVHAADAEQAgSAAAwxEAINcGAADBEQAg2AYAAMIRACDdBgAAIQAgCwkAAKsOACDmBAEAAAAB6AQBAAAAAekEQAAAAAHqBEAAAAABiAUAAADkBQLfBQIAAAAB4AUBAAAAAeEFAQAAAAHiBSAAAAAB5AUCAAAAAQNHAADAEQAg1wYAAMERACDdBgAAIQAgExMAAOEKACAYAADeCgAgGQAA7QoAIBoAAN8KACApAADiCgAg5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAYgFAAAAmwUCmQUAAACZBQKbBQEAAAABnAUBAAAAAZ0FAQAAAAGeBQEAAAABnwUBAAAAAaAFAQAAAAGhBQEAAAABogUBAAAAAQIAAABIACBHAAC0DgAgAwAAAEgAIEcAALQOACBIAACzDgAgAUAAAL8RADACAAAASAAgQAAAsw4AIAIAAACnCgAgQAAAsg4AIA7mBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYgFAACqCpsFIpkFAACpCpkFIpsFAQD9CQAhnAUBAKsKACGdBQEAqwoAIZ4FAQCrCgAhnwUBAKsKACGgBQEAqwoAIaEFAQCrCgAhogUBAKsKACETEwAAsAoAIBgAAK0KACAZAADrCgAgGgAArgoAICkAALEKACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYgFAACqCpsFIpkFAACpCpkFIpsFAQD9CQAhnAUBAKsKACGdBQEAqwoAIZ4FAQCrCgAhnwUBAKsKACGgBQEAqwoAIaEFAQCrCgAhogUBAKsKACETEwAA4QoAIBgAAN4KACAZAADtCgAgGgAA3woAICkAAOIKACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABiAUAAACbBQKZBQAAAJkFApsFAQAAAAGcBQEAAAABnQUBAAAAAZ4FAQAAAAGfBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABFxoAAMYKACAiAADFCgAgIwAAxwoAICUAAJsLACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABjQUBAAAAAY4FAQAAAAGRBQIAAAABmQUAAACnBQKdBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABpAUBAAAAAacFAgAAAAGoBQIAAAABqQUCAAAAAaoFAgAAAAGrBQEAAAABrAUBAAAAAQIAAABmACBHAAC9DgAgAwAAAGYAIEcAAL0OACBIAAC8DgAgAUAAAL4RADACAAAAZgAgQAAAvA4AIAIAAAC6CgAgQAAAuw4AIBPmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIY0FAQCrCgAhjgUBAP0JACGRBQIAvQoAIZkFAAC8CqcFIp0FAQCrCgAhoAUBAKsKACGhBQEAqwoAIaIFAQCrCgAhpAUBAKsKACGnBQIAvQoAIagFAgC9CgAhqQUCAL4KACGqBQIAvgoAIasFAQCrCgAhrAUBAKsKACEXGgAAwQoAICIAAMAKACAjAADCCgAgJQAAmQsAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhjQUBAKsKACGOBQEA_QkAIZEFAgC9CgAhmQUAALwKpwUinQUBAKsKACGgBQEAqwoAIaEFAQCrCgAhogUBAKsKACGkBQEAqwoAIacFAgC9CgAhqAUCAL0KACGpBQIAvgoAIaoFAgC-CgAhqwUBAKsKACGsBQEAqwoAIRcaAADGCgAgIgAAxQoAICMAAMcKACAlAACbCwAg5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAY0FAQAAAAGOBQEAAAABkQUCAAAAAZkFAAAApwUCnQUBAAAAAaAFAQAAAAGhBQEAAAABogUBAAAAAaQFAQAAAAGnBQIAAAABqAUCAAAAAakFAgAAAAGqBQIAAAABqwUBAAAAAawFAQAAAAELGgAAyw4AIB8AAPENACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABnQUBAAAAAfkFQAAAAAH_BRAAAAABqQYBAAAAAaoGAQAAAAECAAAAWQAgRwAAyg4AIAMAAABZACBHAADKDgAgSAAAyA4AIAFAAAC9EQAwEQEAALMJACAaAAC-CAAgHwAA0AkAIOMEAADPCQAw5AQAAFYAEOUEAADPCQAw5gQBAAAAAekEQADiBwAh6gRAAOIHACH2BAEArwkAIf0EIADsBwAhnQUBAAAAAfkFQADiBwAh_wUQAMcIACGpBgEAtQgAIaoGAQCBCAAhzgYAAM4JACACAAAAWQAgQAAAyA4AIAIAAADGDgAgQAAAxw4AIA3jBAAAxQ4AMOQEAADGDgAQ5QQAAMUOADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEArwkAIf0EIADsBwAhnQUBALUIACH5BUAA4gcAIf8FEADHCAAhqQYBALUIACGqBgEAgQgAIQ3jBAAAxQ4AMOQEAADGDgAQ5QQAAMUOADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEArwkAIf0EIADsBwAhnQUBALUIACH5BUAA4gcAIf8FEADHCAAhqQYBALUIACGqBgEAgQgAIQnmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIZ0FAQD9CQAh-QVAAP4JACH_BRAA5AsAIakGAQD9CQAhqgYBAP0JACELGgAAyQ4AIB8AAO8NACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIZ0FAQD9CQAh-QVAAP4JACH_BRAA5AsAIakGAQD9CQAhqgYBAP0JACEFRwAAuBEAIEgAALsRACDXBgAAuREAINgGAAC6EQAg3QYAAKABACALGgAAyw4AIB8AAPENACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABnQUBAAAAAfkFQAAAAAH_BRAAAAABqQYBAAAAAaoGAQAAAAEDRwAAuBEAINcGAAC5EQAg3QYAAKABACAMCAAAALYGAuYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH-BAEAAAABggUBAAAAAYgFAAAAtwYCkgYBAAAAAZUGAQAAAAG0BgEAAAABtwZAAAAAAQIAAACUAQAgRwAA2Q4AIAMAAACUAQAgRwAA2Q4AIEgAANgOACABQAAAtxEAMBEBAACzCQAgCAAAvQm2BiLjBAAAvAkAMOQEAACSAQAQ5QQAALwJADDmBAEAAAAB6QRAAOIHACHqBEAA4gcAIfYEAQCvCQAh-gQBAIEIACH-BAEAgQgAIYIFAQCCCAAhiAUAAL4JtwYikgYBAIIIACGVBgEAgQgAIbQGAQCBCAAhtwZAAIMIACECAAAAlAEAIEAAANgOACACAAAA1A4AIEAAANUOACAQCAAAvQm2BiLjBAAA0w4AMOQEAADUDgAQ5QQAANMOADDmBAEAtQgAIekEQADiBwAh6gRAAOIHACH2BAEArwkAIfoEAQCBCAAh_gQBAIEIACGCBQEAgggAIYgFAAC-CbcGIpIGAQCCCAAhlQYBAIEIACG0BgEAgQgAIbcGQACDCAAhEAgAAL0JtgYi4wQAANMOADDkBAAA1A4AEOUEAADTDgAw5gQBALUIACHpBEAA4gcAIeoEQADiBwAh9gQBAK8JACH6BAEAgQgAIf4EAQCBCAAhggUBAIIIACGIBQAAvgm3BiKSBgEAgggAIZUGAQCBCAAhtAYBAIEIACG3BkAAgwgAIQwIAADWDrYGIuYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_gQBAP0JACGCBQEAqwoAIYgFAADXDrcGIpIGAQCrCgAhlQYBAP0JACG0BgEA_QkAIbcGQACsCwAhAdoGAAAAtgYCAdoGAAAAtwYCDAgAANYOtgYi5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH-BAEA_QkAIYIFAQCrCgAhiAUAANcOtwYikgYBAKsKACGVBgEA_QkAIbQGAQD9CQAhtwZAAKwLACEMCAAAALYGAuYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH-BAEAAAABggUBAAAAAYgFAAAAtwYCkgYBAAAAAZUGAQAAAAG0BgEAAAABtwZAAAAAAQ_mBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAABggUBAAAAAYEGAQAAAAGCBgEAAAABgwYBAAAAAYQGAQAAAAGFBgEAAAABhgYBAAAAAYcGAQAAAAHLBgAAAMsGAswGIAAAAAHNBiAAAAABAgAAAAEAIEcAAOYOACADAAAAAQAgRwAA5g4AIEgAAOUOACABQAAAthEAMBQBAADjBwAg4wQAAL8JADDkBAAAjwEAEOUEAAC_CQAw5gQBAAAAAekEQACDCAAh6gRAAIMIACH2BAEAtQgAIfoEAQCBCAAhggUBAIEIACGBBgEAgQgAIYIGAQCBCAAhgwYBAIEIACGEBgEAgggAIYUGAQCBCAAhhgYBAIIIACGHBgEAgQgAIcsGAADACcsGIswGIADBCQAhzQYgAMEJACECAAAAAQAgQAAA5Q4AIAIAAADiDgAgQAAA4w4AIBPjBAAA4Q4AMOQEAADiDgAQ5QQAAOEOADDmBAEAtQgAIekEQACDCAAh6gRAAIMIACH2BAEAtQgAIfoEAQCBCAAhggUBAIEIACGBBgEAgQgAIYIGAQCBCAAhgwYBAIEIACGEBgEAgggAIYUGAQCBCAAhhgYBAIIIACGHBgEAgQgAIcsGAADACcsGIswGIADBCQAhzQYgAMEJACET4wQAAOEOADDkBAAA4g4AEOUEAADhDgAw5gQBALUIACHpBEAAgwgAIeoEQACDCAAh9gQBALUIACH6BAEAgQgAIYIFAQCBCAAhgQYBAIEIACGCBgEAgQgAIYMGAQCBCAAhhAYBAIIIACGFBgEAgQgAIYYGAQCCCAAhhwYBAIEIACHLBgAAwAnLBiLMBiAAwQkAIc0GIADBCQAhD-YEAQD9CQAh6QRAAKwLACHqBEAArAsAIfoEAQD9CQAhggUBAP0JACGBBgEA_QkAIYIGAQD9CQAhgwYBAP0JACGEBgEAqwoAIYUGAQD9CQAhhgYBAKsKACGHBgEA_QkAIcsGAADkDssGIswGIADWCwAhzQYgANYLACEB2gYAAADLBgIP5gQBAP0JACHpBEAArAsAIeoEQACsCwAh-gQBAP0JACGCBQEA_QkAIYEGAQD9CQAhggYBAP0JACGDBgEA_QkAIYQGAQCrCgAhhQYBAP0JACGGBgEAqwoAIYcGAQD9CQAhywYAAOQOywYizAYgANYLACHNBiAA1gsAIQ_mBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAABggUBAAAAAYEGAQAAAAGCBgEAAAABgwYBAAAAAYQGAQAAAAGFBgEAAAABhgYBAAAAAYcGAQAAAAHLBgAAAMsGAswGIAAAAAHNBiAAAAABBBMAAJUKACDmBAEAAAAB6QRAAAAAAeoEQAAAAAECAAAAqgcAIEcAAOcOACADAAAAjQEAIEcAAOcOACBIAADrDgAgBgAAAI0BACATAACHCgAgQAAA6w4AIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIQQTAACHCgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhBRMAAP0OACDmBAEAAAAB6QRAAAAAAeoEQAAAAAGQBhAAAAABAgAAAPcBACBHAADsDgAgAwAAAAMAIEcAAOwOACBIAADwDgAgBwAAAAMAIBMAAPEOACBAAADwDgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhkAYQAOQLACEFEwAA8Q4AIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIZAGEADkCwAhC0cAAPIOADBIAAD2DgAw1wYAAPMOADDYBgAA9A4AMNkGAAD1DgAg2gYAAMAMADDbBgAAwAwAMNwGAADADAAw3QYAAMAMADDeBgAA9w4AMN8GAADDDAAwBhEAAPwOACDmBAEAAAAB6QRAAAAAAeoEQAAAAAGQBQEAAAABkQUCAAAAAQIAAAAHACBHAAD7DgAgAwAAAAcAIEcAAPsOACBIAAD5DgAgAUAAALURADACAAAABwAgQAAA-Q4AIAIAAADEDAAgQAAA-A4AIAXmBAEA_QkAIekEQAD-CQAh6gRAAP4JACGQBQEA_QkAIZEFAgC9CgAhBhEAAPoOACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACGQBQEA_QkAIZEFAgC9CgAhBUcAALARACBIAACzEQAg1wYAALERACDYBgAAshEAIN0GAAAvACAGEQAA_A4AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAZAFAQAAAAGRBQIAAAABA0cAALARACDXBgAAsREAIN0GAAAvACAERwAA8g4AMNcGAADzDgAw2QYAAPUOACDdBgAAwAwAMANHAADsDgAg1wYAAO0OACDdBgAA9wEAIANHAADnDgAg1wYAAOgOACDdBgAAqgcAIARHAADaDgAw1wYAANsOADDZBgAA3Q4AIN0GAADeDgAwBEcAAMwOADDXBgAAzQ4AMNkGAADPDgAg3QYAANAOADAERwAAvg4AMNcGAAC_DgAw2QYAAMEOACDdBgAAwg4AMARHAAC1DgAw1wYAALYOADDZBgAAuA4AIN0GAAC2CgAwBEcAAKwOADDXBgAArQ4AMNkGAACvDgAg3QYAAKMKADAERwAAoQ4AMNcGAACiDgAw2QYAAKQOACDdBgAAiAwAMARHAACSDgAw1wYAAJMOADDZBgAAlQ4AIN0GAACWDgAwBEcAAKwNADDXBgAArQ0AMNkGAACvDQAg3QYAALANADAERwAAoA0AMNcGAAChDQAw2QYAAKMNACDdBgAApA0AMARHAAC7CwAw1wYAALwLADDZBgAAvgsAIN0GAAC_CwAwAgEAAJYKACATAAC1EAAgAgEAAJYKACATAACXCgAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABUcAAKsRACBIAACuEQAg1wYAAKwRACDYBgAArREAIN0GAAAWACADRwAAqxEAINcGAACsEQAg3QYAABYAIAAAAAdHAACmEQAgSAAAqREAINcGAACnEQAg2AYAAKgRACDbBgAACwAg3AYAAAsAIN0GAAAPACADRwAAphEAINcGAACnEQAg3QYAAA8AIAAAAAAAAAVHAAChEQAgSAAApBEAINcGAACiEQAg2AYAAKMRACDdBgAAoAEAIANHAAChEQAg1wYAAKIRACDdBgAAoAEAIA4BAACWCgAgEwAA1xAAIBsAALwPACAcAADeDwAgHQAA1BAAICAAANUQACAhAADWEAAgJgAAjw8AICcAAKULACD2BAAApgsAIJEGAACmCwAgkgYAAKYLACCTBgAApgsAIJQGAACmCwAgAAAAAAADGgAAtg8AIBwAAN4PACC3BQAApgsAIAAAAAAABUcAAJwRACBIAACfEQAg1wYAAJ0RACDYBgAAnhEAIN0GAAAhACADRwAAnBEAINcGAACdEQAg3QYAACEAIAAAAAAAAAAAAAAFRwAAlxEAIEgAAJoRACDXBgAAmBEAINgGAACZEQAg3QYAACEAIANHAACXEQAg1wYAAJgRACDdBgAAIQAgAAAAAAAHRwAAkhEAIEgAAJURACDXBgAAkxEAINgGAACUEQAg2wYAAAkAINwGAAAJACDdBgAAFgAgA0cAAJIRACDXBgAAkxEAIN0GAAAWACAAAAAAAAVHAACNEQAgSAAAkBEAINcGAACOEQAg2AYAAI8RACDdBgAAoAEAIANHAACNEQAg1wYAAI4RACDdBgAAoAEAIAcaAAC2DwAgGwAAvA8AILcFAACmCwAgzwUAAKYLACDQBQAApgsAINIFAACmCwAg0wUAAKYLACAAAAAFRwAAiBEAIEgAAIsRACDXBgAAiREAINgGAACKEQAg3QYAAPoGACADRwAAiBEAINcGAACJEQAg3QYAAPoGACAAAAAAAAAAAAVHAACDEQAgSAAAhhEAINcGAACEEQAg2AYAAIURACDdBgAAoAEAIANHAACDEQAg1wYAAIQRACDdBgAAoAEAIAAAAAAAB0cAAP4QACBIAACBEQAg1wYAAP8QACDYBgAAgBEAINsGAABUACDcBgAAVAAg3QYAAPoGACADRwAA_hAAINcGAAD_EAAg3QYAAPoGACAAAAAFRwAA-RAAIEgAAPwQACDXBgAA-hAAINgGAAD7EAAg3QYAAPoGACADRwAA-RAAINcGAAD6EAAg3QYAAPoGACAAAAAAAAAAAAAAAdoGAAAAqQYCAAAAAAAAAAAAAAHaBgAAAKwGAgHaBgAAALQGAgtHAACSEAAwSAAAlhAAMNcGAACTEAAw2AYAAJQQADDZBgAAlRAAINoGAADCDgAw2wYAAMIOADDcBgAAwg4AMN0GAADCDgAw3gYAAJcQADDfBgAAxQ4AMAsBAADyDQAgGgAAyw4AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfYEAQAAAAH9BCAAAAABnQUBAAAAAfkFQAAAAAH_BRAAAAABqgYBAAAAAQIAAABZACBHAACaEAAgAwAAAFkAIEcAAJoQACBIAACZEAAgAUAAAPgQADACAAAAWQAgQAAAmRAAIAIAAADGDgAgQAAAmBAAIAnmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH2BAEAqwoAIf0EIACbCgAhnQUBAP0JACH5BUAA_gkAIf8FEADkCwAhqgYBAP0JACELAQAA8A0AIBoAAMkOACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH2BAEAqwoAIf0EIACbCgAhnQUBAP0JACH5BUAA_gkAIf8FEADkCwAhqgYBAP0JACELAQAA8g0AIBoAAMsOACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH2BAEAAAAB_QQgAAAAAZ0FAQAAAAH5BUAAAAAB_wUQAAAAAaoGAQAAAAEERwAAkhAAMNcGAACTEAAw2QYAAJUQACDdBgAAwg4AMAAAAAdHAADzEAAgSAAA9hAAINcGAAD0EAAg2AYAAPUQACDbBgAAVAAg3AYAAFQAIN0GAAD6BgAgA0cAAPMQACDXBgAA9BAAIN0GAAD6BgAgAAAAAAAAAAAAAAAAAAAAAAAABUcAAO4QACBIAADxEAAg1wYAAO8QACDYBgAA8BAAIN0GAAD6BgAgA0cAAO4QACDXBgAA7xAAIN0GAAD6BgAgAAAAAAAAAdoGAAAAwQYCC0cAAL0QADBIAADBEAAw1wYAAL4QADDYBgAAvxAAMNkGAADAEAAg2gYAAN4LADDbBgAA3gsAMNwGAADeCwAw3QYAAN4LADDeBgAAwhAAMN8GAADhCwAwGgsAANYPACAQAADxDAAgEQAA8gwAIBIAAPMMACAVAAD0DAAgFgAA9QwAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABgwUBAAAAAYQFAQAAAAGIBQAAAO0FAq0FAQAAAAG3BQEAAAAB2QUQAAAAAdoFEAAAAAHqBQEAAAAB6wUBAAAAAe0FIAAAAAHuBSAAAAAB7wUgAAAAAfAFAQAAAAHxBQEAAAAB8gVAAAAAAQIAAAAhACBHAADFEAAgAwAAACEAIEcAAMUQACBIAADEEAAgAUAAAO0QADACAAAAIQAgQAAAxBAAIAIAAADiCwAgQAAAwxAAIBTmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAhgwUBAP0JACGEBQEA_QkAIYgFAADlC-0FIq0FAQCrCgAhtwUBAP0JACHZBRAA5AsAIdoFEADTCgAh6gUBAP0JACHrBQEA_QkAIe0FIACbCgAh7gUgAJsKACHvBSAAmwoAIfAFAQCrCgAh8QUBAKsKACHyBUAArAsAIRoLAADVDwAgEAAA6AsAIBEAAOkLACASAADqCwAgFQAA6wsAIBYAAOwLACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAhgwUBAP0JACGEBQEA_QkAIYgFAADlC-0FIq0FAQCrCgAhtwUBAP0JACHZBRAA5AsAIdoFEADTCgAh6gUBAP0JACHrBQEA_QkAIe0FIACbCgAh7gUgAJsKACHvBSAAmwoAIfAFAQCrCgAh8QUBAKsKACHyBUAArAsAIRoLAADWDwAgEAAA8QwAIBEAAPIMACASAADzDAAgFQAA9AwAIBYAAPUMACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAYMFAQAAAAGEBQEAAAABiAUAAADtBQKtBQEAAAABtwUBAAAAAdkFEAAAAAHaBRAAAAAB6gUBAAAAAesFAQAAAAHtBSAAAAAB7gUgAAAAAe8FIAAAAAHwBQEAAAAB8QUBAAAAAfIFQAAAAAEERwAAvRAAMNcGAAC-EAAw2QYAAMAQACDdBgAA3gsAMAAAAAAAAAHaBgAAAMYGAgHaBgAAAMkGAgAAAAVHAADoEAAgSAAA6xAAINcGAADpEAAg2AYAAOoQACDdBgAA-gYAIANHAADoEAAg1wYAAOkQACDdBgAA-gYAIAoaAAC2DwAgwAUAAKYLACDBBQAApgsAIMIFAACmCwAgwwUAAKYLACDFBQAApgsAIMYFAACmCwAgxwUAAKYLACDIBQAApgsAIMkFAACmCwAgBAEAAJYKACAaAAC2DwAgHwAA3BAAIPYEAACmCwAgAhoAALYPACCHBgAApgsAIAAOBQAAlgoAIBMAAN4QACAYAADdEAAgGQAA3RAAIBoAALYPACApAACPDwAgnAUAAKYLACCdBQAApgsAIJ4FAACmCwAgnwUAAKYLACCgBQAApgsAIKEFAACmCwAgogUAAKYLACCjBQAApgsAIAURAADaEAAgGAAA3RAAICwAAI8PACAtAADeEAAgLgAA3hAAIAsJAADfEAAgFwAApAsAIC8AAN4QACAwAAC1EAAgMQAA1xAAIK4FAACmCwAg1QUAAKYLACDWBQAApgsAINcFAACmCwAg2AUAAKYLACDaBQAApgsAIAQRAADaEAAgGgAAtg8AICYAAI8PACC3BQAApgsAIAkeAACODwAgtwUAAKYLACD4BQAApgsAIKwGAACmCwAgrQYAAKYLACCuBgAApgsAIK8GAACmCwAgsAYAAKYLACCxBgAApgsAIAMXAACkCwAgKgAApQsAICsAAKULACAADQsAAOAQACAPAADhEAAgEAAA4hAAIBEAAOMQACASAACQDwAgFQAAlwoAIBYAAOQQACCtBQAApgsAINoFAACmCwAg6QUAAKYLACDwBQAApgsAIPEFAACmCwAg8gUAAKYLACAGCAAA5RAAIA0AAOYQACAOAADHEAAg_QQAAKYLACC3BQAApgsAILgFAACmCwAgBw4AAMcQACC3BQAApgsAIPAFAACmCwAg8QUAAKYLACC9BgAApgsAIL4GAACmCwAgvwYAAKYLACAAAAANBQAAlgoAIAYAAOUQACAHAACUDwAgCgAA5BAAIAsAAOcQACCDBQAApgsAIIQFAACmCwAgtwUAAKYLACDqBQAApgsAIPAFAACmCwAg8QUAAKYLACCnBgAApgsAILkGAACmCwAgAAAdIAAAgg8AICYAAIMPACAnAACEDwAgMgAA_g4AIDMAAP8OACA1AACBDwAgNgAAhQ8AIDcAAIYPACA4AACHDwAgOQAAiA8AIDoAAIkPACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAf4EAQAAAAH_BAEAAAABgAUBAAAAAYEFQAAAAAGCBQEAAAABgwUBAAAAAYQFAQAAAAGGBQAAAIYFAogFAAAAiAUCiQVAAAAAAYoFQAAAAAGLBUAAAAABjAUCAAAAAQIAAAD6BgAgRwAA6BAAIAMAAABUACBHAADoEAAgSAAA7BAAIB8AAABUACAgAACzCwAgJgAAtAsAICcAALULACAyAACvCwAgMwAAsAsAIDUAALILACA2AAC2CwAgNwAAtwsAIDgAALgLACA5AAC5CwAgOgAAugsAIEAAAOwQACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAh_gQBAP0JACH_BAEAqwoAIYAFAQCrCgAhgQVAAKwLACGCBQEAqwoAIYMFAQCrCgAhhAUBAKsKACGGBQAArQuGBSKIBQAArguIBSKJBUAArAsAIYoFQACsCwAhiwVAAKwLACGMBQIAvgoAIR0gAACzCwAgJgAAtAsAICcAALULACAyAACvCwAgMwAAsAsAIDUAALILACA2AAC2CwAgNwAAtwsAIDgAALgLACA5AAC5CwAgOgAAugsAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACH-BAEA_QkAIf8EAQCrCgAhgAUBAKsKACGBBUAArAsAIYIFAQCrCgAhgwUBAKsKACGEBQEAqwoAIYYFAACtC4YFIogFAACuC4gFIokFQACsCwAhigVAAKwLACGLBUAArAsAIYwFAgC-CgAhFOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABgwUBAAAAAYQFAQAAAAGIBQAAAO0FAq0FAQAAAAG3BQEAAAAB2QUQAAAAAdoFEAAAAAHqBQEAAAAB6wUBAAAAAe0FIAAAAAHuBSAAAAAB7wUgAAAAAfAFAQAAAAHxBQEAAAAB8gVAAAAAAR0gAACCDwAgJgAAgw8AICcAAIQPACAzAAD_DgAgNAAAgA8AIDUAAIEPACA2AACFDwAgNwAAhg8AIDgAAIcPACA5AACIDwAgOgAAiQ8AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAAB_gQBAAAAAf8EAQAAAAGABQEAAAABgQVAAAAAAYIFAQAAAAGDBQEAAAABhAUBAAAAAYYFAAAAhgUCiAUAAACIBQKJBUAAAAABigVAAAAAAYsFQAAAAAGMBQIAAAABAgAAAPoGACBHAADuEAAgAwAAAFQAIEcAAO4QACBIAADyEAAgHwAAAFQAICAAALMLACAmAAC0CwAgJwAAtQsAIDMAALALACA0AACxCwAgNQAAsgsAIDYAALYLACA3AAC3CwAgOAAAuAsAIDkAALkLACA6AAC6CwAgQAAA8hAAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACH-BAEA_QkAIf8EAQCrCgAhgAUBAKsKACGBBUAArAsAIYIFAQCrCgAhgwUBAKsKACGEBQEAqwoAIYYFAACtC4YFIogFAACuC4gFIokFQACsCwAhigVAAKwLACGLBUAArAsAIYwFAgC-CgAhHSAAALMLACAmAAC0CwAgJwAAtQsAIDMAALALACA0AACxCwAgNQAAsgsAIDYAALYLACA3AAC3CwAgOAAAuAsAIDkAALkLACA6AAC6CwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIf4EAQD9CQAh_wQBAKsKACGABQEAqwoAIYEFQACsCwAhggUBAKsKACGDBQEAqwoAIYQFAQCrCgAhhgUAAK0LhgUiiAUAAK4LiAUiiQVAAKwLACGKBUAArAsAIYsFQACsCwAhjAUCAL4KACEdIAAAgg8AICYAAIMPACAnAACEDwAgMgAA_g4AIDMAAP8OACA0AACADwAgNgAAhQ8AIDcAAIYPACA4AACHDwAgOQAAiA8AIDoAAIkPACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAf4EAQAAAAH_BAEAAAABgAUBAAAAAYEFQAAAAAGCBQEAAAABgwUBAAAAAYQFAQAAAAGGBQAAAIYFAogFAAAAiAUCiQVAAAAAAYoFQAAAAAGLBUAAAAABjAUCAAAAAQIAAAD6BgAgRwAA8xAAIAMAAABUACBHAADzEAAgSAAA9xAAIB8AAABUACAgAACzCwAgJgAAtAsAICcAALULACAyAACvCwAgMwAAsAsAIDQAALELACA2AAC2CwAgNwAAtwsAIDgAALgLACA5AAC5CwAgOgAAugsAIEAAAPcQACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAh_gQBAP0JACH_BAEAqwoAIYAFAQCrCgAhgQVAAKwLACGCBQEAqwoAIYMFAQCrCgAhhAUBAKsKACGGBQAArQuGBSKIBQAArguIBSKJBUAArAsAIYoFQACsCwAhiwVAAKwLACGMBQIAvgoAIR0gAACzCwAgJgAAtAsAICcAALULACAyAACvCwAgMwAAsAsAIDQAALELACA2AAC2CwAgNwAAtwsAIDgAALgLACA5AAC5CwAgOgAAugsAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACH-BAEA_QkAIf8EAQCrCgAhgAUBAKsKACGBBUAArAsAIYIFAQCrCgAhgwUBAKsKACGEBQEAqwoAIYYFAACtC4YFIogFAACuC4gFIokFQACsCwAhigVAAKwLACGLBUAArAsAIYwFAgC-CgAhCeYEAQAAAAHpBEAAAAAB6gRAAAAAAfYEAQAAAAH9BCAAAAABnQUBAAAAAfkFQAAAAAH_BRAAAAABqgYBAAAAAR0gAACCDwAgJgAAgw8AICcAAIQPACAyAAD-DgAgMwAA_w4AIDQAAIAPACA1AACBDwAgNgAAhQ8AIDgAAIcPACA5AACIDwAgOgAAiQ8AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAAB_gQBAAAAAf8EAQAAAAGABQEAAAABgQVAAAAAAYIFAQAAAAGDBQEAAAABhAUBAAAAAYYFAAAAhgUCiAUAAACIBQKJBUAAAAABigVAAAAAAYsFQAAAAAGMBQIAAAABAgAAAPoGACBHAAD5EAAgAwAAAFQAIEcAAPkQACBIAAD9EAAgHwAAAFQAICAAALMLACAmAAC0CwAgJwAAtQsAIDIAAK8LACAzAACwCwAgNAAAsQsAIDUAALILACA2AAC2CwAgOAAAuAsAIDkAALkLACA6AAC6CwAgQAAA_RAAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACH-BAEA_QkAIf8EAQCrCgAhgAUBAKsKACGBBUAArAsAIYIFAQCrCgAhgwUBAKsKACGEBQEAqwoAIYYFAACtC4YFIogFAACuC4gFIokFQACsCwAhigVAAKwLACGLBUAArAsAIYwFAgC-CgAhHSAAALMLACAmAAC0CwAgJwAAtQsAIDIAAK8LACAzAACwCwAgNAAAsQsAIDUAALILACA2AAC2CwAgOAAAuAsAIDkAALkLACA6AAC6CwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIf4EAQD9CQAh_wQBAKsKACGABQEAqwoAIYEFQACsCwAhggUBAKsKACGDBQEAqwoAIYQFAQCrCgAhhgUAAK0LhgUiiAUAAK4LiAUiiQVAAKwLACGKBUAArAsAIYsFQACsCwAhjAUCAL4KACEdIAAAgg8AICYAAIMPACAnAACEDwAgMgAA_g4AIDMAAP8OACA0AACADwAgNQAAgQ8AIDYAAIUPACA3AACGDwAgOQAAiA8AIDoAAIkPACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAf4EAQAAAAH_BAEAAAABgAUBAAAAAYEFQAAAAAGCBQEAAAABgwUBAAAAAYQFAQAAAAGGBQAAAIYFAogFAAAAiAUCiQVAAAAAAYoFQAAAAAGLBUAAAAABjAUCAAAAAQIAAAD6BgAgRwAA_hAAIAMAAABUACBHAAD-EAAgSAAAghEAIB8AAABUACAgAACzCwAgJgAAtAsAICcAALULACAyAACvCwAgMwAAsAsAIDQAALELACA1AACyCwAgNgAAtgsAIDcAALcLACA5AAC5CwAgOgAAugsAIEAAAIIRACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAh_gQBAP0JACH_BAEAqwoAIYAFAQCrCgAhgQVAAKwLACGCBQEAqwoAIYMFAQCrCgAhhAUBAKsKACGGBQAArQuGBSKIBQAArguIBSKJBUAArAsAIYoFQACsCwAhiwVAAKwLACGMBQIAvgoAIR0gAACzCwAgJgAAtAsAICcAALULACAyAACvCwAgMwAAsAsAIDQAALELACA1AACyCwAgNgAAtgsAIDcAALcLACA5AAC5CwAgOgAAugsAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACH-BAEA_QkAIf8EAQCrCgAhgAUBAKsKACGBBUAArAsAIYIFAQCrCgAhgwUBAKsKACGEBQEAqwoAIYYFAACtC4YFIogFAACuC4gFIokFQACsCwAhigVAAKwLACGLBUAArAsAIYwFAgC-CgAhGwEAAPQPACATAACPDgAgGwAAig4AIBwAAI0OACAdAACLDgAgIAAAjA4AICYAAJAOACAnAACRDgAg5gQBAAAAAekEQAAAAAHqBEAAAAAB9gQBAAAAAf0EIAAAAAGIBQAAAI0GAv8FEAAAAAGIBgEAAAABiQYBAAAAAYoGAQAAAAGLBgEAAAABjQYQAAAAAY4GEAAAAAGPBhAAAAABkAYQAAAAAZEGAQAAAAGSBgEAAAABkwZAAAAAAZQGQAAAAAECAAAAoAEAIEcAAIMRACADAAAATAAgRwAAgxEAIEgAAIcRACAdAAAATAAgAQAA8w8AIBMAAL0NACAbAAC4DQAgHAAAuw0AIB0AALkNACAgAAC6DQAgJgAAvg0AICcAAL8NACBAAACHEQAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh9gQBAKsKACH9BCAAmwoAIYgFAAC2DY0GIv8FEADkCwAhiAYBAP0JACGJBgEA_QkAIYoGAQD9CQAhiwYBAP0JACGNBhAA5AsAIY4GEADkCwAhjwYQAOQLACGQBhAA5AsAIZEGAQCrCgAhkgYBAKsKACGTBkAArAsAIZQGQACsCwAhGwEAAPMPACATAAC9DQAgGwAAuA0AIBwAALsNACAdAAC5DQAgIAAAug0AICYAAL4NACAnAAC_DQAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh9gQBAKsKACH9BCAAmwoAIYgFAAC2DY0GIv8FEADkCwAhiAYBAP0JACGJBgEA_QkAIYoGAQD9CQAhiwYBAP0JACGNBhAA5AsAIY4GEADkCwAhjwYQAOQLACGQBhAA5AsAIZEGAQCrCgAhkgYBAKsKACGTBkAArAsAIZQGQACsCwAhHSAAAIIPACAmAACDDwAgJwAAhA8AIDIAAP4OACAzAAD_DgAgNAAAgA8AIDUAAIEPACA2AACFDwAgNwAAhg8AIDgAAIcPACA6AACJDwAg5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAH-BAEAAAAB_wQBAAAAAYAFAQAAAAGBBUAAAAABggUBAAAAAYMFAQAAAAGEBQEAAAABhgUAAACGBQKIBQAAAIgFAokFQAAAAAGKBUAAAAABiwVAAAAAAYwFAgAAAAECAAAA-gYAIEcAAIgRACADAAAAVAAgRwAAiBEAIEgAAIwRACAfAAAAVAAgIAAAswsAICYAALQLACAnAAC1CwAgMgAArwsAIDMAALALACA0AACxCwAgNQAAsgsAIDYAALYLACA3AAC3CwAgOAAAuAsAIDoAALoLACBAAACMEQAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIf4EAQD9CQAh_wQBAKsKACGABQEAqwoAIYEFQACsCwAhggUBAKsKACGDBQEAqwoAIYQFAQCrCgAhhgUAAK0LhgUiiAUAAK4LiAUiiQVAAKwLACGKBUAArAsAIYsFQACsCwAhjAUCAL4KACEdIAAAswsAICYAALQLACAnAAC1CwAgMgAArwsAIDMAALALACA0AACxCwAgNQAAsgsAIDYAALYLACA3AAC3CwAgOAAAuAsAIDoAALoLACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAh_gQBAP0JACH_BAEAqwoAIYAFAQCrCgAhgQVAAKwLACGCBQEAqwoAIYMFAQCrCgAhhAUBAKsKACGGBQAArQuGBSKIBQAArguIBSKJBUAArAsAIYoFQACsCwAhiwVAAKwLACGMBQIAvgoAIRsBAAD0DwAgEwAAjw4AIBwAAI0OACAdAACLDgAgIAAAjA4AICEAAI4OACAmAACQDgAgJwAAkQ4AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfYEAQAAAAH9BCAAAAABiAUAAACNBgL_BRAAAAABiAYBAAAAAYkGAQAAAAGKBgEAAAABiwYBAAAAAY0GEAAAAAGOBhAAAAABjwYQAAAAAZAGEAAAAAGRBgEAAAABkgYBAAAAAZMGQAAAAAGUBkAAAAABAgAAAKABACBHAACNEQAgAwAAAEwAIEcAAI0RACBIAACREQAgHQAAAEwAIAEAAPMPACATAAC9DQAgHAAAuw0AIB0AALkNACAgAAC6DQAgIQAAvA0AICYAAL4NACAnAAC_DQAgQAAAkREAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQCrCgAh_QQgAJsKACGIBQAAtg2NBiL_BRAA5AsAIYgGAQD9CQAhiQYBAP0JACGKBgEA_QkAIYsGAQD9CQAhjQYQAOQLACGOBhAA5AsAIY8GEADkCwAhkAYQAOQLACGRBgEAqwoAIZIGAQCrCgAhkwZAAKwLACGUBkAArAsAIRsBAADzDwAgEwAAvQ0AIBwAALsNACAdAAC5DQAgIAAAug0AICEAALwNACAmAAC-DQAgJwAAvw0AIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQCrCgAh_QQgAJsKACGIBQAAtg2NBiL_BRAA5AsAIYgGAQD9CQAhiQYBAP0JACGKBgEA_QkAIYsGAQD9CQAhjQYQAOQLACGOBhAA5AsAIY8GEADkCwAhkAYQAOQLACGRBgEAqwoAIZIGAQCrCgAhkwZAAKwLACGUBkAArAsAIQsIAACtDwAgDQAAgw0AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABsAUgAAAAAbcFAQAAAAG4BQEAAAABugUAAAC6BQICAAAAFgAgRwAAkhEAIAMAAAAJACBHAACSEQAgSAAAlhEAIA0AAAAJACAIAACsDwAgDQAA2AsAIEAAAJYRACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIADWCwAhsAUgAJsKACG3BQEAqwoAIbgFAQCrCgAhugUAANULugUiCwgAAKwPACANAADYCwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAA1gsAIbAFIACbCgAhtwUBAKsKACG4BQEAqwoAIboFAADVC7oFIhsLAADWDwAgDwAA8AwAIBEAAPIMACASAADzDAAgFQAA9AwAIBYAAPUMACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAYMFAQAAAAGEBQEAAAABiAUAAADtBQKtBQEAAAABtwUBAAAAAdkFEAAAAAHaBRAAAAAB6QUBAAAAAeoFAQAAAAHrBQEAAAAB7QUgAAAAAe4FIAAAAAHvBSAAAAAB8AUBAAAAAfEFAQAAAAHyBUAAAAABAgAAACEAIEcAAJcRACADAAAAHwAgRwAAlxEAIEgAAJsRACAdAAAAHwAgCwAA1Q8AIA8AAOcLACARAADpCwAgEgAA6gsAIBUAAOsLACAWAADsCwAgQAAAmxEAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACGDBQEA_QkAIYQFAQD9CQAhiAUAAOUL7QUirQUBAKsKACG3BQEA_QkAIdkFEADkCwAh2gUQANMKACHpBQEAqwoAIeoFAQD9CQAh6wUBAP0JACHtBSAAmwoAIe4FIACbCgAh7wUgAJsKACHwBQEAqwoAIfEFAQCrCgAh8gVAAKwLACEbCwAA1Q8AIA8AAOcLACARAADpCwAgEgAA6gsAIBUAAOsLACAWAADsCwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIYMFAQD9CQAhhAUBAP0JACGIBQAA5QvtBSKtBQEAqwoAIbcFAQD9CQAh2QUQAOQLACHaBRAA0woAIekFAQCrCgAh6gUBAP0JACHrBQEA_QkAIe0FIACbCgAh7gUgAJsKACHvBSAAmwoAIfAFAQCrCgAh8QUBAKsKACHyBUAArAsAIRsLAADWDwAgDwAA8AwAIBAAAPEMACASAADzDAAgFQAA9AwAIBYAAPUMACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAYMFAQAAAAGEBQEAAAABiAUAAADtBQKtBQEAAAABtwUBAAAAAdkFEAAAAAHaBRAAAAAB6QUBAAAAAeoFAQAAAAHrBQEAAAAB7QUgAAAAAe4FIAAAAAHvBSAAAAAB8AUBAAAAAfEFAQAAAAHyBUAAAAABAgAAACEAIEcAAJwRACADAAAAHwAgRwAAnBEAIEgAAKARACAdAAAAHwAgCwAA1Q8AIA8AAOcLACAQAADoCwAgEgAA6gsAIBUAAOsLACAWAADsCwAgQAAAoBEAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACGDBQEA_QkAIYQFAQD9CQAhiAUAAOUL7QUirQUBAKsKACG3BQEA_QkAIdkFEADkCwAh2gUQANMKACHpBQEAqwoAIeoFAQD9CQAh6wUBAP0JACHtBSAAmwoAIe4FIACbCgAh7wUgAJsKACHwBQEAqwoAIfEFAQCrCgAh8gVAAKwLACEbCwAA1Q8AIA8AAOcLACAQAADoCwAgEgAA6gsAIBUAAOsLACAWAADsCwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIYMFAQD9CQAhhAUBAP0JACGIBQAA5QvtBSKtBQEAqwoAIbcFAQD9CQAh2QUQAOQLACHaBRAA0woAIekFAQCrCgAh6gUBAP0JACHrBQEA_QkAIe0FIACbCgAh7gUgAJsKACHvBSAAmwoAIfAFAQCrCgAh8QUBAKsKACHyBUAArAsAIRsBAAD0DwAgEwAAjw4AIBsAAIoOACAcAACNDgAgIAAAjA4AICEAAI4OACAmAACQDgAgJwAAkQ4AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfYEAQAAAAH9BCAAAAABiAUAAACNBgL_BRAAAAABiAYBAAAAAYkGAQAAAAGKBgEAAAABiwYBAAAAAY0GEAAAAAGOBhAAAAABjwYQAAAAAZAGEAAAAAGRBgEAAAABkgYBAAAAAZMGQAAAAAGUBkAAAAABAgAAAKABACBHAAChEQAgAwAAAEwAIEcAAKERACBIAAClEQAgHQAAAEwAIAEAAPMPACATAAC9DQAgGwAAuA0AIBwAALsNACAgAAC6DQAgIQAAvA0AICYAAL4NACAnAAC_DQAgQAAApREAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQCrCgAh_QQgAJsKACGIBQAAtg2NBiL_BRAA5AsAIYgGAQD9CQAhiQYBAP0JACGKBgEA_QkAIYsGAQD9CQAhjQYQAOQLACGOBhAA5AsAIY8GEADkCwAhkAYQAOQLACGRBgEAqwoAIZIGAQCrCgAhkwZAAKwLACGUBkAArAsAIRsBAADzDwAgEwAAvQ0AIBsAALgNACAcAAC7DQAgIAAAug0AICEAALwNACAmAAC-DQAgJwAAvw0AIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQCrCgAh_QQgAJsKACGIBQAAtg2NBiL_BRAA5AsAIYgGAQD9CQAhiQYBAP0JACGKBgEA_QkAIYsGAQD9CQAhjQYQAOQLACGOBhAA5AsAIY8GEADkCwAhkAYQAOQLACGRBgEAqwoAIZIGAQCrCgAhkwZAAKwLACGUBkAArAsAIRQFAACaDQAgBgAAnw0AIAcAAJsNACAKAACcDQAg5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAGDBQEAAAABhAUBAAAAAYgFAAAAuwYCtwUBAAAAAeoFAQAAAAHtBSAAAAAB8AUBAAAAAfEFAQAAAAGnBgIAAAABuAYBAAAAAbkGAQAAAAECAAAADwAgRwAAphEAIAMAAAALACBHAACmEQAgSAAAqhEAIBYAAAALACAFAACYDQAgBgAAxwsAIAcAAMgLACAKAADJCwAgQAAAqhEAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACGDBQEAqwoAIYQFAQCrCgAhiAUAAMULuwYitwUBAKsKACHqBQEAqwoAIe0FIACbCgAh8AUBAKsKACHxBQEAqwoAIacGAgC-CgAhuAYBAP0JACG5BgEAqwoAIRQFAACYDQAgBgAAxwsAIAcAAMgLACAKAADJCwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIYMFAQCrCgAhhAUBAKsKACGIBQAAxQu7BiK3BQEAqwoAIeoFAQCrCgAh7QUgAJsKACHwBQEAqwoAIfEFAQCrCgAhpwYCAL4KACG4BgEA_QkAIbkGAQCrCgAhCwgAAK0PACAOAACEDQAg5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAGwBSAAAAABtwUBAAAAAbgFAQAAAAG6BQAAALoFAgIAAAAWACBHAACrEQAgAwAAAAkAIEcAAKsRACBIAACvEQAgDQAAAAkAIAgAAKwPACAOAADZCwAgQAAArxEAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgANYLACGwBSAAmwoAIbcFAQCrCgAhuAUBAKsKACG6BQAA1Qu6BSILCAAArA8AIA4AANkLACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIADWCwAhsAUgAJsKACG3BQEAqwoAIbgFAQCrCgAhugUAANULugUiFwkAAMMPACAXAADfDAAgLwAA4AwAIDEAAOIMACDmBAEAAAAB6AQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAYMFAQAAAAGEBQEAAAABiAUAAADfBQKuBQEAAAAB1AUBAAAAAdUFAQAAAAHWBQEAAAAB1wUBAAAAAdgFEAAAAAHZBRAAAAAB2gUQAAAAAdsFAgAAAAHcBQIAAAAB3QUCAAAAAQIAAAAvACBHAACwEQAgAwAAAC0AIEcAALARACBIAAC0EQAgGQAAAC0AIAkAAMIPACAXAACfDAAgLwAAoAwAIDEAAKIMACBAAAC0EQAg5gQBAP0JACHoBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYMFAQD9CQAhhAUBAP0JACGIBQAAnQzfBSKuBQEAqwoAIdQFAQD9CQAh1QUBAKsKACHWBQEAqwoAIdcFAQCrCgAh2AUQANMKACHZBRAA5AsAIdoFEADTCgAh2wUCAL0KACHcBQIAvQoAId0FAgC9CgAhFwkAAMIPACAXAACfDAAgLwAAoAwAIDEAAKIMACDmBAEA_QkAIegEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhgwUBAP0JACGEBQEA_QkAIYgFAACdDN8FIq4FAQCrCgAh1AUBAP0JACHVBQEAqwoAIdYFAQCrCgAh1wUBAKsKACHYBRAA0woAIdkFEADkCwAh2gUQANMKACHbBQIAvQoAIdwFAgC9CgAh3QUCAL0KACEF5gQBAAAAAekEQAAAAAHqBEAAAAABkAUBAAAAAZEFAgAAAAEP5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAYIFAQAAAAGBBgEAAAABggYBAAAAAYMGAQAAAAGEBgEAAAABhQYBAAAAAYYGAQAAAAGHBgEAAAABywYAAADLBgLMBiAAAAABzQYgAAAAAQwIAAAAtgYC5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf4EAQAAAAGCBQEAAAABiAUAAAC3BgKSBgEAAAABlQYBAAAAAbQGAQAAAAG3BkAAAAABGwEAAPQPACATAACPDgAgGwAAig4AIBwAAI0OACAdAACLDgAgIQAAjg4AICYAAJAOACAnAACRDgAg5gQBAAAAAekEQAAAAAHqBEAAAAAB9gQBAAAAAf0EIAAAAAGIBQAAAI0GAv8FEAAAAAGIBgEAAAABiQYBAAAAAYoGAQAAAAGLBgEAAAABjQYQAAAAAY4GEAAAAAGPBhAAAAABkAYQAAAAAZEGAQAAAAGSBgEAAAABkwZAAAAAAZQGQAAAAAECAAAAoAEAIEcAALgRACADAAAATAAgRwAAuBEAIEgAALwRACAdAAAATAAgAQAA8w8AIBMAAL0NACAbAAC4DQAgHAAAuw0AIB0AALkNACAhAAC8DQAgJgAAvg0AICcAAL8NACBAAAC8EQAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh9gQBAKsKACH9BCAAmwoAIYgFAAC2DY0GIv8FEADkCwAhiAYBAP0JACGJBgEA_QkAIYoGAQD9CQAhiwYBAP0JACGNBhAA5AsAIY4GEADkCwAhjwYQAOQLACGQBhAA5AsAIZEGAQCrCgAhkgYBAKsKACGTBkAArAsAIZQGQACsCwAhGwEAAPMPACATAAC9DQAgGwAAuA0AIBwAALsNACAdAAC5DQAgIQAAvA0AICYAAL4NACAnAAC_DQAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh9gQBAKsKACH9BCAAmwoAIYgFAAC2DY0GIv8FEADkCwAhiAYBAP0JACGJBgEA_QkAIYoGAQD9CQAhiwYBAP0JACGNBhAA5AsAIY4GEADkCwAhjwYQAOQLACGQBhAA5AsAIZEGAQCrCgAhkgYBAKsKACGTBkAArAsAIZQGQACsCwAhCeYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGdBQEAAAAB-QVAAAAAAf8FEAAAAAGpBgEAAAABqgYBAAAAARPmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABjQUBAAAAAY4FAQAAAAGRBQIAAAABmQUAAACnBQKdBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABpAUBAAAAAacFAgAAAAGoBQIAAAABqQUCAAAAAaoFAgAAAAGrBQEAAAABrAUBAAAAAQ7mBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABiAUAAACbBQKZBQAAAJkFApsFAQAAAAGcBQEAAAABnQUBAAAAAZ4FAQAAAAGfBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABGwsAANYPACAPAADwDAAgEAAA8QwAIBEAAPIMACAVAAD0DAAgFgAA9QwAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABgwUBAAAAAYQFAQAAAAGIBQAAAO0FAq0FAQAAAAG3BQEAAAAB2QUQAAAAAdoFEAAAAAHpBQEAAAAB6gUBAAAAAesFAQAAAAHtBSAAAAAB7gUgAAAAAe8FIAAAAAHwBQEAAAAB8QUBAAAAAfIFQAAAAAECAAAAIQAgRwAAwBEAIAMAAAAfACBHAADAEQAgSAAAxBEAIB0AAAAfACALAADVDwAgDwAA5wsAIBAAAOgLACARAADpCwAgFQAA6wsAIBYAAOwLACBAAADEEQAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIYMFAQD9CQAhhAUBAP0JACGIBQAA5QvtBSKtBQEAqwoAIbcFAQD9CQAh2QUQAOQLACHaBRAA0woAIekFAQCrCgAh6gUBAP0JACHrBQEA_QkAIe0FIACbCgAh7gUgAJsKACHvBSAAmwoAIfAFAQCrCgAh8QUBAKsKACHyBUAArAsAIRsLAADVDwAgDwAA5wsAIBAAAOgLACARAADpCwAgFQAA6wsAIBYAAOwLACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAhgwUBAP0JACGEBQEA_QkAIYgFAADlC-0FIq0FAQCrCgAhtwUBAP0JACHZBRAA5AsAIdoFEADTCgAh6QUBAKsKACHqBQEA_QkAIesFAQD9CQAh7QUgAJsKACHuBSAAmwoAIe8FIACbCgAh8AUBAKsKACHxBQEAqwoAIfIFQACsCwAhCuYEAQAAAAHoBAEAAAAB6QRAAAAAAeoEQAAAAAGIBQAAAOQFAt8FAgAAAAHgBQEAAAAB4QUBAAAAAeIFIAAAAAHkBQIAAAABD-YEAQAAAAHpBEAAAAAB6gRAAAAAAZkFAAAAlwYC4AUBAAAAAZUGAQAAAAGYBgAAAJgGApoGAAAAmgYCmwYBAAAAAZwGgAAAAAGdBiAAAAABngZAAAAAAZ8GQAAAAAGgBkAAAAABoQYBAAAAARsBAAD0DwAgEwAAjw4AIBsAAIoOACAdAACLDgAgIAAAjA4AICEAAI4OACAmAACQDgAgJwAAkQ4AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfYEAQAAAAH9BCAAAAABiAUAAACNBgL_BRAAAAABiAYBAAAAAYkGAQAAAAGKBgEAAAABiwYBAAAAAY0GEAAAAAGOBhAAAAABjwYQAAAAAZAGEAAAAAGRBgEAAAABkgYBAAAAAZMGQAAAAAGUBkAAAAABAgAAAKABACBHAADHEQAgAwAAAEwAIEcAAMcRACBIAADLEQAgHQAAAEwAIAEAAPMPACATAAC9DQAgGwAAuA0AIB0AALkNACAgAAC6DQAgIQAAvA0AICYAAL4NACAnAAC_DQAgQAAAyxEAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQCrCgAh_QQgAJsKACGIBQAAtg2NBiL_BRAA5AsAIYgGAQD9CQAhiQYBAP0JACGKBgEA_QkAIYsGAQD9CQAhjQYQAOQLACGOBhAA5AsAIY8GEADkCwAhkAYQAOQLACGRBgEAqwoAIZIGAQCrCgAhkwZAAKwLACGUBkAArAsAIRsBAADzDwAgEwAAvQ0AIBsAALgNACAdAAC5DQAgIAAAug0AICEAALwNACAmAAC-DQAgJwAAvw0AIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQCrCgAh_QQgAJsKACGIBQAAtg2NBiL_BRAA5AsAIYgGAQD9CQAhiQYBAP0JACGKBgEA_QkAIYsGAQD9CQAhjQYQAOQLACGOBhAA5AsAIY8GEADkCwAhkAYQAOQLACGRBgEAqwoAIZIGAQCrCgAhkwZAAKwLACGUBkAArAsAIR0mAACDDwAgJwAAhA8AIDIAAP4OACAzAAD_DgAgNAAAgA8AIDUAAIEPACA2AACFDwAgNwAAhg8AIDgAAIcPACA5AACIDwAgOgAAiQ8AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAAB_gQBAAAAAf8EAQAAAAGABQEAAAABgQVAAAAAAYIFAQAAAAGDBQEAAAABhAUBAAAAAYYFAAAAhgUCiAUAAACIBQKJBUAAAAABigVAAAAAAYsFQAAAAAGMBQIAAAABAgAAAPoGACBHAADMEQAgEuYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH7BAEAAAAB_QQgAAAAAYgFAAAAtAYCmQUAAACsBgK3BQEAAAABvAUQAAAAAfgFQAAAAAGsBhAAAAABrQYQAAAAAa4GAgAAAAGvBgIAAAABsAYCAAAAAbEGQAAAAAGyBiAAAAABAgAAAOsCACBHAADOEQAgAwAAAFQAIEcAAMwRACBIAADSEQAgHwAAAFQAICYAALQLACAnAAC1CwAgMgAArwsAIDMAALALACA0AACxCwAgNQAAsgsAIDYAALYLACA3AAC3CwAgOAAAuAsAIDkAALkLACA6AAC6CwAgQAAA0hEAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACH-BAEA_QkAIf8EAQCrCgAhgAUBAKsKACGBBUAArAsAIYIFAQCrCgAhgwUBAKsKACGEBQEAqwoAIYYFAACtC4YFIogFAACuC4gFIokFQACsCwAhigVAAKwLACGLBUAArAsAIYwFAgC-CgAhHSYAALQLACAnAAC1CwAgMgAArwsAIDMAALALACA0AACxCwAgNQAAsgsAIDYAALYLACA3AAC3CwAgOAAAuAsAIDkAALkLACA6AAC6CwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIf4EAQD9CQAh_wQBAKsKACGABQEAqwoAIYEFQACsCwAhggUBAKsKACGDBQEAqwoAIYQFAQCrCgAhhgUAAK0LhgUiiAUAAK4LiAUiiQVAAKwLACGKBUAArAsAIYsFQACsCwAhjAUCAL4KACEDAAAA7gIAIEcAAM4RACBIAADVEQAgFAAAAO4CACBAAADVEQAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH7BAEA_QkAIf0EIACbCgAhiAUAAJAQtAYimQUAAI8QrAYitwUBAKsKACG8BRAA5AsAIfgFQACsCwAhrAYQANMKACGtBhAA0woAIa4GAgC-CgAhrwYCAL4KACGwBgIAvgoAIbEGQACsCwAhsgYgAJsKACES5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH7BAEA_QkAIf0EIACbCgAhiAUAAJAQtAYimQUAAI8QrAYitwUBAKsKACG8BRAA5AsAIfgFQACsCwAhrAYQANMKACGtBhAA0woAIa4GAgC-CgAhrwYCAL4KACGwBgIAvgoAIbEGQACsCwAhsgYgAJsKACELGgAA3Q8AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAYgFAAAA9gUCnQUBAAAAAbcFAQAAAAHMBRAAAAABzQUBAAAAAfQFAAAA9AUC9gWAAAAAAQIAAAC9BAAgRwAA1hEAIAMAAABOACBHAADWEQAgSAAA2hEAIA0AAABOACAaAADcDwAgQAAA2hEAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIYgFAAD_DfYFIp0FAQD9CQAhtwUBAKsKACHMBRAA5AsAIc0FAQD9CQAh9AUAAP4N9AUi9gWAAAAAAQsaAADcDwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAhiAUAAP8N9gUinQUBAP0JACG3BQEAqwoAIcwFEADkCwAhzQUBAP0JACH0BQAA_g30BSL2BYAAAAABFwkAAMMPACAXAADfDAAgLwAA4AwAIDAAAOEMACDmBAEAAAAB6AQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAYMFAQAAAAGEBQEAAAABiAUAAADfBQKuBQEAAAAB1AUBAAAAAdUFAQAAAAHWBQEAAAAB1wUBAAAAAdgFEAAAAAHZBRAAAAAB2gUQAAAAAdsFAgAAAAHcBQIAAAAB3QUCAAAAAQIAAAAvACBHAADbEQAgAwAAAC0AIEcAANsRACBIAADfEQAgGQAAAC0AIAkAAMIPACAXAACfDAAgLwAAoAwAIDAAAKEMACBAAADfEQAg5gQBAP0JACHoBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYMFAQD9CQAhhAUBAP0JACGIBQAAnQzfBSKuBQEAqwoAIdQFAQD9CQAh1QUBAKsKACHWBQEAqwoAIdcFAQCrCgAh2AUQANMKACHZBRAA5AsAIdoFEADTCgAh2wUCAL0KACHcBQIAvQoAId0FAgC9CgAhFwkAAMIPACAXAACfDAAgLwAAoAwAIDAAAKEMACDmBAEA_QkAIegEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhgwUBAP0JACGEBQEA_QkAIYgFAACdDN8FIq4FAQCrCgAh1AUBAP0JACHVBQEAqwoAIdYFAQCrCgAh1wUBAKsKACHYBRAA0woAIdkFEADkCwAh2gUQANMKACHbBQIAvQoAIdwFAgC9CgAh3QUCAL0KACEQOgEAAAAB5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAZAFAQAAAAGRBQIAAAABtwUBAAAAAdQFAQAAAAH6BQEAAAAB-wUBAAAAAfwFAQAAAAH9BQEAAAAB_gUQAAAAAf8FEAAAAAGABhAAAAABE-YEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGNBQEAAAABjgUBAAAAAZEFAgAAAAGZBQAAAKcFAqAFAQAAAAGhBQEAAAABogUBAAAAAaQFAQAAAAGlBQEAAAABpwUCAAAAAagFAgAAAAGpBQIAAAABqgUCAAAAAasFAQAAAAGsBQEAAAABDuYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGIBQAAAJsFApkFAAAAmQUCmwUBAAAAAZwFAQAAAAGeBQEAAAABnwUBAAAAAaAFAQAAAAGhBQEAAAABogUBAAAAAaMFAQAAAAES5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAYgFAAAAjQYC_wUQAAAAAYgGAQAAAAGJBgEAAAABigYBAAAAAYsGAQAAAAGNBhAAAAABjgYQAAAAAY8GEAAAAAGQBhAAAAABkQYBAAAAAZIGAQAAAAGTBkAAAAABlAZAAAAAAQXmBAEAAAAB6QRAAAAAAfcFAQAAAAH4BUAAAAAB-QVAAAAAARQFAACaDQAgBgAAnw0AIAoAAJwNACALAACdDQAg5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAGDBQEAAAABhAUBAAAAAYgFAAAAuwYCtwUBAAAAAeoFAQAAAAHtBSAAAAAB8AUBAAAAAfEFAQAAAAGnBgIAAAABuAYBAAAAAbkGAQAAAAECAAAADwAgRwAA5REAIB0gAACCDwAgJgAAgw8AICcAAIQPACAyAAD-DgAgMwAA_w4AIDQAAIAPACA1AACBDwAgNgAAhQ8AIDcAAIYPACA4AACHDwAgOQAAiA8AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAAB_gQBAAAAAf8EAQAAAAGABQEAAAABgQVAAAAAAYIFAQAAAAGDBQEAAAABhAUBAAAAAYYFAAAAhgUCiAUAAACIBQKJBUAAAAABigVAAAAAAYsFQAAAAAGMBQIAAAABAgAAAPoGACBHAADnEQAgAwAAAFQAIEcAAOcRACBIAADrEQAgHwAAAFQAICAAALMLACAmAAC0CwAgJwAAtQsAIDIAAK8LACAzAACwCwAgNAAAsQsAIDUAALILACA2AAC2CwAgNwAAtwsAIDgAALgLACA5AAC5CwAgQAAA6xEAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACH-BAEA_QkAIf8EAQCrCgAhgAUBAKsKACGBBUAArAsAIYIFAQCrCgAhgwUBAKsKACGEBQEAqwoAIYYFAACtC4YFIogFAACuC4gFIokFQACsCwAhigVAAKwLACGLBUAArAsAIYwFAgC-CgAhHSAAALMLACAmAAC0CwAgJwAAtQsAIDIAAK8LACAzAACwCwAgNAAAsQsAIDUAALILACA2AAC2CwAgNwAAtwsAIDgAALgLACA5AAC5CwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIf4EAQD9CQAh_wQBAKsKACGABQEAqwoAIYEFQACsCwAhggUBAKsKACGDBQEAqwoAIYQFAQCrCgAhhgUAAK0LhgUiiAUAAK4LiAUiiQVAAKwLACGKBUAArAsAIYsFQACsCwAhjAUCAL4KACEP5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAGDBQEAAAABhAUBAAAAAYgFAAAAuwYCtwUBAAAAAeoFAQAAAAHtBSAAAAAB8AUBAAAAAfEFAQAAAAGnBgIAAAABuAYBAAAAARsLAADWDwAgDwAA8AwAIBAAAPEMACARAADyDAAgEgAA8wwAIBUAAPQMACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAYMFAQAAAAGEBQEAAAABiAUAAADtBQKtBQEAAAABtwUBAAAAAdkFEAAAAAHaBRAAAAAB6QUBAAAAAeoFAQAAAAHrBQEAAAAB7QUgAAAAAe4FIAAAAAHvBSAAAAAB8AUBAAAAAfEFAQAAAAHyBUAAAAABAgAAACEAIEcAAO0RACADAAAAHwAgRwAA7REAIEgAAPERACAdAAAAHwAgCwAA1Q8AIA8AAOcLACAQAADoCwAgEQAA6QsAIBIAAOoLACAVAADrCwAgQAAA8REAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACGDBQEA_QkAIYQFAQD9CQAhiAUAAOUL7QUirQUBAKsKACG3BQEA_QkAIdkFEADkCwAh2gUQANMKACHpBQEAqwoAIeoFAQD9CQAh6wUBAP0JACHtBSAAmwoAIe4FIACbCgAh7wUgAJsKACHwBQEAqwoAIfEFAQCrCgAh8gVAAKwLACEbCwAA1Q8AIA8AAOcLACAQAADoCwAgEQAA6QsAIBIAAOoLACAVAADrCwAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIYMFAQD9CQAhhAUBAP0JACGIBQAA5QvtBSKtBQEAqwoAIbcFAQD9CQAh2QUQAOQLACHaBRAA0woAIekFAQCrCgAh6gUBAP0JACHrBQEA_QkAIe0FIACbCgAh7gUgAJsKACHvBSAAmwoAIfAFAQCrCgAh8QUBAKsKACHyBUAArAsAIQLmBAEAAAAB6AQBAAAAAQUNgAAAAAHmBAEAAAABrgUBAAAAAa8FAgAAAAGwBSAAAAABEOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAGIBQAAAMEGArcFAQAAAAHnBQEAAAAB6gUBAAAAAe0FIAAAAAHwBQEAAAAB8QUBAAAAAacGAgAAAAG8BgEAAAABvQYBAAAAAb4GAQAAAAG_BgEAAAABAgAAAN8BACBHAAD0EQAgCuYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGEBQEAAAABrwUCAAAAAeUFAQAAAAHmBQEAAAAB5wUBAAAAAegFIAAAAAEJKgAAogsAICsAAKMLACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB-wQBAAAAAfwEIAAAAAH9BCAAAAABAgAAAJIHACBHAAD3EQAgAwAAAEoAIEcAAPcRACBIAAD7EQAgCwAAAEoAICoAAJ0KACArAACeCgAgQAAA-xEAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh-wQBAP0JACH8BCAAmwoAIf0EIACbCgAhCSoAAJ0KACArAACeCgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH7BAEA_QkAIfwEIACbCgAh_QQgAJsKACEI5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAZsFAQAAAAGiBgIAAAABowYCAAAAAaQGAgAAAAEL5gQBAAAAAekEQAAAAAGNBQEAAAABjgUBAAAAAY8FAQAAAAGRBQIAAAABkgUQAAAAAZQFAAAAlAUDlQUCAAAAAZYFAgAAAAGXBQIAAAABBgEAALQQACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH2BAEAAAABkAYQAAAAAQIAAAD3AQAgRwAA_hEAIAMAAAADACBHAAD-EQAgSAAAghIAIAgAAAADACABAACzEAAgQAAAghIAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQD9CQAhkAYQAOQLACEGAQAAsxAAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfYEAQD9CQAhkAYQAOQLACEF5gQBAAAAAekEQAAAAAHqBEAAAAABkQUCAAAAAbsGAQAAAAEbAQAA9A8AIBsAAIoOACAcAACNDgAgHQAAiw4AICAAAIwOACAhAACODgAgJgAAkA4AICcAAJEOACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH2BAEAAAAB_QQgAAAAAYgFAAAAjQYC_wUQAAAAAYgGAQAAAAGJBgEAAAABigYBAAAAAYsGAQAAAAGNBhAAAAABjgYQAAAAAY8GEAAAAAGQBhAAAAABkQYBAAAAAZIGAQAAAAGTBkAAAAABlAZAAAAAAQIAAACgAQAgRwAAhBIAIBPmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABjQUBAAAAAY4FAQAAAAGRBQIAAAABmQUAAACnBQKdBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABpQUBAAAAAacFAgAAAAGoBQIAAAABqQUCAAAAAaoFAgAAAAGrBQEAAAABrAUBAAAAAQMAAABMACBHAACEEgAgSAAAiRIAIB0AAABMACABAADzDwAgGwAAuA0AIBwAALsNACAdAAC5DQAgIAAAug0AICEAALwNACAmAAC-DQAgJwAAvw0AIEAAAIkSACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH2BAEAqwoAIf0EIACbCgAhiAUAALYNjQYi_wUQAOQLACGIBgEA_QkAIYkGAQD9CQAhigYBAP0JACGLBgEA_QkAIY0GEADkCwAhjgYQAOQLACGPBhAA5AsAIZAGEADkCwAhkQYBAKsKACGSBgEAqwoAIZMGQACsCwAhlAZAAKwLACEbAQAA8w8AIBsAALgNACAcAAC7DQAgHQAAuQ0AICAAALoNACAhAAC8DQAgJgAAvg0AICcAAL8NACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH2BAEAqwoAIf0EIACbCgAhiAUAALYNjQYi_wUQAOQLACGIBgEA_QkAIYkGAQD9CQAhigYBAP0JACGLBgEA_QkAIY0GEADkCwAhjgYQAOQLACGPBhAA5AsAIZAGEADkCwAhkQYBAKsKACGSBgEAqwoAIZMGQACsCwAhlAZAAKwLACEQOgEAAAAB5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAZEFAgAAAAGdBQEAAAABtwUBAAAAAdQFAQAAAAH6BQEAAAAB-wUBAAAAAfwFAQAAAAH9BQEAAAAB_gUQAAAAAf8FEAAAAAGABhAAAAABEuYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGDBQEAAAABhAUBAAAAAYgFAAAA3wUCrgUBAAAAAdQFAQAAAAHVBQEAAAAB1gUBAAAAAdcFAQAAAAHYBRAAAAAB2QUQAAAAAdoFEAAAAAHbBQIAAAAB3AUCAAAAAd0FAgAAAAEdIAAAgg8AICYAAIMPACAnAACEDwAgMgAA_g4AIDMAAP8OACA0AACADwAgNQAAgQ8AIDcAAIYPACA4AACHDwAgOQAAiA8AIDoAAIkPACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAf4EAQAAAAH_BAEAAAABgAUBAAAAAYEFQAAAAAGCBQEAAAABgwUBAAAAAYQFAQAAAAGGBQAAAIYFAogFAAAAiAUCiQVAAAAAAYoFQAAAAAGLBUAAAAABjAUCAAAAAQIAAAD6BgAgRwAAjBIAIAMAAABUACBHAACMEgAgSAAAkBIAIB8AAABUACAgAACzCwAgJgAAtAsAICcAALULACAyAACvCwAgMwAAsAsAIDQAALELACA1AACyCwAgNwAAtwsAIDgAALgLACA5AAC5CwAgOgAAugsAIEAAAJASACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAh_gQBAP0JACH_BAEAqwoAIYAFAQCrCgAhgQVAAKwLACGCBQEAqwoAIYMFAQCrCgAhhAUBAKsKACGGBQAArQuGBSKIBQAArguIBSKJBUAArAsAIYoFQACsCwAhiwVAAKwLACGMBQIAvgoAIR0gAACzCwAgJgAAtAsAICcAALULACAyAACvCwAgMwAAsAsAIDQAALELACA1AACyCwAgNwAAtwsAIDgAALgLACA5AAC5CwAgOgAAugsAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACH-BAEA_QkAIf8EAQCrCgAhgAUBAKsKACGBBUAArAsAIYIFAQCrCgAhgwUBAKsKACGEBQEAqwoAIYYFAACtC4YFIogFAACuC4gFIokFQACsCwAhigVAAKwLACGLBUAArAsAIYwFAgC-CgAhCuYEAQAAAAHpBEAAAAAB6gRAAAAAAfYEAQAAAAGIBQAAAOQFAt8FAgAAAAHgBQEAAAAB4QUBAAAAAeIFIAAAAAHkBQIAAAABBOYEAQAAAAHnBAEAAAAB6QRAAAAAAeoEQAAAAAEUBQAAmg0AIAYAAJ8NACAHAACbDQAgCwAAnQ0AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABgwUBAAAAAYQFAQAAAAGIBQAAALsGArcFAQAAAAHqBQEAAAAB7QUgAAAAAfAFAQAAAAHxBQEAAAABpwYCAAAAAbgGAQAAAAG5BgEAAAABAgAAAA8AIEcAAJMSACADAAAACwAgRwAAkxIAIEgAAJcSACAWAAAACwAgBQAAmA0AIAYAAMcLACAHAADICwAgCwAAygsAIEAAAJcSACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAhgwUBAKsKACGEBQEAqwoAIYgFAADFC7sGIrcFAQCrCgAh6gUBAKsKACHtBSAAmwoAIfAFAQCrCgAh8QUBAKsKACGnBgIAvgoAIbgGAQD9CQAhuQYBAKsKACEUBQAAmA0AIAYAAMcLACAHAADICwAgCwAAygsAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACGDBQEAqwoAIYQFAQCrCgAhiAUAAMULuwYitwUBAKsKACHqBQEAqwoAIe0FIACbCgAh8AUBAKsKACHxBQEAqwoAIacGAgC-CgAhuAYBAP0JACG5BgEAqwoAIQLmBAEAAAABuAUBAAAAAQMAAAAlACBHAAD0EQAgSAAAmxIAIBIAAAAlACBAAACbEgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACGIBQAAuxDBBiK3BQEAqwoAIecFAQD9CQAh6gUBAP0JACHtBSAAmwoAIfAFAQCrCgAh8QUBAKsKACGnBgIAvQoAIbwGAQD9CQAhvQYBAKsKACG-BgEAqwoAIb8GAQCrCgAhEOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAhiAUAALsQwQYitwUBAKsKACHnBQEA_QkAIeoFAQD9CQAh7QUgAJsKACHwBQEAqwoAIfEFAQCrCgAhpwYCAL0KACG8BgEA_QkAIb0GAQCrCgAhvgYBAKsKACG_BgEAqwoAIRTmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB_QQgAAAAAYMFAQAAAAGEBQEAAAABiAUAAADtBQK3BQEAAAAB2QUQAAAAAdoFEAAAAAHpBQEAAAAB6gUBAAAAAesFAQAAAAHtBSAAAAAB7gUgAAAAAe8FIAAAAAHwBQEAAAAB8QUBAAAAAfIFQAAAAAEI5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAGwBSAAAAABtwUBAAAAAboFAAAAugUCAwAAAAsAIEcAAOURACBIAACgEgAgFgAAAAsAIAUAAJgNACAGAADHCwAgCgAAyQsAIAsAAMoLACBAAACgEgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIYMFAQCrCgAhhAUBAKsKACGIBQAAxQu7BiK3BQEAqwoAIeoFAQCrCgAh7QUgAJsKACHwBQEAqwoAIfEFAQCrCgAhpwYCAL4KACG4BgEA_QkAIbkGAQCrCgAhFAUAAJgNACAGAADHCwAgCgAAyQsAIAsAAMoLACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAhgwUBAKsKACGEBQEAqwoAIYgFAADFC7sGIrcFAQCrCgAh6gUBAKsKACHtBSAAmwoAIfAFAQCrCgAh8QUBAKsKACGnBgIAvgoAIbgGAQD9CQAhuQYBAKsKACEP5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAGDBQEAAAABhAUBAAAAAYgFAAAAuwYCtwUBAAAAAeoFAQAAAAHtBSAAAAAB8AUBAAAAAfEFAQAAAAGnBgIAAAABuQYBAAAAARcJAADDDwAgLwAA4AwAIDAAAOEMACAxAADiDAAg5gQBAAAAAegEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGDBQEAAAABhAUBAAAAAYgFAAAA3wUCrgUBAAAAAdQFAQAAAAHVBQEAAAAB1gUBAAAAAdcFAQAAAAHYBRAAAAAB2QUQAAAAAdoFEAAAAAHbBQIAAAAB3AUCAAAAAd0FAgAAAAECAAAALwAgRwAAohIAIBQFAADgCgAgEwAA4QoAIBgAAN4KACAZAADtCgAgGgAA3woAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAf0EIAAAAAGIBQAAAJsFApkFAAAAmQUCmwUBAAAAAZwFAQAAAAGdBQEAAAABngUBAAAAAZ8FAQAAAAGgBQEAAAABoQUBAAAAAaIFAQAAAAGjBQEAAAABAgAAAEgAIEcAAKQSACADAAAARgAgRwAApBIAIEgAAKgSACAWAAAARgAgBQAArwoAIBMAALAKACAYAACtCgAgGQAA6woAIBoAAK4KACBAAACoEgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGIBQAAqgqbBSKZBQAAqQqZBSKbBQEA_QkAIZwFAQCrCgAhnQUBAKsKACGeBQEAqwoAIZ8FAQCrCgAhoAUBAKsKACGhBQEAqwoAIaIFAQCrCgAhowUBAKsKACEUBQAArwoAIBMAALAKACAYAACtCgAgGQAA6woAIBoAAK4KACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYgFAACqCpsFIpkFAACpCpkFIpsFAQD9CQAhnAUBAKsKACGdBQEAqwoAIZ4FAQCrCgAhnwUBAKsKACGgBQEAqwoAIaEFAQCrCgAhogUBAKsKACGjBQEAqwoAIRPmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABjQUBAAAAAZEFAgAAAAGZBQAAAKcFAp0FAQAAAAGgBQEAAAABoQUBAAAAAaIFAQAAAAGkBQEAAAABpQUBAAAAAacFAgAAAAGoBQIAAAABqQUCAAAAAaoFAgAAAAGrBQEAAAABrAUBAAAAAQvmBAEAAAAB6QRAAAAAAY0FAQAAAAGPBQEAAAABkAUBAAAAAZEFAgAAAAGSBRAAAAABlAUAAACUBQOVBQIAAAABlgUCAAAAAZcFAgAAAAEUBQAA4AoAIBgAAN4KACAZAADtCgAgGgAA3woAICkAAOIKACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABiAUAAACbBQKZBQAAAJkFApsFAQAAAAGcBQEAAAABnQUBAAAAAZ4FAQAAAAGfBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABowUBAAAAAQIAAABIACBHAACrEgAgAwAAAEYAIEcAAKsSACBIAACvEgAgFgAAAEYAIAUAAK8KACAYAACtCgAgGQAA6woAIBoAAK4KACApAACxCgAgQAAArxIAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhiAUAAKoKmwUimQUAAKkKmQUimwUBAP0JACGcBQEAqwoAIZ0FAQCrCgAhngUBAKsKACGfBQEAqwoAIaAFAQCrCgAhoQUBAKsKACGiBQEAqwoAIaMFAQCrCgAhFAUAAK8KACAYAACtCgAgGQAA6woAIBoAAK4KACApAACxCgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGIBQAAqgqbBSKZBQAAqQqZBSKbBQEA_QkAIZwFAQCrCgAhnQUBAKsKACGeBQEAqwoAIZ8FAQCrCgAhoAUBAKsKACGhBQEAqwoAIaIFAQCrCgAhowUBAKsKACEL5gQBAAAAAekEQAAAAAGNBQEAAAABjgUBAAAAAZAFAQAAAAGRBQIAAAABkgUQAAAAAZQFAAAAlAUDlQUCAAAAAZYFAgAAAAGXBQIAAAABAwAAAC0AIEcAAKISACBIAACzEgAgGQAAAC0AIAkAAMIPACAvAACgDAAgMAAAoQwAIDEAAKIMACBAAACzEgAg5gQBAP0JACHoBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIYMFAQD9CQAhhAUBAP0JACGIBQAAnQzfBSKuBQEAqwoAIdQFAQD9CQAh1QUBAKsKACHWBQEAqwoAIdcFAQCrCgAh2AUQANMKACHZBRAA5AsAIdoFEADTCgAh2wUCAL0KACHcBQIAvQoAId0FAgC9CgAhFwkAAMIPACAvAACgDAAgMAAAoQwAIDEAAKIMACDmBAEA_QkAIegEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhgwUBAP0JACGEBQEA_QkAIYgFAACdDN8FIq4FAQCrCgAh1AUBAP0JACHVBQEAqwoAIdYFAQCrCgAh1wUBAKsKACHYBRAA0woAIdkFEADkCwAh2gUQANMKACHbBQIAvQoAIdwFAgC9CgAh3QUCAL0KACEI5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAZAFAQAAAAGiBgIAAAABowYCAAAAAaQGAgAAAAEJFwAAoQsAICoAAKILACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB-wQBAAAAAfwEIAAAAAH9BCAAAAABAgAAAJIHACBHAAC1EgAgAwAAAEoAIEcAALUSACBIAAC5EgAgCwAAAEoAIBcAAJwKACAqAACdCgAgQAAAuRIAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh-wQBAP0JACH8BCAAmwoAIf0EIACbCgAhCRcAAJwKACAqAACdCgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH7BAEA_QkAIfwEIACbCgAh_QQgAJsKACEO5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAYgFAAAAmwUCmQUAAACZBQKcBQEAAAABnQUBAAAAAZ4FAQAAAAGfBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABowUBAAAAAR0gAACCDwAgJgAAgw8AIDIAAP4OACAzAAD_DgAgNAAAgA8AIDUAAIEPACA2AACFDwAgNwAAhg8AIDgAAIcPACA5AACIDwAgOgAAiQ8AIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAAB_gQBAAAAAf8EAQAAAAGABQEAAAABgQVAAAAAAYIFAQAAAAGDBQEAAAABhAUBAAAAAYYFAAAAhgUCiAUAAACIBQKJBUAAAAABigVAAAAAAYsFQAAAAAGMBQIAAAABAgAAAPoGACBHAAC7EgAgGwEAAPQPACATAACPDgAgGwAAig4AIBwAAI0OACAdAACLDgAgIAAAjA4AICEAAI4OACAmAACQDgAg5gQBAAAAAekEQAAAAAHqBEAAAAAB9gQBAAAAAf0EIAAAAAGIBQAAAI0GAv8FEAAAAAGIBgEAAAABiQYBAAAAAYoGAQAAAAGLBgEAAAABjQYQAAAAAY4GEAAAAAGPBhAAAAABkAYQAAAAAZEGAQAAAAGSBgEAAAABkwZAAAAAAZQGQAAAAAECAAAAoAEAIEcAAL0SACAJFwAAoQsAICsAAKMLACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH6BAEAAAAB-wQBAAAAAfwEIAAAAAH9BCAAAAABAgAAAJIHACBHAAC_EgAgFwkAAMMPACAXAADfDAAgMAAA4QwAIDEAAOIMACDmBAEAAAAB6AQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAYMFAQAAAAGEBQEAAAABiAUAAADfBQKuBQEAAAAB1AUBAAAAAdUFAQAAAAHWBQEAAAAB1wUBAAAAAdgFEAAAAAHZBRAAAAAB2gUQAAAAAdsFAgAAAAHcBQIAAAAB3QUCAAAAAQIAAAAvACBHAADBEgAgDREAAJ0LACAYAADdDAAgLAAAngsAIC0AAJ8LACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABkAUBAAAAAZsFAQAAAAGiBgIAAAABowYCAAAAAaQGAgAAAAECAAAAQwAgRwAAwxIAIA0RAACdCwAgGAAA3QwAICwAAJ4LACAuAACgCwAg5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAZAFAQAAAAGbBQEAAAABogYCAAAAAaMGAgAAAAGkBgIAAAABAgAAAEMAIEcAAMUSACADAAAALQAgRwAAwRIAIEgAAMkSACAZAAAALQAgCQAAwg8AIBcAAJ8MACAwAAChDAAgMQAAogwAIEAAAMkSACDmBAEA_QkAIegEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhgwUBAP0JACGEBQEA_QkAIYgFAACdDN8FIq4FAQCrCgAh1AUBAP0JACHVBQEAqwoAIdYFAQCrCgAh1wUBAKsKACHYBRAA0woAIdkFEADkCwAh2gUQANMKACHbBQIAvQoAIdwFAgC9CgAh3QUCAL0KACEXCQAAwg8AIBcAAJ8MACAwAAChDAAgMQAAogwAIOYEAQD9CQAh6AQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGDBQEA_QkAIYQFAQD9CQAhiAUAAJ0M3wUirgUBAKsKACHUBQEA_QkAIdUFAQCrCgAh1gUBAKsKACHXBQEAqwoAIdgFEADTCgAh2QUQAOQLACHaBRAA0woAIdsFAgC9CgAh3AUCAL0KACHdBQIAvQoAIQMAAABBACBHAADDEgAgSAAAzBIAIA8AAABBACARAAD5CgAgGAAA2wwAICwAAPoKACAtAAD7CgAgQAAAzBIAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIf0EIACbCgAhkAUBAP0JACGbBQEA_QkAIaIGAgC9CgAhowYCAL0KACGkBgIAvQoAIQ0RAAD5CgAgGAAA2wwAICwAAPoKACAtAAD7CgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGQBQEA_QkAIZsFAQD9CQAhogYCAL0KACGjBgIAvQoAIaQGAgC9CgAhAwAAAEEAIEcAAMUSACBIAADPEgAgDwAAAEEAIBEAAPkKACAYAADbDAAgLAAA-goAIC4AAPwKACBAAADPEgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGQBQEA_QkAIZsFAQD9CQAhogYCAL0KACGjBgIAvQoAIaQGAgC9CgAhDREAAPkKACAYAADbDAAgLAAA-goAIC4AAPwKACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIZAFAQD9CQAhmwUBAP0JACGiBgIAvQoAIaMGAgC9CgAhpAYCAL0KACEL5gQBAAAAAekEQAAAAAGOBQEAAAABjwUBAAAAAZAFAQAAAAGRBQIAAAABkgUQAAAAAZQFAAAAlAUDlQUCAAAAAZYFAgAAAAGXBQIAAAABHSAAAIIPACAnAACEDwAgMgAA_g4AIDMAAP8OACA0AACADwAgNQAAgQ8AIDYAAIUPACA3AACGDwAgOAAAhw8AIDkAAIgPACA6AACJDwAg5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAH-BAEAAAAB_wQBAAAAAYAFAQAAAAGBBUAAAAABggUBAAAAAYMFAQAAAAGEBQEAAAABhgUAAACGBQKIBQAAAIgFAokFQAAAAAGKBUAAAAABiwVAAAAAAYwFAgAAAAECAAAA-gYAIEcAANESACATEQAA3A0AIBoAALoMACA6AQAAAAHmBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABkAUBAAAAAZEFAgAAAAGdBQEAAAABtwUBAAAAAdQFAQAAAAH6BQEAAAAB-wUBAAAAAfwFAQAAAAH9BQEAAAAB_gUQAAAAAf8FEAAAAAGABhAAAAABAgAAAGIAIEcAANMSACAbAQAA9A8AIBMAAI8OACAbAACKDgAgHAAAjQ4AIB0AAIsOACAgAACMDgAgIQAAjg4AICcAAJEOACDmBAEAAAAB6QRAAAAAAeoEQAAAAAH2BAEAAAAB_QQgAAAAAYgFAAAAjQYC_wUQAAAAAYgGAQAAAAGJBgEAAAABigYBAAAAAYsGAQAAAAGNBhAAAAABjgYQAAAAAY8GEAAAAAGQBhAAAAABkQYBAAAAAZIGAQAAAAGTBkAAAAABlAZAAAAAAQIAAACgAQAgRwAA1RIAIA0RAACdCwAgGAAA3QwAIC0AAJ8LACAuAACgCwAg5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAZAFAQAAAAGbBQEAAAABogYCAAAAAaMGAgAAAAGkBgIAAAABAgAAAEMAIEcAANcSACADAAAAVAAgRwAA0RIAIEgAANsSACAfAAAAVAAgIAAAswsAICcAALULACAyAACvCwAgMwAAsAsAIDQAALELACA1AACyCwAgNgAAtgsAIDcAALcLACA4AAC4CwAgOQAAuQsAIDoAALoLACBAAADbEgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIf4EAQD9CQAh_wQBAKsKACGABQEAqwoAIYEFQACsCwAhggUBAKsKACGDBQEAqwoAIYQFAQCrCgAhhgUAAK0LhgUiiAUAAK4LiAUiiQVAAKwLACGKBUAArAsAIYsFQACsCwAhjAUCAL4KACEdIAAAswsAICcAALULACAyAACvCwAgMwAAsAsAIDQAALELACA1AACyCwAgNgAAtgsAIDcAALcLACA4AAC4CwAgOQAAuQsAIDoAALoLACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAh_gQBAP0JACH_BAEAqwoAIYAFAQCrCgAhgQVAAKwLACGCBQEAqwoAIYMFAQCrCgAhhAUBAKsKACGGBQAArQuGBSKIBQAArguIBSKJBUAArAsAIYoFQACsCwAhiwVAAKwLACGMBQIAvgoAIQMAAABgACBHAADTEgAgSAAA3hIAIBUAAABgACARAADaDQAgGgAArgwAIDoBAP0JACFAAADeEgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGQBQEA_QkAIZEFAgC9CgAhnQUBAP0JACG3BQEAqwoAIdQFAQD9CQAh-gUBAP0JACH7BQEA_QkAIfwFAQD9CQAh_QUBAP0JACH-BRAA5AsAIf8FEADkCwAhgAYQAOQLACETEQAA2g0AIBoAAK4MACA6AQD9CQAh5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGQBQEA_QkAIZEFAgC9CgAhnQUBAP0JACG3BQEAqwoAIdQFAQD9CQAh-gUBAP0JACH7BQEA_QkAIfwFAQD9CQAh_QUBAP0JACH-BRAA5AsAIf8FEADkCwAhgAYQAOQLACEDAAAATAAgRwAA1RIAIEgAAOESACAdAAAATAAgAQAA8w8AIBMAAL0NACAbAAC4DQAgHAAAuw0AIB0AALkNACAgAAC6DQAgIQAAvA0AICcAAL8NACBAAADhEgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh9gQBAKsKACH9BCAAmwoAIYgFAAC2DY0GIv8FEADkCwAhiAYBAP0JACGJBgEA_QkAIYoGAQD9CQAhiwYBAP0JACGNBhAA5AsAIY4GEADkCwAhjwYQAOQLACGQBhAA5AsAIZEGAQCrCgAhkgYBAKsKACGTBkAArAsAIZQGQACsCwAhGwEAAPMPACATAAC9DQAgGwAAuA0AIBwAALsNACAdAAC5DQAgIAAAug0AICEAALwNACAnAAC_DQAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh9gQBAKsKACH9BCAAmwoAIYgFAAC2DY0GIv8FEADkCwAhiAYBAP0JACGJBgEA_QkAIYoGAQD9CQAhiwYBAP0JACGNBhAA5AsAIY4GEADkCwAhjwYQAOQLACGQBhAA5AsAIZEGAQCrCgAhkgYBAKsKACGTBkAArAsAIZQGQACsCwAhAwAAAEEAIEcAANcSACBIAADkEgAgDwAAAEEAIBEAAPkKACAYAADbDAAgLQAA-woAIC4AAPwKACBAAADkEgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh_QQgAJsKACGQBQEA_QkAIZsFAQD9CQAhogYCAL0KACGjBgIAvQoAIaQGAgC9CgAhDREAAPkKACAYAADbDAAgLQAA-woAIC4AAPwKACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH9BCAAmwoAIZAFAQD9CQAhmwUBAP0JACGiBgIAvQoAIaMGAgC9CgAhpAYCAL0KACET5gQBAAAAAekEQAAAAAHqBEAAAAAB_QQgAAAAAY4FAQAAAAGRBQIAAAABmQUAAACnBQKdBQEAAAABoAUBAAAAAaEFAQAAAAGiBQEAAAABpAUBAAAAAaUFAQAAAAGnBQIAAAABqAUCAAAAAakFAgAAAAGqBQIAAAABqwUBAAAAAawFAQAAAAEDAAAAVAAgRwAAuxIAIEgAAOgSACAfAAAAVAAgIAAAswsAICYAALQLACAyAACvCwAgMwAAsAsAIDQAALELACA1AACyCwAgNgAAtgsAIDcAALcLACA4AAC4CwAgOQAAuQsAIDoAALoLACBAAADoEgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIf4EAQD9CQAh_wQBAKsKACGABQEAqwoAIYEFQACsCwAhggUBAKsKACGDBQEAqwoAIYQFAQCrCgAhhgUAAK0LhgUiiAUAAK4LiAUiiQVAAKwLACGKBUAArAsAIYsFQACsCwAhjAUCAL4KACEdIAAAswsAICYAALQLACAyAACvCwAgMwAAsAsAIDQAALELACA1AACyCwAgNgAAtgsAIDcAALcLACA4AAC4CwAgOQAAuQsAIDoAALoLACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAh_gQBAP0JACH_BAEAqwoAIYAFAQCrCgAhgQVAAKwLACGCBQEAqwoAIYMFAQCrCgAhhAUBAKsKACGGBQAArQuGBSKIBQAArguIBSKJBUAArAsAIYoFQACsCwAhiwVAAKwLACGMBQIAvgoAIQMAAABMACBHAAC9EgAgSAAA6xIAIB0AAABMACABAADzDwAgEwAAvQ0AIBsAALgNACAcAAC7DQAgHQAAuQ0AICAAALoNACAhAAC8DQAgJgAAvg0AIEAAAOsSACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH2BAEAqwoAIf0EIACbCgAhiAUAALYNjQYi_wUQAOQLACGIBgEA_QkAIYkGAQD9CQAhigYBAP0JACGLBgEA_QkAIY0GEADkCwAhjgYQAOQLACGPBhAA5AsAIZAGEADkCwAhkQYBAKsKACGSBgEAqwoAIZMGQACsCwAhlAZAAKwLACEbAQAA8w8AIBMAAL0NACAbAAC4DQAgHAAAuw0AIB0AALkNACAgAAC6DQAgIQAAvA0AICYAAL4NACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH2BAEAqwoAIf0EIACbCgAhiAUAALYNjQYi_wUQAOQLACGIBgEA_QkAIYkGAQD9CQAhigYBAP0JACGLBgEA_QkAIY0GEADkCwAhjgYQAOQLACGPBhAA5AsAIZAGEADkCwAhkQYBAKsKACGSBgEAqwoAIZMGQACsCwAhlAZAAKwLACEDAAAASgAgRwAAvxIAIEgAAO4SACALAAAASgAgFwAAnAoAICsAAJ4KACBAAADuEgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH7BAEA_QkAIfwEIACbCgAh_QQgAJsKACEJFwAAnAoAICsAAJ4KACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIfsEAQD9CQAh_AQgAJsKACH9BCAAmwoAIQ7mBAEAAAAB6QRAAAAAAeoEQAAAAAH9BCAAAAABiAUAAACbBQKZBQAAAJkFApsFAQAAAAGdBQEAAAABngUBAAAAAZ8FAQAAAAGgBQEAAAABoQUBAAAAAaIFAQAAAAGjBQEAAAABHSAAAIIPACAmAACDDwAgJwAAhA8AIDIAAP4OACA0AACADwAgNQAAgQ8AIDYAAIUPACA3AACGDwAgOAAAhw8AIDkAAIgPACA6AACJDwAg5gQBAAAAAekEQAAAAAHqBEAAAAAB-gQBAAAAAf0EIAAAAAH-BAEAAAAB_wQBAAAAAYAFAQAAAAGBBUAAAAABggUBAAAAAYMFAQAAAAGEBQEAAAABhgUAAACGBQKIBQAAAIgFAokFQAAAAAGKBUAAAAABiwVAAAAAAYwFAgAAAAECAAAA-gYAIEcAAPASACAE5gQBAAAAAegEAQAAAAHpBEAAAAAB6gRAAAAAAQMAAABUACBHAADwEgAgSAAA9RIAIB8AAABUACAgAACzCwAgJgAAtAsAICcAALULACAyAACvCwAgNAAAsQsAIDUAALILACA2AAC2CwAgNwAAtwsAIDgAALgLACA5AAC5CwAgOgAAugsAIEAAAPUSACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAh_gQBAP0JACH_BAEAqwoAIYAFAQCrCgAhgQVAAKwLACGCBQEAqwoAIYMFAQCrCgAhhAUBAKsKACGGBQAArQuGBSKIBQAArguIBSKJBUAArAsAIYoFQACsCwAhiwVAAKwLACGMBQIAvgoAIR0gAACzCwAgJgAAtAsAICcAALULACAyAACvCwAgNAAAsQsAIDUAALILACA2AAC2CwAgNwAAtwsAIDgAALgLACA5AAC5CwAgOgAAugsAIOYEAQD9CQAh6QRAAP4JACHqBEAA_gkAIfoEAQD9CQAh_QQgAJsKACH-BAEA_QkAIf8EAQCrCgAhgAUBAKsKACGBBUAArAsAIYIFAQCrCgAhgwUBAKsKACGEBQEAqwoAIYYFAACtC4YFIogFAACuC4gFIokFQACsCwAhigVAAKwLACGLBUAArAsAIYwFAgC-CgAhGwsAANYPACAPAADwDAAgEAAA8QwAIBEAAPIMACASAADzDAAgFgAA9QwAIOYEAQAAAAHpBEAAAAAB6gRAAAAAAfoEAQAAAAH9BCAAAAABgwUBAAAAAYQFAQAAAAGIBQAAAO0FAq0FAQAAAAG3BQEAAAAB2QUQAAAAAdoFEAAAAAHpBQEAAAAB6gUBAAAAAesFAQAAAAHtBSAAAAAB7gUgAAAAAe8FIAAAAAHwBQEAAAAB8QUBAAAAAfIFQAAAAAECAAAAIQAgRwAA9hIAIAUBAACUCgAg5gQBAAAAAekEQAAAAAHqBEAAAAAB9gQBAAAAAQIAAACqBwAgRwAA-BIAIAMAAAAfACBHAAD2EgAgSAAA_BIAIB0AAAAfACALAADVDwAgDwAA5wsAIBAAAOgLACARAADpCwAgEgAA6gsAIBYAAOwLACBAAAD8EgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh-gQBAP0JACH9BCAAmwoAIYMFAQD9CQAhhAUBAP0JACGIBQAA5QvtBSKtBQEAqwoAIbcFAQD9CQAh2QUQAOQLACHaBRAA0woAIekFAQCrCgAh6gUBAP0JACHrBQEA_QkAIe0FIACbCgAh7gUgAJsKACHvBSAAmwoAIfAFAQCrCgAh8QUBAKsKACHyBUAArAsAIRsLAADVDwAgDwAA5wsAIBAAAOgLACARAADpCwAgEgAA6gsAIBYAAOwLACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH6BAEA_QkAIf0EIACbCgAhgwUBAP0JACGEBQEA_QkAIYgFAADlC-0FIq0FAQCrCgAhtwUBAP0JACHZBRAA5AsAIdoFEADTCgAh6QUBAKsKACHqBQEA_QkAIesFAQD9CQAh7QUgAJsKACHuBSAAmwoAIe8FIACbCgAh8AUBAKsKACHxBQEAqwoAIfIFQACsCwAhAwAAAI0BACBHAAD4EgAgSAAA_xIAIAcAAACNAQAgAQAAhgoAIEAAAP8SACDmBAEA_QkAIekEQAD-CQAh6gRAAP4JACH2BAEA_QkAIQUBAACGCgAg5gQBAP0JACHpBEAA_gkAIeoEQAD-CQAh9gQBAP0JACEBAQACDQwALSCXARwmmAEhJ5kBFzIEAzOOARI0kQEBNZUBKjaaARA3ngErOKEBGDmlASw6pgEIAwEAAgwAKRMIBAIEAAMRAAUGCQAGDAAoF0QVL4UBJDCGAQQxhwEgCAsKBwwAFA8mDRAsDxEwBRI0EBU4ERY7CQQIDAgMAAwNHgsOIgYGBQACBg0IBxAIChQJCxcHDAAKAggACAkABgMHGAAKGQALGgABCwAHAg0jAA4kAAIMAA4OJwYBDigAAQkABgIBAAIJAAYCCQAGFAASAwEAAgwAExM5EQETOgAFEDwAET0AEj4AFT8AFkAABgwAJxEABRgAFix_IS2AASQugQEkBAwAJhdFFSpJFyt7FwcFcgIMACUTdiQYABYZSxYaTRgpeCEKAVUCDAAjE2MgG08ZHF0aHVMbIFccIV8fJm0hJ24XAhoAGBxRGgIaABgbABkBGgAYAwFcAhoAGB8AHQIMAB4eWhwBHlsAARoAGAQMACIRAAUaABgmZyEFGmgYIgAVI2kgJGoCJWsXASZsAAMTbwAmcAAncQAEEQAFIgAVJQAXKHcVAhN5ACl6AAMXfAAqfQArfgADLIIBAC2DAQAuhAEABBeIAQAviQEAMIoBADGLAQABE4wBAAEBlgECAQEAAgEBAAIKIKkBACaqAQAnqwEANKcBADWoAQA2rAEAN60BADiuAQA5rwEAOrABAAABAQACAQEAAgMMADJNADNOADQAAAADDAAyTQAzTgA0AAAABQwAOk0APU4APl8AO2AAPAAAAAAABQwAOk0APU4APl8AO2AAPAAABQwAQ00ARk4AR18ARGAARQAAAAAABQwAQ00ARk4AR18ARGAARQEBAAIBAQACBQwATE0AT04AUF8ATWAATgAAAAAABQwATE0AT04AUF8ATWAATgIEAAMRAAUCBAADEQAFBQwAVU0AWE4AWV8AVmAAVwAAAAAABQwAVU0AWE4AWV8AVmAAVwIFAAIGrwIIAgUAAga1AggFDABeTQBhTgBiXwBfYABgAAAAAAAFDABeTQBhTgBiXwBfYABgAggACAkABgIIAAgJAAYDDABnTQBoTgBpAAAAAwwAZ00AaE4AaQEB3QICAQHjAgIDDABuTQBvTgBwAAAAAwwAbk0Ab04AcAAABQwAdU0AeE4AeV8AdmAAdwAAAAAABQwAdU0AeE4AeV8AdmAAdwMBjgMCGgAYHwAdAwGUAwIaABgfAB0FDAB-TQCBAU4AggFfAH9gAIABAAAAAAAFDAB-TQCBAU4AggFfAH9gAIABAAAABQwAiAFNAIsBTgCMAV8AiQFgAIoBAAAAAAAFDACIAU0AiwFOAIwBXwCJAWAAigECEQAFGAAWAhEABRgAFgUMAJEBTQCUAU4AlQFfAJIBYACTAQAAAAAABQwAkQFNAJQBTgCVAV8AkgFgAJMBAQEAAgEBAAIDDACaAU0AmwFOAJwBAAAAAwwAmgFNAJsBTgCcAQEB6wMCAQHxAwIFDAChAU0ApAFOAKUBXwCiAWAAowEAAAAAAAUMAKEBTQCkAU4ApQFfAKIBYACjAQEaABgBGgAYAwwAqgFNAKsBTgCsAQAAAAMMAKoBTQCrAU4ArAECEQAFGgAYAhEABRoAGAUMALEBTQC0AU4AtQFfALIBYACzAQAAAAAABQwAsQFNALQBTgC1AV8AsgFgALMBAQEAAgEBAAIDDAC6AU0AuwFOALwBAAAAAwwAugFNALsBTgC8AQEaABgBGgAYBQwAwQFNAMQBTgDFAV8AwgFgAMMBAAAAAAAFDADBAU0AxAFOAMUBXwDCAWAAwwECC98EBw_gBA0CC-YEBw_nBA0FDADKAU0AzQFOAM4BXwDLAWAAzAEAAAAAAAUMAMoBTQDNAU4AzgFfAMsBYADMAQEJAAYBCQAGBQwA0wFNANYBTgDXAV8A1AFgANUBAAAAAAAFDADTAU0A1gFOANcBXwDUAWAA1QECAQACCQAGAgEAAgkABgUMANwBTQDfAU4A4AFfAN0BYADeAQAAAAAABQwA3AFNAN8BTgDgAV8A3QFgAN4BAQkABgEJAAYFDADlAU0A6AFOAOkBXwDmAWAA5wEAAAAAAAUMAOUBTQDoAU4A6QFfAOYBYADnAQIaABgbABkCGgAYGwAZBQwA7gFNAPEBTgDyAV8A7wFgAPABAAAAAAAFDADuAU0A8QFOAPIBXwDvAWAA8AEBGgAYARoAGAMMAPcBTQD4AU4A-QEAAAADDAD3AU0A-AFOAPkBAAAAAwwA_wFNAIACTgCBAgAAAAMMAP8BTQCAAk4AgQIBCIQGCAEIigYIAwwAhgJNAIcCTgCIAgAAAAMMAIYCTQCHAk4AiAIBCwAHAQsABwUMAI0CTQCQAk4AkQJfAI4CYACPAgAAAAAABQwAjQJNAJACTgCRAl8AjgJgAI8CBRqyBhgiABUjswYgJLQGAiW1BhcFGrsGGCIAFSO8BiAkvQYCJb4GFwUMAJYCTQCZAk4AmgJfAJcCYACYAgAAAAAABQwAlgJNAJkCTgCaAl8AlwJgAJgCBAXSBgIYABYZ0AYWGtEGGAQF2gYCGAAWGdgGFhrZBhgDDACfAk0AoAJOAKECAAAAAwwAnwJNAKACTgChAgQRAAUiABUlABco7AYVBBEABSIAFSUAFyjyBhUFDACmAk0AqQJOAKoCXwCnAmAAqAIAAAAAAAUMAKYCTQCpAk4AqgJfAKcCYACoAgAABQwArwJNALICTgCzAl8AsAJgALECAAAAAAAFDACvAk0AsgJOALMCXwCwAmAAsQIAAAMMALgCTQC5Ak4AugIAAAADDAC4Ak0AuQJOALoCAQEAAgEBAAIDDAC_Ak0AwAJOAMECAAAAAwwAvwJNAMACTgDBAgIJAAYUABICCQAGFAASAwwAxgJNAMcCTgDIAgAAAAMMAMYCTQDHAk4AyAI7AgE8sQEBPbIBAT6zAQE_tAEBQbYBAUK4AS5DuQEvRLsBAUW9AS5GvgEwSb8BAUrAAQFLwQEuT8QBMVDFATVRxwE2UsgBNlPLATZUzAE2Vc0BNlbPATZX0QEuWNIBN1nUATZa1gEuW9cBOFzYATZd2QE2XtoBLmHdATli3gE_Y-ABDWThAQ1l4wENZuQBDWflAQ1o5wENaekBLmrqAUBr7AENbO4BLm3vAUFu8AENb_EBDXDyAS5x9QFCcvYBSHP4AQN0-QEDdfsBA3b8AQN3_QEDeP8BA3mBAi56ggJJe4QCA3yGAi59hwJKfogCA3-JAgOAAYoCLoEBjQJLggGOAlGDAY8CBIQBkAIEhQGRAgSGAZICBIcBkwIEiAGVAgSJAZcCLooBmAJSiwGaAgSMAZwCLo0BnQJTjgGeAgSPAZ8CBJABoAIukQGjAlSSAaQCWpMBpQIIlAGmAgiVAacCCJYBqAIIlwGpAgiYAasCCJkBrQIumgGuAlubAbECCJwBswIunQG0AlyeAbYCCJ8BtwIIoAG4Ai6hAbsCXaIBvAJjowG9AgmkAb4CCaUBvwIJpgHAAgmnAcECCagBwwIJqQHFAi6qAcYCZKsByAIJrAHKAi6tAcsCZa4BzAIJrwHNAgmwAc4CLrEB0QJmsgHSAmqzAdMCKrQB1AIqtQHVAiq2AdYCKrcB1wIquAHZAiq5AdsCLroB3AJruwHfAiq8AeECLr0B4gJsvgHkAiq_AeUCKsAB5gIuwQHpAm3CAeoCccMB7AIdxAHtAh3FAfACHcYB8QIdxwHyAh3IAfQCHckB9gIuygH3AnLLAfkCHcwB-wIuzQH8AnPOAf0CHc8B_gId0AH_Ai7RAYIDdNIBgwN60wGEAxzUAYUDHNUBhgMc1gGHAxzXAYgDHNgBigMc2QGMAy7aAY0De9sBkAMc3AGSAy7dAZMDfN4BlQMc3wGWAxzgAZcDLuEBmgN94gGbA4MB4wGdA4QB5AGeA4QB5QGhA4QB5gGiA4QB5wGjA4QB6AGlA4QB6QGnAy7qAagDhQHrAaoDhAHsAawDLu0BrQOGAe4BrgOEAe8BrwOEAfABsAMu8QGzA4cB8gG0A40B8wG1AxX0AbYDFfUBtwMV9gG4AxX3AbkDFfgBuwMV-QG9Ay76Ab4DjgH7AcADFfwBwgMu_QHDA48B_gHEAxX_AcUDFYACxgMugQLJA5ABggLKA5YBgwLLAyuEAswDK4UCzQMrhgLOAyuHAs8DK4gC0QMriQLTAy6KAtQDlwGLAtYDK4wC2AMujQLZA5gBjgLaAyuPAtsDK5AC3AMukQLfA5kBkgLgA50BkwLhAxiUAuIDGJUC4wMYlgLkAxiXAuUDGJgC5wMYmQLpAy6aAuoDngGbAu0DGJwC7wMunQLwA58BngLyAxifAvMDGKAC9AMuoQL3A6ABogL4A6YBowL6Ax-kAvsDH6UC_QMfpgL-Ax-nAv8DH6gCgQQfqQKDBC6qAoQEpwGrAoYEH6wCiAQurQKJBKgBrgKKBB-vAosEH7ACjAQusQKPBKkBsgKQBK0BswKRBCC0ApIEILUCkwQgtgKUBCC3ApUEILgClwQguQKZBC66ApoErgG7ApwEILwCngQuvQKfBK8BvgKgBCC_AqEEIMACogQuwQKlBLABwgKmBLYBwwKnBCzEAqgELMUCqQQsxgKqBCzHAqsELMgCrQQsyQKvBC7KArAEtwHLArIELMwCtAQuzQK1BLgBzgK2BCzPArcELNACuAQu0QK7BLkB0gK8BL0B0wK-BBnUAr8EGdUCwQQZ1gLCBBnXAsMEGdgCxQQZ2QLHBC7aAsgEvgHbAsoEGdwCzAQu3QLNBL8B3gLOBBnfAs8EGeAC0AQu4QLTBMAB4gLUBMYB4wLVBAbkAtYEBuUC1wQG5gLYBAbnAtkEBugC2wQG6QLdBC7qAt4ExwHrAuIEBuwC5AQu7QLlBMgB7gLoBAbvAukEBvAC6gQu8QLtBMkB8gLuBM8B8wLvBA_0AvAED_UC8QQP9gLyBA_3AvMED_gC9QQP-QL3BC76AvgE0AH7AvoED_wC_AQu_QL9BNEB_gL-BA__Av8ED4ADgAUugQODBdIBggOEBdgBgwOFBRCEA4YFEIUDhwUQhgOIBRCHA4kFEIgDiwUQiQONBS6KA44F2QGLA5AFEIwDkgUujQOTBdoBjgOUBRCPA5UFEJADlgUukQOZBdsBkgOaBeEBkwObBQWUA5wFBZUDnQUFlgOeBQWXA58FBZgDoQUFmQOjBS6aA6QF4gGbA6YFBZwDqAUunQOpBeMBngOqBQWfA6sFBaADrAUuoQOvBeQBogOwBeoBowOyBRqkA7MFGqUDtQUapgO2BRqnA7cFGqgDuQUaqQO7BS6qA7wF6wGrA74FGqwDwAUurQPBBewBrgPCBRqvA8MFGrADxAUusQPHBe0BsgPIBfMBswPKBRu0A8sFG7UDzQUbtgPOBRu3A88FG7gD0QUbuQPTBS66A9QF9AG7A9YFG7wD2AUuvQPZBfUBvgPaBRu_A9sFG8AD3AUuwQPfBfYBwgPgBfoBwwPiBfsBxAPjBfsBxQPmBfsBxgPnBfsBxwPoBfsByAPqBfsByQPsBS7KA-0F_AHLA-8F-wHMA_EFLs0D8gX9Ac4D8wX7Ac8D9AX7AdAD9QUu0QP4Bf4B0gP5BYIC0wP6BQfUA_sFB9UD_AUH1gP9BQfXA_4FB9gDgAYH2QOCBi7aA4MGgwLbA4YGB9wDiAYu3QOJBoQC3gOLBgffA4wGB-ADjQYu4QOQBoUC4gORBokC4wOSBgvkA5MGC-UDlAYL5gOVBgvnA5YGC-gDmAYL6QOaBi7qA5sGigLrA50GC-wDnwYu7QOgBosC7gOhBgvvA6IGC_ADowYu8QOmBowC8gOnBpIC8wOoBiH0A6kGIfUDqgYh9gOrBiH3A6wGIfgDrgYh-QOwBi76A7EGkwL7A7cGIfwDuQYu_QO6BpQC_gO_BiH_A8AGIYAEwQYugQTEBpUCggTFBpsCgwTGBheEBMcGF4UEyAYXhgTJBheHBMoGF4gEzAYXiQTOBi6KBM8GnAKLBNQGF4wE1gYujQTXBp0CjgTbBhePBNwGF5AE3QYukQTgBp4CkgThBqICkwTiBiSUBOMGJJUE5AYklgTlBiSXBOYGJJgE6AYkmQTqBi6aBOsGowKbBO4GJJwE8AYunQTxBqQCngTzBiSfBPQGJKAE9QYuoQT4BqUCogT5BqsCowT7BgKkBPwGAqUE_gYCpgT_BgKnBIAHAqgEggcCqQSEBy6qBIUHrAKrBIcHAqwEiQcurQSKB60CrgSLBwKvBIwHArAEjQcusQSQB64CsgSRB7QCswSTBxa0BJQHFrUElgcWtgSXBxa3BJgHFrgEmgcWuQScBy66BJ0HtQK7BJ8HFrwEoQcuvQSiB7YCvgSjBxa_BKQHFsAEpQcuwQSoB7cCwgSpB7sCwwSrBxLEBKwHEsUErgcSxgSvBxLHBLAHEsgEsgcSyQS0By7KBLUHvALLBLcHEswEuQcuzQS6B70CzgS7BxLPBLwHEtAEvQcu0QTAB74C0gTBB8IC0wTCBxHUBMMHEdUExAcR1gTFBxHXBMYHEdgEyAcR2QTKBy7aBMsHwwLbBM0HEdwEzwcu3QTQB8QC3gTRBxHfBNIHEeAE0wcu4QTWB8UC4gTXB8kC"
 };
 async function decodeBase64AsWasm(wasmBase64) {
   const { Buffer: Buffer2 } = await import("buffer");
@@ -240,8 +271,11 @@ __export(prismaNamespace_exports, {
   SortOrder: () => SortOrder,
   Sql: () => Sql2,
   StockManagementsScalarFieldEnum: () => StockManagementsScalarFieldEnum,
+  StockOperationItemsScalarFieldEnum: () => StockOperationItemsScalarFieldEnum,
+  StockOperationsScalarFieldEnum: () => StockOperationsScalarFieldEnum,
   TransactionIsolationLevel: () => TransactionIsolationLevel,
   UsersScalarFieldEnum: () => UsersScalarFieldEnum,
+  WarehousesScalarFieldEnum: () => WarehousesScalarFieldEnum,
   WishlistItemsScalarFieldEnum: () => WishlistItemsScalarFieldEnum,
   WishlistsScalarFieldEnum: () => WishlistsScalarFieldEnum,
   defineExtension: () => defineExtension,
@@ -306,7 +340,10 @@ var ModelName = {
   SizeCharts: "SizeCharts",
   SizeChartMeasurements: "SizeChartMeasurements",
   StockManagements: "StockManagements",
+  StockOperations: "StockOperations",
+  StockOperationItems: "StockOperationItems",
   Users: "Users",
+  Warehouses: "Warehouses",
   Wishlists: "Wishlists",
   WishlistItems: "WishlistItems"
 };
@@ -438,6 +475,7 @@ var CouponsScalarFieldEnum = {
   startsAt: "startsAt",
   expiresAt: "expiresAt",
   firstOrderOnly: "firstOrderOnly",
+  isDeleted: "isDeleted",
   status: "status",
   createdAt: "createdAt",
   updatedAt: "updatedAt"
@@ -450,6 +488,7 @@ var CouponUsagesScalarFieldEnum = {
   usedAt: "usedAt",
   couponCode: "couponCode",
   discountAmount: "discountAmount",
+  isDeleted: "isDeleted",
   createdAt: "createdAt",
   updatedAt: "updatedAt"
 };
@@ -466,9 +505,11 @@ var FaqsScalarFieldEnum = {
 var InventoriesScalarFieldEnum = {
   id: "id",
   variantId: "variantId",
+  warehouseId: "warehouseId",
   quantityOnHand: "quantityOnHand",
   quantityReserved: "quantityReserved",
   reOrderLevel: "reOrderLevel",
+  isDeleted: "isDeleted",
   createdAt: "createdAt",
   updatedAt: "updatedAt"
 };
@@ -505,6 +546,7 @@ var OrdersScalarFieldEnum = {
   totalAmount: "totalAmount",
   customerNote: "customerNote",
   adminNote: "adminNote",
+  isDeleted: "isDeleted",
   confirmedAt: "confirmedAt",
   cancelledAt: "cancelledAt",
   createdAt: "createdAt",
@@ -522,6 +564,7 @@ var OrderAddressesScalarFieldEnum = {
   country: "country",
   landmark: "landmark",
   deliveryInstructions: "deliveryInstructions",
+  isDeleted: "isDeleted",
   createdAt: "createdAt",
   updatedAt: "updatedAt"
 };
@@ -540,6 +583,7 @@ var OrderItemsScalarFieldEnum = {
   unitPrice: "unitPrice",
   discountAmount: "discountAmount",
   totalPrice: "totalPrice",
+  isDeleted: "isDeleted",
   createdAt: "createdAt",
   updatedAt: "updatedAt"
 };
@@ -647,6 +691,7 @@ var RefundsScalarFieldEnum = {
   processedBy: "processedBy",
   processedAt: "processedAt",
   completedAt: "completedAt",
+  isDeleted: "isDeleted",
   createdAt: "createdAt",
   updatedAt: "updatedAt"
 };
@@ -663,6 +708,7 @@ var ShippingsScalarFieldEnum = {
   deliveredAt: "deliveredAt",
   trackingUrl: "trackingUrl",
   deliveryNote: "deliveryNote",
+  isDeleted: "isDeleted",
   createdAt: "createdAt",
   updatedAt: "updatedAt"
 };
@@ -706,9 +752,48 @@ var StockManagementsScalarFieldEnum = {
   quantity: "quantity",
   stockBefore: "stockBefore",
   stockAfter: "stockAfter",
+  reservedBefore: "reservedBefore",
+  reservedAfter: "reservedAfter",
   note: "note",
+  isDeleted: "isDeleted",
+  operationId: "operationId",
+  referenceId: "referenceId",
+  referenceType: "referenceType",
+  reason: "reason",
+  idempotencyKey: "idempotencyKey",
   createdAt: "createdAt",
   updatedAt: "updatedAt"
+};
+var StockOperationsScalarFieldEnum = {
+  id: "id",
+  type: "type",
+  status: "status",
+  warehouseId: "warehouseId",
+  destinationWarehouseId: "destinationWarehouseId",
+  orderId: "orderId",
+  supplier: "supplier",
+  reference: "reference",
+  reason: "reason",
+  note: "note",
+  idempotencyKey: "idempotencyKey",
+  createdById: "createdById",
+  isDeleted: "isDeleted",
+  createdAt: "createdAt",
+  updatedAt: "updatedAt"
+};
+var StockOperationItemsScalarFieldEnum = {
+  id: "id",
+  operationId: "operationId",
+  inventoryId: "inventoryId",
+  destinationInventoryId: "destinationInventoryId",
+  variantId: "variantId",
+  quantity: "quantity",
+  unitCost: "unitCost",
+  adjustmentType: "adjustmentType",
+  previousQuantity: "previousQuantity",
+  adjustedQuantity: "adjustedQuantity",
+  resultingQuantity: "resultingQuantity",
+  createdAt: "createdAt"
 };
 var UsersScalarFieldEnum = {
   id: "id",
@@ -727,6 +812,15 @@ var UsersScalarFieldEnum = {
   lastLoggedInAt: "lastLoggedInAt",
   isDeleted: "isDeleted",
   tokenVersion: "tokenVersion",
+  createdAt: "createdAt",
+  updatedAt: "updatedAt"
+};
+var WarehousesScalarFieldEnum = {
+  id: "id",
+  name: "name",
+  code: "code",
+  isDefault: "isDefault",
+  isDeleted: "isDeleted",
   createdAt: "createdAt",
   updatedAt: "updatedAt"
 };
@@ -5747,11 +5841,308 @@ var sizeChartMeasurementRoutes = router7;
 import { Router as Router8 } from "express";
 
 // src/modules/product/product.controller.ts
-import httpStatus18 from "http-status";
+import httpStatus19 from "http-status";
 
 // src/modules/product/product.service.ts
-import httpStatus17 from "http-status";
+import httpStatus18 from "http-status";
+import { randomUUID as randomUUID2 } from "crypto";
+
+// src/modules/stockManagement/legacyStockSync.ts
 import { randomUUID } from "crypto";
+import httpStatus17 from "http-status";
+var lockDefaultWarehouse = async (tx) => {
+  const warehouse = await tx.warehouses.findFirst({
+    where: { isDefault: true, isDeleted: false },
+    select: { id: true, updatedAt: true }
+  });
+  if (!warehouse) {
+    throw new appError_default(
+      httpStatus17.INTERNAL_SERVER_ERROR,
+      "The default warehouse is missing. Apply the inventory migration."
+    );
+  }
+  const locked = await tx.warehouses.updateMany({
+    where: {
+      id: warehouse.id,
+      updatedAt: warehouse.updatedAt,
+      isDeleted: false
+    },
+    data: { isDeleted: false }
+  });
+  if (locked.count !== 1) {
+    throw new appError_default(
+      httpStatus17.CONFLICT,
+      "Default warehouse changed concurrently. Please retry."
+    );
+  }
+  return warehouse.id;
+};
+var syncLegacyVariantInventory = async (tx, input) => {
+  const defaultWarehouseId = await lockDefaultWarehouse(tx);
+  const variant = await tx.productVariants.findFirst({
+    where: { id: input.variantId, isDeleted: false },
+    select: {
+      id: true,
+      stock: true,
+      reservedStock: true,
+      lowStockThreshold: true,
+      status: true,
+      updatedAt: true
+    }
+  });
+  if (!variant) {
+    throw new appError_default(httpStatus17.NOT_FOUND, "Product variant not found.");
+  }
+  const variantLock = await tx.productVariants.updateMany({
+    where: {
+      id: variant.id,
+      isDeleted: false,
+      updatedAt: variant.updatedAt
+    },
+    data: { status: variant.status }
+  });
+  if (variantLock.count !== 1) {
+    throw new appError_default(
+      httpStatus17.CONFLICT,
+      "Product variant changed concurrently. Please retry."
+    );
+  }
+  let inventories = await tx.inventories.findMany({
+    where: { variantId: input.variantId, isDeleted: false },
+    orderBy: [{ warehouseId: "asc" }, { id: "asc" }]
+  });
+  let defaultInventory = inventories.find(
+    (inventory) => inventory.warehouseId === defaultWarehouseId
+  );
+  if (!defaultInventory) {
+    defaultInventory = await tx.inventories.create({
+      data: {
+        variantId: input.variantId,
+        warehouseId: defaultWarehouseId,
+        quantityOnHand: 0,
+        quantityReserved: 0,
+        reOrderLevel: input.lowStockThreshold ?? variant.lowStockThreshold
+      }
+    });
+    inventories = [...inventories, defaultInventory].sort(
+      (a, b) => a.warehouseId.localeCompare(b.warehouseId)
+    );
+  }
+  for (const inventory of inventories) {
+    const locked = await tx.inventories.updateMany({
+      where: {
+        id: inventory.id,
+        isDeleted: false,
+        updatedAt: inventory.updatedAt
+      },
+      data: {
+        quantityOnHand: inventory.quantityOnHand,
+        quantityReserved: inventory.quantityReserved
+      }
+    });
+    if (locked.count !== 1) {
+      throw new appError_default(
+        httpStatus17.CONFLICT,
+        "Inventory changed concurrently. Please retry."
+      );
+    }
+  }
+  const initial = new Map(
+    inventories.map((inventory) => [
+      inventory.id,
+      {
+        quantityOnHand: inventory.quantityOnHand,
+        quantityReserved: inventory.quantityReserved
+      }
+    ])
+  );
+  const state = new Map(
+    inventories.map((inventory) => [
+      inventory.id,
+      {
+        quantityOnHand: inventory.quantityOnHand,
+        quantityReserved: inventory.quantityReserved
+      }
+    ])
+  );
+  const getTotal = (key) => [...state.values()].reduce((total, inventory) => total + inventory[key], 0);
+  const targetStock = input.stock ?? getTotal("quantityOnHand");
+  const targetReservedStock = input.reservedStock ?? getTotal("quantityReserved");
+  const targetLowStockThreshold = input.lowStockThreshold ?? variant.lowStockThreshold;
+  if (targetStock < 0 || targetReservedStock < 0 || targetReservedStock > targetStock) {
+    throw new appError_default(httpStatus17.BAD_REQUEST, "Invalid physical or reserved stock.");
+  }
+  const releaseQuantity = Math.max(
+    0,
+    getTotal("quantityReserved") - targetReservedStock
+  );
+  let remaining = releaseQuantity;
+  for (const inventory of inventories) {
+    if (!remaining) break;
+    const current = state.get(inventory.id);
+    if (!current) continue;
+    const amount = Math.min(remaining, current.quantityReserved);
+    current.quantityReserved -= amount;
+    remaining -= amount;
+  }
+  const physicalIncrease = Math.max(
+    0,
+    targetStock - getTotal("quantityOnHand")
+  );
+  if (physicalIncrease) {
+    const current = state.get(defaultInventory.id);
+    if (!current) throw new appError_default(httpStatus17.INTERNAL_SERVER_ERROR, "Inventory state is missing.");
+    current.quantityOnHand += physicalIncrease;
+  }
+  let physicalDecrease = Math.max(
+    0,
+    getTotal("quantityOnHand") - targetStock
+  );
+  for (const inventory of inventories) {
+    if (!physicalDecrease) break;
+    const current = state.get(inventory.id);
+    if (!current) continue;
+    const available = current.quantityOnHand - current.quantityReserved;
+    const amount = Math.min(physicalDecrease, available);
+    current.quantityOnHand -= amount;
+    physicalDecrease -= amount;
+  }
+  if (physicalDecrease) {
+    throw new appError_default(
+      httpStatus17.CONFLICT,
+      "Legacy stock update cannot reduce stock below reserved quantities."
+    );
+  }
+  let reserveIncrease = Math.max(
+    0,
+    targetReservedStock - getTotal("quantityReserved")
+  );
+  for (const inventory of inventories) {
+    if (!reserveIncrease) break;
+    const current = state.get(inventory.id);
+    if (!current) continue;
+    const available = current.quantityOnHand - current.quantityReserved;
+    const amount = Math.min(reserveIncrease, available);
+    current.quantityReserved += amount;
+    reserveIncrease -= amount;
+  }
+  if (reserveIncrease) {
+    throw new appError_default(
+      httpStatus17.CONFLICT,
+      "Legacy reserved stock exceeds physical stock."
+    );
+  }
+  for (const inventory of inventories) {
+    const current = state.get(inventory.id);
+    if (!current || current.quantityReserved > current.quantityOnHand) {
+      throw new appError_default(httpStatus17.CONFLICT, "Inventory stock values are inconsistent.");
+    }
+    await tx.inventories.update({
+      where: { id: inventory.id },
+      data: {
+        quantityOnHand: current.quantityOnHand,
+        quantityReserved: current.quantityReserved,
+        ...inventory.warehouseId === defaultWarehouseId && {
+          reOrderLevel: targetLowStockThreshold
+        }
+      }
+    });
+  }
+  const changed = inventories.filter((inventory) => {
+    const before = initial.get(inventory.id);
+    const after = state.get(inventory.id);
+    return before !== void 0 && after !== void 0 && (before.quantityOnHand !== after.quantityOnHand || before.quantityReserved !== after.quantityReserved);
+  });
+  if (changed.length) {
+    const hasPhysicalChange = changed.some((inventory) => {
+      const before = initial.get(inventory.id);
+      const after = state.get(inventory.id);
+      return before?.quantityOnHand !== after?.quantityOnHand;
+    });
+    const operationId = randomUUID();
+    await tx.stockOperations.create({
+      data: {
+        id: operationId,
+        type: hasPhysicalChange ? "ADJUSTMENT" : "RESERVATION",
+        status: "COMPLETED",
+        warehouseId: defaultWarehouseId,
+        reason: "Stock synchronized through the existing product API",
+        createdById: input.performedById
+      }
+    });
+    for (const inventory of changed) {
+      const before = initial.get(inventory.id);
+      const after = state.get(inventory.id);
+      if (!before || !after) continue;
+      const physicalDelta = after.quantityOnHand - before.quantityOnHand;
+      const reservedDelta = after.quantityReserved - before.quantityReserved;
+      await tx.stockOperationItems.create({
+        data: {
+          operationId,
+          inventoryId: inventory.id,
+          variantId: input.variantId,
+          quantity: Math.max(Math.abs(physicalDelta), Math.abs(reservedDelta)),
+          ...physicalDelta !== 0 && {
+            adjustmentType: physicalDelta > 0 ? "INCREASE" : "DECREASE",
+            previousQuantity: before.quantityOnHand,
+            adjustedQuantity: Math.abs(physicalDelta),
+            resultingQuantity: after.quantityOnHand
+          }
+        }
+      });
+      if (physicalDelta !== 0) {
+        await tx.stockManagements.create({
+          data: {
+            inventoryId: inventory.id,
+            operationId,
+            performedById: input.performedById,
+            type: "ADJUSTMENT",
+            quantity: Math.abs(physicalDelta),
+            stockBefore: before.quantityOnHand,
+            stockAfter: after.quantityOnHand,
+            reservedBefore: before.quantityReserved,
+            reservedAfter: after.quantityReserved,
+            note: "Stock synchronized through the existing product API",
+            reason: "Stock synchronized through the existing product API",
+            referenceId: operationId,
+            referenceType: "StockOperation",
+            idempotencyKey: `${operationId}:${inventory.id}:physical`
+          }
+        });
+      }
+      if (reservedDelta !== 0) {
+        await tx.stockManagements.create({
+          data: {
+            inventoryId: inventory.id,
+            operationId,
+            performedById: input.performedById,
+            type: reservedDelta > 0 ? "RESERVED" : "RELEASED",
+            quantity: Math.abs(reservedDelta),
+            stockBefore: before.quantityOnHand,
+            stockAfter: after.quantityOnHand,
+            reservedBefore: before.quantityReserved,
+            reservedAfter: after.quantityReserved,
+            note: "Reserved stock synchronized through the existing product API",
+            reason: "Reserved stock synchronized through the existing product API",
+            referenceId: operationId,
+            referenceType: "StockOperation",
+            idempotencyKey: `${operationId}:${inventory.id}:reserved`
+          }
+        });
+      }
+    }
+  }
+  await tx.productVariants.update({
+    where: { id: input.variantId },
+    data: {
+      stock: targetStock,
+      reservedStock: targetReservedStock,
+      lowStockThreshold: targetLowStockThreshold
+    }
+  });
+};
+
+// src/modules/product/product.service.ts
 var createProductOnDB = async (performerId, payload, images) => {
   const uploadedPublicIds = [];
   try {
@@ -5781,7 +6172,7 @@ var createProductOnDB = async (performerId, payload, images) => {
     let galleryData = [];
     let categoriesData = [];
     if (!performerId) {
-      throw new appError_default(httpStatus17.UNAUTHORIZED, "Authentication Required!");
+      throw new appError_default(httpStatus18.UNAUTHORIZED, "Authentication Required!");
     }
     const performer = await prisma.users.findUnique({
       where: {
@@ -5794,43 +6185,43 @@ var createProductOnDB = async (performerId, payload, images) => {
       }
     });
     if (!performer) {
-      throw new appError_default(httpStatus17.NOT_FOUND, "User not found!");
+      throw new appError_default(httpStatus18.NOT_FOUND, "User not found!");
     }
     if (performer.status !== "ACTIVE" || performer.role !== "SUPER_ADMIN" && performer.role !== "ADMIN") {
       throw new appError_default(
-        httpStatus17.FORBIDDEN,
+        httpStatus18.FORBIDDEN,
         "You do not have permission to create a product!"
       );
     }
     if (!name?.trim() || !shortDescription?.trim() || !Number.isFinite(price) || price <= 0) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "Please provide valid information to create product!"
       );
     }
     if (salePrice !== void 0 && (!Number.isFinite(salePrice) || salePrice <= 0 || salePrice > price)) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "Sale price must be greater than zero and equal to or lower than the original price!"
       );
     }
     const validSlug = slug?.trim().toLowerCase() || name.trim().toLowerCase().replace(/\s+/g, "-");
     if (!mainProductImage?.buffer?.length) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "Main product image is required!"
       );
     }
     if (variants?.length) {
       if (variantImages.length !== variants.length) {
         throw new appError_default(
-          httpStatus17.BAD_REQUEST,
+          httpStatus18.BAD_REQUEST,
           "Variant images count does not match variants count!"
         );
       }
       if (variantImages.some((image) => !image?.buffer?.length)) {
         throw new appError_default(
-          httpStatus17.BAD_REQUEST,
+          httpStatus18.BAD_REQUEST,
           "One or more variant images are missing!"
         );
       }
@@ -5838,13 +6229,13 @@ var createProductOnDB = async (performerId, payload, images) => {
     if (gallery?.length) {
       if (galleryImages.length !== gallery.length) {
         throw new appError_default(
-          httpStatus17.BAD_REQUEST,
+          httpStatus18.BAD_REQUEST,
           "Gallery images count does not match gallery items count!"
         );
       }
       if (galleryImages.some((image) => !image?.buffer?.length)) {
         throw new appError_default(
-          httpStatus17.BAD_REQUEST,
+          httpStatus18.BAD_REQUEST,
           "One or more gallery images are missing!"
         );
       }
@@ -5879,22 +6270,22 @@ var createProductOnDB = async (performerId, payload, images) => {
     ]);
     if (existingProduct) {
       throw new appError_default(
-        httpStatus17.CONFLICT,
+        httpStatus18.CONFLICT,
         "Product with this slug already exists!"
       );
     }
     if (brandId && !targetedBrand) {
-      throw new appError_default(httpStatus17.NOT_FOUND, "Please assign a valid brand!");
+      throw new appError_default(httpStatus18.NOT_FOUND, "Please assign a valid brand!");
     }
     if (sizeChartId && !targetedSizeChart) {
       throw new appError_default(
-        httpStatus17.NOT_FOUND,
+        httpStatus18.NOT_FOUND,
         "Please assign a valid size chart!"
       );
     }
     if (existingCategories.length !== uniqueCategoryIds.length) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "One or more categories are invalid, inactive, or deleted!"
       );
     }
@@ -5905,7 +6296,7 @@ var createProductOnDB = async (performerId, payload, images) => {
         uploadedPublicIds.push(uploadedImage.public_id);
       }
       if (!uploadedImage.secure_url || !uploadedImage.public_id) {
-        throw new appError_default(httpStatus17.INTERNAL_SERVER_ERROR, errorMessage);
+        throw new appError_default(httpStatus18.INTERNAL_SERVER_ERROR, errorMessage);
       }
       return uploadedImage;
     };
@@ -5919,7 +6310,7 @@ var createProductOnDB = async (performerId, payload, images) => {
         const file = variantImages[index];
         if (!file) {
           throw new appError_default(
-            httpStatus17.BAD_REQUEST,
+            httpStatus18.BAD_REQUEST,
             `Variant image at index ${index} is missing!`
           );
         }
@@ -5929,7 +6320,7 @@ var createProductOnDB = async (performerId, payload, images) => {
         const file = galleryImages[index];
         if (!file) {
           throw new appError_default(
-            httpStatus17.BAD_REQUEST,
+            httpStatus18.BAD_REQUEST,
             `Gallery image at index ${index} is missing!`
           );
         }
@@ -5940,7 +6331,7 @@ var createProductOnDB = async (performerId, payload, images) => {
     const uploadedProductImage = uploadedImages[0];
     if (!uploadedProductImage) {
       throw new appError_default(
-        httpStatus17.INTERNAL_SERVER_ERROR,
+        httpStatus18.INTERNAL_SERVER_ERROR,
         "Product image upload failed!"
       );
     }
@@ -5948,7 +6339,7 @@ var createProductOnDB = async (performerId, payload, images) => {
       const uploadedImage = uploadedImages[index + 1];
       if (!uploadedImage) {
         throw new appError_default(
-          httpStatus17.INTERNAL_SERVER_ERROR,
+          httpStatus18.INTERNAL_SERVER_ERROR,
           "Variant image upload failed!"
         );
       }
@@ -5963,7 +6354,7 @@ var createProductOnDB = async (performerId, payload, images) => {
       const uploadedImage = uploadedImages[galleryOffset + index];
       if (!uploadedImage) {
         throw new appError_default(
-          httpStatus17.INTERNAL_SERVER_ERROR,
+          httpStatus18.INTERNAL_SERVER_ERROR,
           "Gallery image upload failed!"
         );
       }
@@ -6004,19 +6395,42 @@ var createProductOnDB = async (performerId, payload, images) => {
       if (categoriesData?.length) {
         await tx.categoryProducts.createMany({
           data: categoriesData.map((categoryId) => ({
-            id: randomUUID(),
+            id: randomUUID2(),
             productId: product2.id,
             categoryId
           }))
         });
       }
       if (variantData.length) {
+        await lockDefaultWarehouse(tx);
         await tx.productVariants.createMany({
           data: variantData.map((variant) => ({
             ...variant,
             productId: product2.id
           }))
         });
+        const createdVariants = await tx.productVariants.findMany({
+          where: {
+            productId: product2.id,
+            sku: { in: variantData.map((variant) => variant.sku) },
+            isDeleted: false
+          },
+          select: {
+            id: true,
+            stock: true,
+            reservedStock: true,
+            lowStockThreshold: true
+          }
+        });
+        for (const variant of createdVariants) {
+          await syncLegacyVariantInventory(tx, {
+            variantId: variant.id,
+            stock: variant.stock,
+            reservedStock: variant.reservedStock,
+            lowStockThreshold: variant.lowStockThreshold,
+            performedById: performerId
+          });
+        }
       }
       if (galleryData.length) {
         await tx.productImages.createMany({
@@ -6042,25 +6456,27 @@ var createProductOnDB = async (performerId, payload, images) => {
 };
 var verifyProductManager = async (performerId) => {
   if (!performerId) {
-    throw new appError_default(httpStatus17.UNAUTHORIZED, "Authentication is required.");
+    throw new appError_default(httpStatus18.UNAUTHORIZED, "Authentication is required.");
   }
   const performer = await prisma.users.findUnique({
     where: { id: performerId },
     select: {
+      id: true,
       isDeleted: true,
       role: true,
       status: true
     }
   });
   if (!performer || performer.isDeleted) {
-    throw new appError_default(httpStatus17.NOT_FOUND, "User not found.");
+    throw new appError_default(httpStatus18.NOT_FOUND, "User not found.");
   }
   if (performer.status !== "ACTIVE" || performer.role !== "ADMIN" && performer.role !== "SUPER_ADMIN") {
     throw new appError_default(
-      httpStatus17.FORBIDDEN,
+      httpStatus18.FORBIDDEN,
       "You do not have permission to manage products."
     );
   }
+  return performer.id;
 };
 var uploadImagesInBatches = async (tasks, batchSize = 3) => {
   for (let offset = 0; offset < tasks.length; offset += batchSize) {
@@ -6070,9 +6486,9 @@ var uploadImagesInBatches = async (tasks, batchSize = 3) => {
 var updateProductOnDB = async (performerId, productId, payload, images) => {
   const uploadedPublicIds = [];
   try {
-    await verifyProductManager(performerId);
+    const managerId = await verifyProductManager(performerId);
     if (!isValidProductId(productId)) {
-      throw new appError_default(httpStatus17.BAD_REQUEST, "Invalid product ID.");
+      throw new appError_default(httpStatus18.BAD_REQUEST, "Invalid product ID.");
     }
     const productFields = payload.product ?? {};
     const hasProductFields = Object.keys(productFields).length > 0;
@@ -6084,67 +6500,67 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
     const categories = payload.categories;
     if (!hasProductFields && categories === void 0 && variants === void 0 && gallery === void 0 && !mainImage && !variantImages.length && !galleryImages.length) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "Provide at least one product field, relationship, or replacement image."
       );
     }
     if ((images?.image?.length ?? 0) > 1) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "Only one main product image can be uploaded."
       );
     }
     if (mainImage && !mainImage.buffer.length) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "The replacement product image is empty."
       );
     }
     if (variants === void 0 && variantImages.length) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "Variant images require a variants array."
       );
     }
     if (gallery === void 0 && galleryImages.length) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "Gallery images require a gallery array."
       );
     }
     if (variantImages.length && variantImages.length !== (variants?.length ?? 0)) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "Variant image count must match the supplied variants."
       );
     }
     if (variantImages.some((file) => !file?.buffer?.length)) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "One or more variant images are empty."
       );
     }
     if (galleryImages.length && galleryImages.length !== (gallery?.length ?? 0)) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "Gallery image count must match the supplied gallery items."
       );
     }
     if (galleryImages.some((file) => !file?.buffer?.length)) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "One or more gallery images are empty."
       );
     }
     if ((variants ?? []).some((variant) => !variant.id) && !variantImages.length) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "New variants require an image."
       );
     }
     if ((gallery ?? []).some((item) => !item.id) && !galleryImages.length) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "New gallery items require an image."
       );
     }
@@ -6152,13 +6568,13 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
     const galleryIds = (gallery ?? []).map((item) => item.id).filter((id) => id !== void 0);
     if (new Set(variantIds).size !== variantIds.length) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "A variant can only appear once in the update."
       );
     }
     if (new Set(galleryIds).size !== galleryIds.length) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "A gallery item can only appear once in the update."
       );
     }
@@ -6177,7 +6593,8 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
             price: true,
             salePrice: true,
             stock: true,
-            reservedStock: true
+            reservedStock: true,
+            lowStockThreshold: true
           }
         },
         gallery: {
@@ -6190,13 +6607,13 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
       }
     });
     if (!targetedProduct) {
-      throw new appError_default(httpStatus17.NOT_FOUND, "Product not found.");
+      throw new appError_default(httpStatus18.NOT_FOUND, "Product not found.");
     }
     const requestedPrice = productFields.price ?? Number(targetedProduct.price);
     const requestedSalePrice = productFields.salePrice === void 0 ? targetedProduct.salePrice === null ? null : Number(targetedProduct.salePrice) : productFields.salePrice;
     if (requestedSalePrice !== null && requestedSalePrice >= requestedPrice) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "Sale price must be lower than the regular price."
       );
     }
@@ -6208,13 +6625,13 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
     );
     if (variantIds.some((id) => !existingVariantIds.has(id))) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "One or more variants do not belong to this product."
       );
     }
     if (galleryIds.some((id) => !existingGalleryIds.has(id))) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "One or more gallery items do not belong to this product."
       );
     }
@@ -6229,13 +6646,13 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
       const nextReservedStock = variant.reservedStock ?? currentVariant?.reservedStock ?? 0;
       if (nextSalePrice !== null && nextSalePrice >= nextPrice) {
         throw new appError_default(
-          httpStatus17.BAD_REQUEST,
+          httpStatus18.BAD_REQUEST,
           "Variant sale price must be lower than its regular price."
         );
       }
       if (nextReservedStock > nextStock) {
         throw new appError_default(
-          httpStatus17.BAD_REQUEST,
+          httpStatus18.BAD_REQUEST,
           "Reserved stock cannot exceed total stock."
         );
       }
@@ -6272,19 +6689,19 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
     ]);
     if (slugConflict) {
       throw new appError_default(
-        httpStatus17.CONFLICT,
+        httpStatus18.CONFLICT,
         "A product with this slug already exists."
       );
     }
     if (productFields.brandId !== void 0 && productFields.brandId !== null && !targetedBrand) {
-      throw new appError_default(httpStatus17.NOT_FOUND, "Brand not found.");
+      throw new appError_default(httpStatus18.NOT_FOUND, "Brand not found.");
     }
     if (productFields.sizeChartId !== void 0 && productFields.sizeChartId !== null && !targetedSizeChart) {
-      throw new appError_default(httpStatus17.NOT_FOUND, "Size chart not found.");
+      throw new appError_default(httpStatus18.NOT_FOUND, "Size chart not found.");
     }
     if (categories !== void 0 && existingCategories.length !== uniqueCategoryIds.length) {
       throw new appError_default(
-        httpStatus17.BAD_REQUEST,
+        httpStatus18.BAD_REQUEST,
         "One or more categories are invalid, inactive, or deleted."
       );
     }
@@ -6342,7 +6759,7 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
       }
       if (!uploadedImage.secure_url || !uploadedImage.public_id) {
         throw new appError_default(
-          httpStatus17.INTERNAL_SERVER_ERROR,
+          httpStatus18.INTERNAL_SERVER_ERROR,
           "Image upload failed."
         );
       }
@@ -6357,7 +6774,7 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
       const file = variantImages[index];
       if (!file) {
         throw new appError_default(
-          httpStatus17.BAD_REQUEST,
+          httpStatus18.BAD_REQUEST,
           "A variant image is missing."
         );
       }
@@ -6372,7 +6789,7 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
       const file = galleryImages[index];
       if (!file) {
         throw new appError_default(
-          httpStatus17.BAD_REQUEST,
+          httpStatus18.BAD_REQUEST,
           "A gallery image is missing."
         );
       }
@@ -6408,7 +6825,8 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
               price: true,
               salePrice: true,
               stock: true,
-              reservedStock: true
+              reservedStock: true,
+              lowStockThreshold: true
             }
           },
           gallery: {
@@ -6421,13 +6839,16 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
         }
       });
       if (!currentProduct) {
-        throw new appError_default(httpStatus17.NOT_FOUND, "Product not found.");
+        throw new appError_default(httpStatus18.NOT_FOUND, "Product not found.");
+      }
+      if (variants !== void 0) {
+        await lockDefaultWarehouse(tx);
       }
       const nextPrice = productFields.price ?? Number(currentProduct.price);
       const nextSalePrice = productFields.salePrice === void 0 ? currentProduct.salePrice === null ? null : Number(currentProduct.salePrice) : productFields.salePrice;
       if (nextSalePrice !== null && nextSalePrice >= nextPrice) {
         throw new appError_default(
-          httpStatus17.BAD_REQUEST,
+          httpStatus18.BAD_REQUEST,
           "Sale price must be lower than the regular price."
         );
       }
@@ -6439,13 +6860,13 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
       );
       if (variantIds.some((id) => !currentVariantIds.has(id))) {
         throw new appError_default(
-          httpStatus17.BAD_REQUEST,
+          httpStatus18.BAD_REQUEST,
           "One or more variants do not belong to this product."
         );
       }
       if (galleryIds.some((id) => !currentGalleryIds.has(id))) {
         throw new appError_default(
-          httpStatus17.BAD_REQUEST,
+          httpStatus18.BAD_REQUEST,
           "One or more gallery items do not belong to this product."
         );
       }
@@ -6473,14 +6894,14 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
         }
       });
       if (!selectedProduct) {
-        throw new appError_default(httpStatus17.NOT_FOUND, "Product not found.");
+        throw new appError_default(httpStatus18.NOT_FOUND, "Product not found.");
       }
       if (categories !== void 0) {
         await tx.categoryProducts.deleteMany({ where: { productId } });
         if (uniqueCategoryIds.length) {
           await tx.categoryProducts.createMany({
             data: uniqueCategoryIds.map((categoryId) => ({
-              id: randomUUID(),
+              id: randomUUID2(),
               productId,
               categoryId
             }))
@@ -6518,7 +6939,7 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
             const existing = currentGalleryById.get(item.id);
             if (!existing) {
               throw new appError_default(
-                httpStatus17.BAD_REQUEST,
+                httpStatus18.BAD_REQUEST,
                 "A gallery item does not belong to this product."
               );
             }
@@ -6548,7 +6969,7 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
           } else {
             if (!uploadedImage || item.sortOrder === void 0) {
               throw new appError_default(
-                httpStatus17.BAD_REQUEST,
+                httpStatus18.BAD_REQUEST,
                 "New gallery items require an image and sort order."
               );
             }
@@ -6579,6 +7000,50 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
           where: removedWhere,
           select: { id: true, imagePublicId: true }
         });
+        if (removedVariants.length) {
+          const removedVariantIds = removedVariants.map((variant) => variant.id);
+          for (const variantId of [...removedVariantIds].sort()) {
+            await tx.$queryRaw`
+              SELECT "id" FROM "ProductVariants"
+              WHERE "id" = ${variantId}::uuid AND "isDeleted" = false
+              FOR UPDATE
+            `;
+          }
+          const inventories = await tx.inventories.findMany({
+            where: {
+              variantId: { in: removedVariantIds },
+              isDeleted: false
+            },
+            select: {
+              variantId: true,
+              quantityOnHand: true,
+              quantityReserved: true
+            }
+          });
+          if (inventories.some(
+            (inventory) => inventory.quantityOnHand > 0 || inventory.quantityReserved > 0
+          )) {
+            throw new appError_default(
+              httpStatus18.CONFLICT,
+              "Variants with physical or reserved stock cannot be removed."
+            );
+          }
+          const activeOperation = await tx.stockOperationItems.findFirst({
+            where: {
+              variantId: { in: removedVariantIds },
+              operation: {
+                status: { in: ["PENDING", "APPROVED", "IN_TRANSIT", "RESERVED"] }
+              }
+            },
+            select: { id: true }
+          });
+          if (activeOperation) {
+            throw new appError_default(
+              httpStatus18.CONFLICT,
+              "Variants referenced by active stock operations cannot be removed."
+            );
+          }
+        }
         obsoletePublicIds.push(
           ...removedVariants.map((variant) => variant.imagePublicId)
         );
@@ -6599,7 +7064,7 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
             const existing = currentVariantsById.get(variant.id);
             if (!existing) {
               throw new appError_default(
-                httpStatus17.BAD_REQUEST,
+                httpStatus18.BAD_REQUEST,
                 "A variant does not belong to this product."
               );
             }
@@ -6609,13 +7074,13 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
             const nextVariantReserved = variant.reservedStock ?? existing.reservedStock;
             if (nextVariantSalePrice !== null && nextVariantSalePrice >= nextVariantPrice) {
               throw new appError_default(
-                httpStatus17.BAD_REQUEST,
+                httpStatus18.BAD_REQUEST,
                 "Variant sale price must be lower than its regular price."
               );
             }
             if (nextVariantReserved > nextVariantStock) {
               throw new appError_default(
-                httpStatus17.BAD_REQUEST,
+                httpStatus18.BAD_REQUEST,
                 "Reserved stock cannot exceed total stock."
               );
             }
@@ -6632,13 +7097,6 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
               ...variant.price !== void 0 && { price: variant.price },
               ...variant.salePrice !== void 0 && {
                 salePrice: variant.salePrice
-              },
-              ...variant.stock !== void 0 && { stock: variant.stock },
-              ...variant.reservedStock !== void 0 && {
-                reservedStock: variant.reservedStock
-              },
-              ...variant.lowStockThreshold !== void 0 && {
-                lowStockThreshold: variant.lowStockThreshold
               },
               ...variant.status !== void 0 && {
                 status: variant.status
@@ -6657,15 +7115,26 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
                 data
               });
             }
+            if (variant.stock !== void 0 || variant.reservedStock !== void 0 || variant.lowStockThreshold !== void 0) {
+              await syncLegacyVariantInventory(tx, {
+                variantId: variant.id,
+                ...variant.stock !== void 0 && { stock: variant.stock },
+                ...variant.reservedStock !== void 0 && {
+                  reservedStock: variant.reservedStock
+                },
+                lowStockThreshold: variant.lowStockThreshold ?? existing.lowStockThreshold,
+                performedById: managerId
+              });
+            }
           } else {
             if (!uploadedImage || variant.sku === void 0 || variant.price === void 0 || variant.stock === void 0) {
               throw new appError_default(
-                httpStatus17.BAD_REQUEST,
+                httpStatus18.BAD_REQUEST,
                 "New variants require an image, SKU, price, and stock."
               );
             }
             const salePrice = variant.salePrice;
-            await tx.productVariants.create({
+            const createdVariant = await tx.productVariants.create({
               data: {
                 productId,
                 sku: variant.sku,
@@ -6685,7 +7154,15 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
                   colorCode: variant.colorCode
                 },
                 ...variant.size !== void 0 && { size: variant.size }
-              }
+              },
+              select: { id: true }
+            });
+            await syncLegacyVariantInventory(tx, {
+              variantId: createdVariant.id,
+              stock: variant.stock,
+              reservedStock: variant.reservedStock ?? 0,
+              lowStockThreshold: variant.lowStockThreshold ?? 10,
+              performedById: managerId
             });
           }
         }
@@ -6713,12 +7190,12 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
     }
     if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
       throw new appError_default(
-        httpStatus17.CONFLICT,
+        httpStatus18.CONFLICT,
         "A product with this slug already exists."
       );
     }
     if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2025") {
-      throw new appError_default(httpStatus17.NOT_FOUND, "Product not found.");
+      throw new appError_default(httpStatus18.NOT_FOUND, "Product not found.");
     }
     throw error;
   }
@@ -6726,33 +7203,74 @@ var updateProductOnDB = async (performerId, productId, payload, images) => {
 var deleteProductFromDB = async (performerId, productId) => {
   await verifyProductManager(performerId);
   if (!isValidProductId(productId)) {
-    throw new appError_default(httpStatus17.BAD_REQUEST, "Invalid product ID.");
+    throw new appError_default(httpStatus18.BAD_REQUEST, "Invalid product ID.");
   }
-  const updated = await prisma.products.updateMany({
-    where: { id: productId, isDeleted: false },
-    data: { isDeleted: true }
-  });
-  if (!updated.count) {
-    const existingProduct = await prisma.products.findUnique({
-      where: { id: productId },
-      select: { isDeleted: true }
+  return prisma.$transaction(async (tx) => {
+    const productRows = await tx.$queryRaw`
+      SELECT "id" FROM "Products"
+      WHERE "id" = ${productId}::uuid AND "isDeleted" = false
+      FOR UPDATE
+    `;
+    if (!productRows[0]) {
+      const existingProduct = await tx.products.findUnique({
+        where: { id: productId },
+        select: { id: true }
+      });
+      if (!existingProduct) {
+        throw new appError_default(httpStatus18.NOT_FOUND, "Product not found.");
+      }
+      throw new appError_default(httpStatus18.CONFLICT, "Product has already been deleted.");
+    }
+    const variants = await tx.productVariants.findMany({
+      where: { productId, isDeleted: false },
+      select: { id: true },
+      orderBy: { id: "asc" }
     });
-    if (!existingProduct) {
-      throw new appError_default(httpStatus17.NOT_FOUND, "Product not found.");
+    for (const variant of variants) {
+      await tx.$queryRaw`
+        SELECT "id" FROM "ProductVariants"
+        WHERE "id" = ${variant.id}::uuid AND "isDeleted" = false
+        FOR UPDATE
+      `;
     }
-    throw new appError_default(
-      httpStatus17.CONFLICT,
-      "Product has already been deleted."
-    );
-  }
-  return prisma.products.findUnique({
-    where: { id: productId },
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      isDeleted: true
+    const inventory = await tx.inventories.aggregate({
+      where: {
+        variantId: { in: variants.map((variant) => variant.id) },
+        isDeleted: false
+      },
+      _sum: { quantityOnHand: true, quantityReserved: true }
+    });
+    if ((inventory._sum.quantityOnHand ?? 0) > 0 || (inventory._sum.quantityReserved ?? 0) > 0) {
+      throw new appError_default(
+        httpStatus18.CONFLICT,
+        "A product with physical or reserved stock cannot be deleted."
+      );
     }
+    const activeOperation = await tx.stockOperationItems.findFirst({
+      where: {
+        variantId: { in: variants.map((variant) => variant.id) },
+        operation: {
+          status: { in: ["PENDING", "APPROVED", "IN_TRANSIT", "RESERVED"] }
+        }
+      },
+      select: { id: true }
+    });
+    if (activeOperation) {
+      throw new appError_default(
+        httpStatus18.CONFLICT,
+        "A product referenced by active stock operations cannot be deleted."
+      );
+    }
+    return tx.products.update({
+      where: { id: productId },
+      data: { isDeleted: true },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        isDeleted: true
+      }
+    });
   });
 };
 var getALlProductsFromDB = async (query) => {
@@ -6902,7 +7420,7 @@ var isValidProductId = (id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab]
 );
 var getSpecificProductFromDB = async (productId) => {
   if (!isValidProductId(productId)) {
-    throw new appError_default(httpStatus17.BAD_REQUEST, "Invalid product ID.");
+    throw new appError_default(httpStatus18.BAD_REQUEST, "Invalid product ID.");
   }
   const product = await prisma.products.findFirst({
     where: {
@@ -6999,7 +7517,7 @@ var getSpecificProductFromDB = async (productId) => {
     }
   });
   if (!product) {
-    throw new appError_default(httpStatus17.NOT_FOUND, "Product not found.");
+    throw new appError_default(httpStatus18.NOT_FOUND, "Product not found.");
   }
   return product;
 };
@@ -7015,7 +7533,7 @@ var ProductServices = {
 var getProductId = (req) => {
   const productId = req.params.id;
   if (typeof productId !== "string") {
-    throw new appError_default(httpStatus18.BAD_REQUEST, "Invalid product ID.");
+    throw new appError_default(httpStatus19.BAD_REQUEST, "Invalid product ID.");
   }
   return productId;
 };
@@ -7032,7 +7550,7 @@ var createProduct = catchAsync_default(
     sendResponse(res, {
       success: true,
       message: "Product created successfully!",
-      statusCode: httpStatus18.CREATED,
+      statusCode: httpStatus19.CREATED,
       data: result
     });
   }
@@ -7044,7 +7562,7 @@ var getAllProducts = catchAsync_default(
     sendResponse(res, {
       success: true,
       message: "Products retrieve successfully!",
-      statusCode: httpStatus18.OK,
+      statusCode: httpStatus19.OK,
       data: result
     });
   }
@@ -7057,7 +7575,7 @@ var getSpecificProduct = catchAsync_default(
     sendResponse(res, {
       success: true,
       message: "Product retrieved successfully.",
-      statusCode: httpStatus18.OK,
+      statusCode: httpStatus19.OK,
       data: result
     });
   }
@@ -7076,7 +7594,7 @@ var updateProduct = catchAsync_default(
     sendResponse(res, {
       success: true,
       message: "Product updated successfully.",
-      statusCode: httpStatus18.OK,
+      statusCode: httpStatus19.OK,
       data: result
     });
   }
@@ -7090,7 +7608,7 @@ var deleteProduct = catchAsync_default(
     sendResponse(res, {
       success: true,
       message: "Product soft-deleted successfully.",
-      statusCode: httpStatus18.OK,
+      statusCode: httpStatus19.OK,
       data: result
     });
   }
@@ -7379,10 +7897,10 @@ var productRoutes = router8;
 import { Router as Router9 } from "express";
 
 // src/modules/productImage/productImage.controller.ts
-import httpStatus20 from "http-status";
+import httpStatus21 from "http-status";
 
 // src/modules/productImage/productImage.service.ts
-import httpStatus19 from "http-status";
+import httpStatus20 from "http-status";
 var publicProductImageSelect = {
   id: true,
   productId: true,
@@ -7399,12 +7917,12 @@ var isValidUuid = (id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a
 );
 var assertUuid = (id, label) => {
   if (!isValidUuid(id)) {
-    throw new appError_default(httpStatus19.BAD_REQUEST, `Invalid ${label}.`);
+    throw new appError_default(httpStatus20.BAD_REQUEST, `Invalid ${label}.`);
   }
 };
 var verifyProductImageManager = async (performerId) => {
   if (!performerId) {
-    throw new appError_default(httpStatus19.UNAUTHORIZED, "Authentication is required.");
+    throw new appError_default(httpStatus20.UNAUTHORIZED, "Authentication is required.");
   }
   const performer = await prisma.users.findUnique({
     where: { id: performerId },
@@ -7415,11 +7933,11 @@ var verifyProductImageManager = async (performerId) => {
     }
   });
   if (!performer || performer.isDeleted) {
-    throw new appError_default(httpStatus19.NOT_FOUND, "User not found.");
+    throw new appError_default(httpStatus20.NOT_FOUND, "User not found.");
   }
   if (performer.status !== "ACTIVE" || performer.role !== "ADMIN" && performer.role !== "SUPER_ADMIN") {
     throw new appError_default(
-      httpStatus19.FORBIDDEN,
+      httpStatus20.FORBIDDEN,
       "You do not have permission to manage product images."
     );
   }
@@ -7430,7 +7948,7 @@ var verifyProductExists = async (productId) => {
     select: { id: true }
   });
   if (!product) {
-    throw new appError_default(httpStatus19.NOT_FOUND, "Product not found.");
+    throw new appError_default(httpStatus20.NOT_FOUND, "Product not found.");
   }
 };
 var isValidImageFile = (file) => {
@@ -7452,7 +7970,7 @@ var isValidImageFile = (file) => {
 var validateImageFile = (file) => {
   if (!file || !isValidImageFile(file)) {
     throw new appError_default(
-      httpStatus19.BAD_REQUEST,
+      httpStatus20.BAD_REQUEST,
       "A valid JPEG, PNG, GIF, or WEBP image is required."
     );
   }
@@ -7474,7 +7992,7 @@ var createProductImageOnDB = async (performerId, productId, metadata, file) => {
     }
     if (!uploadedImage.secure_url || !uploadedImage.public_id) {
       throw new appError_default(
-        httpStatus19.INTERNAL_SERVER_ERROR,
+        httpStatus20.INTERNAL_SERVER_ERROR,
         "Product image upload failed."
       );
     }
@@ -7484,7 +8002,7 @@ var createProductImageOnDB = async (performerId, productId, metadata, file) => {
         select: { id: true }
       });
       if (!product) {
-        throw new appError_default(httpStatus19.NOT_FOUND, "Product not found.");
+        throw new appError_default(httpStatus20.NOT_FOUND, "Product not found.");
       }
       return tx.productImages.create({
         data: {
@@ -7513,7 +8031,7 @@ var createProductImageOnDB = async (performerId, productId, metadata, file) => {
       }
     }
     if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2003") {
-      throw new appError_default(httpStatus19.NOT_FOUND, "Product not found.");
+      throw new appError_default(httpStatus20.NOT_FOUND, "Product not found.");
     }
     throw error;
   }
@@ -7567,10 +8085,10 @@ var getSpecificProductImageFromDB = async (productId, imageId) => {
     })
   ]);
   if (!product) {
-    throw new appError_default(httpStatus19.NOT_FOUND, "Product not found.");
+    throw new appError_default(httpStatus20.NOT_FOUND, "Product not found.");
   }
   if (!image) {
-    throw new appError_default(httpStatus19.NOT_FOUND, "Product image not found.");
+    throw new appError_default(httpStatus20.NOT_FOUND, "Product image not found.");
   }
   return image;
 };
@@ -7582,13 +8100,13 @@ var updateProductImageOnDB = async (performerId, productId, imageId, payload, fi
     assertUuid(imageId, "product image ID");
     if (!file && payload.alt === void 0 && payload.logo === void 0 && payload.isPrimary === void 0 && payload.sortOrder === void 0) {
       throw new appError_default(
-        httpStatus19.BAD_REQUEST,
+        httpStatus20.BAD_REQUEST,
         "Provide image metadata or a replacement image."
       );
     }
     if (file && !isValidImageFile(file)) {
       throw new appError_default(
-        httpStatus19.BAD_REQUEST,
+        httpStatus20.BAD_REQUEST,
         "The replacement must be a valid JPEG, PNG, GIF, or WEBP image."
       );
     }
@@ -7610,10 +8128,10 @@ var updateProductImageOnDB = async (performerId, productId, imageId, payload, fi
       })
     ]);
     if (!product) {
-      throw new appError_default(httpStatus19.NOT_FOUND, "Product not found.");
+      throw new appError_default(httpStatus20.NOT_FOUND, "Product not found.");
     }
     if (!currentImage) {
-      throw new appError_default(httpStatus19.NOT_FOUND, "Product image not found.");
+      throw new appError_default(httpStatus20.NOT_FOUND, "Product image not found.");
     }
     const data = {
       ...payload.alt !== void 0 && { alt: payload.alt },
@@ -7631,7 +8149,7 @@ var updateProductImageOnDB = async (performerId, productId, imageId, payload, fi
       uploadedPublicId = uploadedImage.public_id;
       if (!uploadedImage.secure_url || !uploadedImage.public_id) {
         throw new appError_default(
-          httpStatus19.INTERNAL_SERVER_ERROR,
+          httpStatus20.INTERNAL_SERVER_ERROR,
           "Product image upload failed."
         );
       }
@@ -7644,7 +8162,7 @@ var updateProductImageOnDB = async (performerId, productId, imageId, payload, fi
         select: { id: true }
       });
       if (!currentProduct) {
-        throw new appError_default(httpStatus19.NOT_FOUND, "Product not found.");
+        throw new appError_default(httpStatus20.NOT_FOUND, "Product not found.");
       }
       const updateResult = await tx.productImages.updateMany({
         where: {
@@ -7662,12 +8180,12 @@ var updateProductImageOnDB = async (performerId, productId, imageId, payload, fi
         });
         if (!latestImage) {
           throw new appError_default(
-            httpStatus19.NOT_FOUND,
+            httpStatus20.NOT_FOUND,
             "Product image not found."
           );
         }
         throw new appError_default(
-          httpStatus19.CONFLICT,
+          httpStatus20.CONFLICT,
           "Product image changed during the update. Please retry."
         );
       }
@@ -7676,7 +8194,7 @@ var updateProductImageOnDB = async (performerId, productId, imageId, payload, fi
         select: publicProductImageSelect
       });
       if (!updated) {
-        throw new appError_default(httpStatus19.NOT_FOUND, "Product image not found.");
+        throw new appError_default(httpStatus20.NOT_FOUND, "Product image not found.");
       }
       return updated;
     });
@@ -7715,18 +8233,18 @@ var deleteProductImageFromDB = async (performerId, productId, imageId) => {
       select: { id: true }
     });
     if (!product) {
-      throw new appError_default(httpStatus19.NOT_FOUND, "Product not found.");
+      throw new appError_default(httpStatus20.NOT_FOUND, "Product not found.");
     }
     const image = await tx.productImages.findFirst({
       where: { id: imageId, productId },
       select: { id: true, isDeleted: true }
     });
     if (!image) {
-      throw new appError_default(httpStatus19.NOT_FOUND, "Product image not found.");
+      throw new appError_default(httpStatus20.NOT_FOUND, "Product image not found.");
     }
     if (image.isDeleted) {
       throw new appError_default(
-        httpStatus19.CONFLICT,
+        httpStatus20.CONFLICT,
         "Product image has already been deleted."
       );
     }
@@ -7740,7 +8258,7 @@ var deleteProductImageFromDB = async (performerId, productId, imageId) => {
     });
     if (!updateResult.count) {
       throw new appError_default(
-        httpStatus19.CONFLICT,
+        httpStatus20.CONFLICT,
         "Product image has already been deleted."
       );
     }
@@ -7766,7 +8284,7 @@ var ProductImageServices = {
 var getRouteParam = (req, name) => {
   const value = req.params[name];
   if (typeof value !== "string") {
-    throw new appError_default(httpStatus20.BAD_REQUEST, `Invalid ${name}.`);
+    throw new appError_default(httpStatus21.BAD_REQUEST, `Invalid ${name}.`);
   }
   return value;
 };
@@ -7777,7 +8295,7 @@ var createProductImage = catchAsync_default(
     const routeProductId = req.params.productId;
     const productId = typeof routeProductId === "string" ? routeProductId : payload.productId;
     if (!productId || typeof routeProductId === "string" && payload.productId !== void 0 && payload.productId !== routeProductId) {
-      throw new appError_default(httpStatus20.BAD_REQUEST, "Invalid product ID.");
+      throw new appError_default(httpStatus21.BAD_REQUEST, "Invalid product ID.");
     }
     const result = await ProductImageServices.createProductImageOnDB(
       performerId,
@@ -7788,7 +8306,7 @@ var createProductImage = catchAsync_default(
     sendResponse(res, {
       success: true,
       message: "Product image created successfully!",
-      statusCode: httpStatus20.CREATED,
+      statusCode: httpStatus21.CREATED,
       data: result
     });
   }
@@ -7801,7 +8319,7 @@ var getAllProductImages = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Product images retrieved successfully.",
-    statusCode: httpStatus20.OK,
+    statusCode: httpStatus21.OK,
     data: result
   });
 });
@@ -7814,7 +8332,7 @@ var getSpecificProductImage = catchAsync_default(
     sendResponse(res, {
       success: true,
       message: "Product image retrieved successfully.",
-      statusCode: httpStatus20.OK,
+      statusCode: httpStatus21.OK,
       data: result
     });
   }
@@ -7830,7 +8348,7 @@ var updateProductImage = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Product image updated successfully.",
-    statusCode: httpStatus20.OK,
+    statusCode: httpStatus21.OK,
     data: result
   });
 });
@@ -7843,7 +8361,7 @@ var deleteProductImage = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Product image soft-deleted successfully.",
-    statusCode: httpStatus20.OK,
+    statusCode: httpStatus21.OK,
     data: result
   });
 });
@@ -7938,10 +8456,10 @@ var productImageRoutes = router9;
 import { Router as Router10 } from "express";
 
 // src/modules/productVariant/productVariant.controller.ts
-import httpStatus22 from "http-status";
+import httpStatus23 from "http-status";
 
 // src/modules/productVariant/productVariant.service.ts
-import httpStatus21 from "http-status";
+import httpStatus22 from "http-status";
 
 // src/modules/productVariant/productVariant.consts.ts
 var MAX_PRODUCT_VARIANT_IMAGE_COUNT = 5;
@@ -7987,30 +8505,32 @@ var publicProductVariantSelect = {
 var isValidUuid2 = (id) => productVariantUuidPattern.test(id);
 var assertUuid2 = (id, label) => {
   if (!isValidUuid2(id)) {
-    throw new appError_default(httpStatus21.BAD_REQUEST, `Invalid ${label}.`);
+    throw new appError_default(httpStatus22.BAD_REQUEST, `Invalid ${label}.`);
   }
 };
 var verifyVariantManager = async (performerId) => {
   if (!performerId) {
-    throw new appError_default(httpStatus21.UNAUTHORIZED, "Authentication is required.");
+    throw new appError_default(httpStatus22.UNAUTHORIZED, "Authentication is required.");
   }
   const performer = await prisma.users.findUnique({
     where: { id: performerId },
     select: {
+      id: true,
       isDeleted: true,
       role: true,
       status: true
     }
   });
   if (!performer || performer.isDeleted) {
-    throw new appError_default(httpStatus21.NOT_FOUND, "User not found.");
+    throw new appError_default(httpStatus22.NOT_FOUND, "User not found.");
   }
   if (performer.status !== "ACTIVE" || performer.role !== "ADMIN" && performer.role !== "SUPER_ADMIN") {
     throw new appError_default(
-      httpStatus21.FORBIDDEN,
+      httpStatus22.FORBIDDEN,
       "You do not have permission to manage product variants."
     );
   }
+  return performer.id;
 };
 var isValidImageFile2 = (file) => {
   const buffer = file.buffer;
@@ -8042,17 +8562,17 @@ var uploadImagesInBatches2 = async (tasks) => {
 var createProductVariantOnDB = async (performerId, payload, files) => {
   const uploadedPublicIds = [];
   try {
-    await verifyVariantManager(performerId);
+    const managerId = await verifyVariantManager(performerId);
     assertUuid2(payload.productId, "product ID");
     if (files.length !== payload.variants.length) {
       throw new appError_default(
-        httpStatus21.BAD_REQUEST,
+        httpStatus22.BAD_REQUEST,
         "Upload exactly one image for each variant."
       );
     }
     if (files.some((file) => !isValidImageFile2(file))) {
       throw new appError_default(
-        httpStatus21.BAD_REQUEST,
+        httpStatus22.BAD_REQUEST,
         "Only valid JPEG, PNG, GIF, or WEBP variant images are allowed."
       );
     }
@@ -8066,14 +8586,14 @@ var createProductVariantOnDB = async (performerId, payload, files) => {
     });
     if (!product) {
       throw new appError_default(
-        httpStatus21.NOT_FOUND,
+        httpStatus22.NOT_FOUND,
         "An active product with this ID was not found."
       );
     }
     const skus = payload.variants.map((variant) => variant.sku);
     if (new Set(skus).size !== skus.length) {
       throw new appError_default(
-        httpStatus21.CONFLICT,
+        httpStatus22.CONFLICT,
         "Variant SKUs must be unique within the request."
       );
     }
@@ -8086,7 +8606,7 @@ var createProductVariantOnDB = async (performerId, payload, files) => {
     });
     if (existingSku) {
       throw new appError_default(
-        httpStatus21.CONFLICT,
+        httpStatus22.CONFLICT,
         `A variant with SKU "${existingSku.sku}" already exists.`
       );
     }
@@ -8098,7 +8618,7 @@ var createProductVariantOnDB = async (performerId, payload, files) => {
         }
         if (!uploadedImage.secure_url || !uploadedImage.public_id) {
           throw new appError_default(
-            httpStatus21.INTERNAL_SERVER_ERROR,
+            httpStatus22.INTERNAL_SERVER_ERROR,
             "Variant image upload failed."
           );
         }
@@ -8116,16 +8636,17 @@ var createProductVariantOnDB = async (performerId, payload, files) => {
       });
       if (!currentProduct) {
         throw new appError_default(
-          httpStatus21.NOT_FOUND,
+          httpStatus22.NOT_FOUND,
           "An active product with this ID was not found."
         );
       }
+      await lockDefaultWarehouse(tx);
       await tx.productVariants.createMany({
         data: payload.variants.map((variant, index) => {
           const uploadedImage = uploadedImages[index];
           if (!uploadedImage) {
             throw new appError_default(
-              httpStatus21.INTERNAL_SERVER_ERROR,
+              httpStatus22.INTERNAL_SERVER_ERROR,
               "Variant image upload failed."
             );
           }
@@ -8153,7 +8674,7 @@ var createProductVariantOnDB = async (performerId, payload, files) => {
           };
         })
       });
-      return tx.productVariants.findMany({
+      const createdVariants = await tx.productVariants.findMany({
         where: {
           productId: payload.productId,
           sku: { in: skus },
@@ -8162,6 +8683,16 @@ var createProductVariantOnDB = async (performerId, payload, files) => {
         select: publicProductVariantSelect,
         orderBy: { createdAt: "asc" }
       });
+      for (const variant of createdVariants) {
+        await syncLegacyVariantInventory(tx, {
+          variantId: variant.id,
+          stock: variant.stock,
+          reservedStock: variant.reservedStock,
+          lowStockThreshold: variant.lowStockThreshold,
+          performedById: managerId
+        });
+      }
+      return createdVariants;
     });
     return result;
   } catch (error) {
@@ -8177,7 +8708,7 @@ var createProductVariantOnDB = async (performerId, payload, files) => {
     }
     if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
       throw new appError_default(
-        httpStatus21.CONFLICT,
+        httpStatus22.CONFLICT,
         "A variant with one of these SKUs already exists."
       );
     }
@@ -8278,24 +8809,24 @@ var getSpecificProductVariantFromDB = async (variantId) => {
     select: publicProductVariantSelect
   });
   if (!variant) {
-    throw new appError_default(httpStatus21.NOT_FOUND, "Product variant not found.");
+    throw new appError_default(httpStatus22.NOT_FOUND, "Product variant not found.");
   }
   return variant;
 };
 var updateProductVariantOnDB = async (performerId, variantId, payload, file) => {
   let uploadedPublicId;
   try {
-    await verifyVariantManager(performerId);
+    const managerId = await verifyVariantManager(performerId);
     assertUuid2(variantId, "product variant ID");
     if (!Object.keys(payload).length && !file) {
       throw new appError_default(
-        httpStatus21.BAD_REQUEST,
+        httpStatus22.BAD_REQUEST,
         "Provide variant fields to update or a replacement image."
       );
     }
     if (file && !isValidImageFile2(file)) {
       throw new appError_default(
-        httpStatus21.BAD_REQUEST,
+        httpStatus22.BAD_REQUEST,
         "The replacement must be a valid JPEG, PNG, GIF, or WEBP image."
       );
     }
@@ -8308,6 +8839,7 @@ var updateProductVariantOnDB = async (performerId, variantId, payload, file) => 
         salePrice: true,
         stock: true,
         reservedStock: true,
+        lowStockThreshold: true,
         imagePublicId: true,
         product: {
           select: { isDeleted: true }
@@ -8315,7 +8847,7 @@ var updateProductVariantOnDB = async (performerId, variantId, payload, file) => 
       }
     });
     if (!currentVariant || currentVariant.product.isDeleted) {
-      throw new appError_default(httpStatus21.NOT_FOUND, "Product variant not found.");
+      throw new appError_default(httpStatus22.NOT_FOUND, "Product variant not found.");
     }
     const nextPrice = payload.price ?? Number(currentVariant.price);
     const nextSalePrice = payload.salePrice === void 0 ? currentVariant.salePrice === null ? null : Number(currentVariant.salePrice) : payload.salePrice;
@@ -8323,13 +8855,13 @@ var updateProductVariantOnDB = async (performerId, variantId, payload, file) => 
     const nextReservedStock = payload.reservedStock ?? currentVariant.reservedStock;
     if (nextSalePrice !== null && nextSalePrice >= nextPrice) {
       throw new appError_default(
-        httpStatus21.BAD_REQUEST,
+        httpStatus22.BAD_REQUEST,
         "Sale price must be lower than the regular price."
       );
     }
     if (nextReservedStock > nextStock) {
       throw new appError_default(
-        httpStatus21.BAD_REQUEST,
+        httpStatus22.BAD_REQUEST,
         "Reserved stock cannot exceed total stock."
       );
     }
@@ -8344,7 +8876,7 @@ var updateProductVariantOnDB = async (performerId, variantId, payload, file) => 
       });
       if (duplicateSku) {
         throw new appError_default(
-          httpStatus21.CONFLICT,
+          httpStatus22.CONFLICT,
           "A variant with this SKU already exists."
         );
       }
@@ -8364,13 +8896,6 @@ var updateProductVariantOnDB = async (performerId, variantId, payload, file) => 
       ...payload.salePrice !== void 0 && {
         salePrice: payload.salePrice
       },
-      ...payload.stock !== void 0 && { stock: payload.stock },
-      ...payload.reservedStock !== void 0 && {
-        reservedStock: payload.reservedStock
-      },
-      ...payload.lowStockThreshold !== void 0 && {
-        lowStockThreshold: payload.lowStockThreshold
-      },
       ...payload.status !== void 0 && { status: payload.status }
     };
     let uploadedImage;
@@ -8379,7 +8904,7 @@ var updateProductVariantOnDB = async (performerId, variantId, payload, file) => 
       uploadedPublicId = uploadedImage.public_id;
       if (!uploadedImage.secure_url || !uploadedImage.public_id) {
         throw new appError_default(
-          httpStatus21.INTERNAL_SERVER_ERROR,
+          httpStatus22.INTERNAL_SERVER_ERROR,
           "Variant image upload failed."
         );
       }
@@ -8387,14 +8912,27 @@ var updateProductVariantOnDB = async (performerId, variantId, payload, file) => 
       data.imagePublicId = uploadedImage.public_id;
     }
     const updatedVariant = await prisma.$transaction(async (tx) => {
-      const updateResult = await tx.productVariants.updateMany({
+      if (payload.stock !== void 0 || payload.reservedStock !== void 0 || payload.lowStockThreshold !== void 0) {
+        await syncLegacyVariantInventory(tx, {
+          variantId,
+          ...payload.stock !== void 0 && { stock: payload.stock },
+          ...payload.reservedStock !== void 0 && {
+            reservedStock: payload.reservedStock
+          },
+          ...payload.lowStockThreshold !== void 0 && {
+            lowStockThreshold: payload.lowStockThreshold
+          },
+          performedById: managerId
+        });
+      }
+      const updateResult = Object.keys(data).length ? await tx.productVariants.updateMany({
         where: {
           id: variantId,
           isDeleted: false,
           ...file && { imagePublicId: currentVariant.imagePublicId }
         },
         data
-      });
+      }) : { count: 1 };
       if (!updateResult.count) {
         const stillExists = await tx.productVariants.findFirst({
           where: { id: variantId, isDeleted: false },
@@ -8402,11 +8940,11 @@ var updateProductVariantOnDB = async (performerId, variantId, payload, file) => 
         });
         if (stillExists) {
           throw new appError_default(
-            httpStatus21.CONFLICT,
+            httpStatus22.CONFLICT,
             "The variant changed during the update. Please retry."
           );
         }
-        throw new appError_default(httpStatus21.NOT_FOUND, "Product variant not found.");
+        throw new appError_default(httpStatus22.NOT_FOUND, "Product variant not found.");
       }
       return tx.productVariants.findFirst({
         where: { id: variantId, isDeleted: false },
@@ -8414,7 +8952,7 @@ var updateProductVariantOnDB = async (performerId, variantId, payload, file) => 
       });
     });
     if (!updatedVariant) {
-      throw new appError_default(httpStatus21.NOT_FOUND, "Product variant not found.");
+      throw new appError_default(httpStatus22.NOT_FOUND, "Product variant not found.");
     }
     if (uploadedImage) {
       try {
@@ -8437,12 +8975,12 @@ var updateProductVariantOnDB = async (performerId, variantId, payload, file) => 
     }
     if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
       throw new appError_default(
-        httpStatus21.CONFLICT,
+        httpStatus22.CONFLICT,
         "A variant with this SKU already exists."
       );
     }
     if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2025") {
-      throw new appError_default(httpStatus21.NOT_FOUND, "Product variant not found.");
+      throw new appError_default(httpStatus22.NOT_FOUND, "Product variant not found.");
     }
     throw error;
   }
@@ -8450,26 +8988,53 @@ var updateProductVariantOnDB = async (performerId, variantId, payload, file) => 
 var deleteProductVariantFromDB = async (performerId, variantId) => {
   await verifyVariantManager(performerId);
   assertUuid2(variantId, "product variant ID");
-  const variant = await prisma.productVariants.findFirst({
-    where: { id: variantId, isDeleted: false },
-    select: {
-      id: true,
-      sku: true
+  const variant = await prisma.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw`
+      SELECT "id" FROM "ProductVariants"
+      WHERE "id" = ${variantId}::uuid AND "isDeleted" = false
+      FOR UPDATE
+    `;
+    if (!rows[0]) {
+      throw new appError_default(httpStatus22.NOT_FOUND, "Product variant not found.");
     }
+    const currentVariant = await tx.productVariants.findUnique({
+      where: { id: variantId },
+      select: { id: true, sku: true }
+    });
+    if (!currentVariant) {
+      throw new appError_default(httpStatus22.NOT_FOUND, "Product variant not found.");
+    }
+    const inventory = await tx.inventories.aggregate({
+      where: { variantId, isDeleted: false },
+      _sum: { quantityOnHand: true, quantityReserved: true }
+    });
+    if ((inventory._sum.quantityOnHand ?? 0) > 0 || (inventory._sum.quantityReserved ?? 0) > 0) {
+      throw new appError_default(
+        httpStatus22.CONFLICT,
+        "A variant with physical or reserved stock cannot be deleted."
+      );
+    }
+    const activeOperation = await tx.stockOperationItems.findFirst({
+      where: {
+        variantId,
+        operation: {
+          status: { in: ["PENDING", "APPROVED", "IN_TRANSIT", "RESERVED"] }
+        }
+      },
+      select: { id: true }
+    });
+    if (activeOperation) {
+      throw new appError_default(
+        httpStatus22.CONFLICT,
+        "A variant referenced by an active stock operation cannot be deleted."
+      );
+    }
+    await tx.productVariants.update({
+      where: { id: variantId },
+      data: { isDeleted: true }
+    });
+    return currentVariant;
   });
-  if (!variant) {
-    throw new appError_default(httpStatus21.NOT_FOUND, "Product variant not found.");
-  }
-  const result = await prisma.productVariants.updateMany({
-    where: { id: variantId, isDeleted: false },
-    data: { isDeleted: true }
-  });
-  if (!result.count) {
-    throw new appError_default(
-      httpStatus21.CONFLICT,
-      "Product variant has already been deleted."
-    );
-  }
   return {
     id: variant.id,
     sku: variant.sku,
@@ -8488,7 +9053,7 @@ var ProductVariantServices = {
 var getRouteParam2 = (req, name) => {
   const value = req.params[name];
   if (typeof value !== "string") {
-    throw new appError_default(httpStatus22.BAD_REQUEST, `Invalid ${name}.`);
+    throw new appError_default(httpStatus23.BAD_REQUEST, `Invalid ${name}.`);
   }
   return value;
 };
@@ -8502,7 +9067,7 @@ var createProductVariant = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Product variant created successfully!",
-    statusCode: httpStatus22.CREATED,
+    statusCode: httpStatus23.CREATED,
     data: result
   });
 });
@@ -8514,7 +9079,7 @@ var getAllProductVariants = catchAsync_default(
     sendResponse(res, {
       success: true,
       message: "Product variants retrieved successfully.",
-      statusCode: httpStatus22.OK,
+      statusCode: httpStatus23.OK,
       data: result
     });
   }
@@ -8527,7 +9092,7 @@ var getSpecificProductVariant = catchAsync_default(
     sendResponse(res, {
       success: true,
       message: "Product variant retrieved successfully.",
-      statusCode: httpStatus22.OK,
+      statusCode: httpStatus23.OK,
       data: result
     });
   }
@@ -8542,7 +9107,7 @@ var updateProductVariant = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Product variant updated successfully.",
-    statusCode: httpStatus22.OK,
+    statusCode: httpStatus23.OK,
     data: result
   });
 });
@@ -8554,7 +9119,7 @@ var deleteProductVariant = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Product variant soft-deleted successfully.",
-    statusCode: httpStatus22.OK,
+    statusCode: httpStatus23.OK,
     data: result
   });
 });
@@ -8806,13 +9371,13 @@ var moderateProductReviewValidationSchema = z14.object({
 }).strict();
 
 // src/modules/productReview/productReview.controller.ts
-import httpStatus24 from "http-status";
+import httpStatus25 from "http-status";
 
 // src/modules/productReview/productReview.service.ts
-import httpStatus23 from "http-status";
+import httpStatus24 from "http-status";
 var createProductReviewOnDB = async (performerId, payload) => {
   if (!performerId) {
-    throw new appError_default(httpStatus23.UNAUTHORIZED, "Authentication is required.");
+    throw new appError_default(httpStatus24.UNAUTHORIZED, "Authentication is required.");
   }
   const reviewer = await prisma.users.findUnique({
     where: { id: performerId },
@@ -8823,11 +9388,11 @@ var createProductReviewOnDB = async (performerId, payload) => {
     }
   });
   if (!reviewer || reviewer.isDeleted) {
-    throw new appError_default(httpStatus23.NOT_FOUND, "User not found.");
+    throw new appError_default(httpStatus24.NOT_FOUND, "User not found.");
   }
   if (reviewer.status !== "ACTIVE" || reviewer.role !== "CUSTOMER") {
     throw new appError_default(
-      httpStatus23.FORBIDDEN,
+      httpStatus24.FORBIDDEN,
       "Only active customers can create product reviews."
     );
   }
@@ -8841,7 +9406,7 @@ var createProductReviewOnDB = async (performerId, payload) => {
   });
   if (!product) {
     throw new appError_default(
-      httpStatus23.NOT_FOUND,
+      httpStatus24.NOT_FOUND,
       "An active product with this ID was not found."
     );
   }
@@ -8879,7 +9444,7 @@ var createProductReviewOnDB = async (performerId, payload) => {
   } catch (error) {
     if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
       throw new appError_default(
-        httpStatus23.CONFLICT,
+        httpStatus24.CONFLICT,
         "You have already reviewed this product."
       );
     }
@@ -8890,7 +9455,7 @@ var getSpecificProductReviewFromDB = async (reviewId, viewerRole) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     reviewId
   )) {
-    throw new appError_default(httpStatus23.BAD_REQUEST, "Invalid product review ID.");
+    throw new appError_default(httpStatus24.BAD_REQUEST, "Invalid product review ID.");
   }
   const isModerator = viewerRole === "ADMIN" || viewerRole === "SUPER_ADMIN";
   const review = await prisma.productReviews.findFirst({
@@ -8932,18 +9497,18 @@ var getSpecificProductReviewFromDB = async (reviewId, viewerRole) => {
     }
   });
   if (!review) {
-    throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+    throw new appError_default(httpStatus24.NOT_FOUND, "Product review not found.");
   }
   return review;
 };
 var updateProductReviewOnDB = async (performerId, reviewId, payload) => {
   if (!performerId) {
-    throw new appError_default(httpStatus23.UNAUTHORIZED, "Authentication is required.");
+    throw new appError_default(httpStatus24.UNAUTHORIZED, "Authentication is required.");
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     reviewId
   )) {
-    throw new appError_default(httpStatus23.BAD_REQUEST, "Invalid product review ID.");
+    throw new appError_default(httpStatus24.BAD_REQUEST, "Invalid product review ID.");
   }
   const [performer, review] = await Promise.all([
     prisma.users.findUnique({
@@ -8967,24 +9532,24 @@ var updateProductReviewOnDB = async (performerId, reviewId, payload) => {
     })
   ]);
   if (!performer || performer.isDeleted) {
-    throw new appError_default(httpStatus23.NOT_FOUND, "User not found.");
+    throw new appError_default(httpStatus24.NOT_FOUND, "User not found.");
   }
   if (performer.status !== "ACTIVE") {
-    throw new appError_default(httpStatus23.FORBIDDEN, "Your account is not active.");
+    throw new appError_default(httpStatus24.FORBIDDEN, "Your account is not active.");
   }
   const isAdministrator = performer.role === "ADMIN" || performer.role === "SUPER_ADMIN";
   if (performer.role !== "CUSTOMER" && !isAdministrator) {
     throw new appError_default(
-      httpStatus23.FORBIDDEN,
+      httpStatus24.FORBIDDEN,
       "You do not have permission to update product reviews."
     );
   }
   if (!review || review.product.isDeleted) {
-    throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+    throw new appError_default(httpStatus24.NOT_FOUND, "Product review not found.");
   }
   if (!isAdministrator && review.userId !== performerId) {
     throw new appError_default(
-      httpStatus23.FORBIDDEN,
+      httpStatus24.FORBIDDEN,
       "You can only update your own product reviews."
     );
   }
@@ -9012,19 +9577,19 @@ var updateProductReviewOnDB = async (performerId, reviewId, payload) => {
     });
   } catch (error) {
     if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2025") {
-      throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+      throw new appError_default(httpStatus24.NOT_FOUND, "Product review not found.");
     }
     throw error;
   }
 };
 var deleteProductReviewFromDB = async (performerId, reviewId) => {
   if (!performerId) {
-    throw new appError_default(httpStatus23.UNAUTHORIZED, "Authentication is required.");
+    throw new appError_default(httpStatus24.UNAUTHORIZED, "Authentication is required.");
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     reviewId
   )) {
-    throw new appError_default(httpStatus23.BAD_REQUEST, "Invalid product review ID.");
+    throw new appError_default(httpStatus24.BAD_REQUEST, "Invalid product review ID.");
   }
   const [performer, review] = await Promise.all([
     prisma.users.findUnique({
@@ -9044,24 +9609,24 @@ var deleteProductReviewFromDB = async (performerId, reviewId) => {
     })
   ]);
   if (!performer || performer.isDeleted) {
-    throw new appError_default(httpStatus23.NOT_FOUND, "User not found.");
+    throw new appError_default(httpStatus24.NOT_FOUND, "User not found.");
   }
   if (performer.status !== "ACTIVE") {
-    throw new appError_default(httpStatus23.FORBIDDEN, "Your account is not active.");
+    throw new appError_default(httpStatus24.FORBIDDEN, "Your account is not active.");
   }
   const isAdministrator = performer.role === "ADMIN" || performer.role === "SUPER_ADMIN";
   if (performer.role !== "CUSTOMER" && !isAdministrator) {
     throw new appError_default(
-      httpStatus23.FORBIDDEN,
+      httpStatus24.FORBIDDEN,
       "You do not have permission to delete product reviews."
     );
   }
   if (!review) {
-    throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+    throw new appError_default(httpStatus24.NOT_FOUND, "Product review not found.");
   }
   if (!isAdministrator && review.userId !== performerId) {
     throw new appError_default(
-      httpStatus23.FORBIDDEN,
+      httpStatus24.FORBIDDEN,
       "You can only delete your own product reviews."
     );
   }
@@ -9076,7 +9641,7 @@ var deleteProductReviewFromDB = async (performerId, reviewId) => {
     });
   } catch (error) {
     if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2025") {
-      throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+      throw new appError_default(httpStatus24.NOT_FOUND, "Product review not found.");
     }
     throw error;
   }
@@ -9165,7 +9730,7 @@ var getProductReviewStatisticsFromDB = async (productId) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     productId
   )) {
-    throw new appError_default(httpStatus23.BAD_REQUEST, "Invalid product ID.");
+    throw new appError_default(httpStatus24.BAD_REQUEST, "Invalid product ID.");
   }
   const where = {
     productId,
@@ -9204,7 +9769,7 @@ var getProductReviewStatisticsFromDB = async (productId) => {
   ]);
   if (!product) {
     throw new appError_default(
-      httpStatus23.NOT_FOUND,
+      httpStatus24.NOT_FOUND,
       "An active product with this ID was not found."
     );
   }
@@ -9232,12 +9797,12 @@ var getPendingProductReviewsFromDB = async (query) => getAllProductReviewsFromDB
 );
 var moderateProductReviewOnDB = async (performerId, reviewId, payload) => {
   if (!performerId) {
-    throw new appError_default(httpStatus23.UNAUTHORIZED, "Authentication is required.");
+    throw new appError_default(httpStatus24.UNAUTHORIZED, "Authentication is required.");
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     reviewId
   )) {
-    throw new appError_default(httpStatus23.BAD_REQUEST, "Invalid product review ID.");
+    throw new appError_default(httpStatus24.BAD_REQUEST, "Invalid product review ID.");
   }
   const moderator = await prisma.users.findUnique({
     where: { id: performerId },
@@ -9248,11 +9813,11 @@ var moderateProductReviewOnDB = async (performerId, reviewId, payload) => {
     }
   });
   if (!moderator || moderator.isDeleted) {
-    throw new appError_default(httpStatus23.NOT_FOUND, "User not found.");
+    throw new appError_default(httpStatus24.NOT_FOUND, "User not found.");
   }
   if (moderator.status !== "ACTIVE" || moderator.role !== "ADMIN" && moderator.role !== "SUPER_ADMIN") {
     throw new appError_default(
-      httpStatus23.FORBIDDEN,
+      httpStatus24.FORBIDDEN,
       "Only active admins can moderate product reviews."
     );
   }
@@ -9264,7 +9829,7 @@ var moderateProductReviewOnDB = async (performerId, reviewId, payload) => {
     select: { id: true }
   });
   if (!review) {
-    throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+    throw new appError_default(httpStatus24.NOT_FOUND, "Product review not found.");
   }
   try {
     return await prisma.productReviews.update({
@@ -9285,7 +9850,7 @@ var moderateProductReviewOnDB = async (performerId, reviewId, payload) => {
     });
   } catch (error) {
     if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2025") {
-      throw new appError_default(httpStatus23.NOT_FOUND, "Product review not found.");
+      throw new appError_default(httpStatus24.NOT_FOUND, "Product review not found.");
     }
     throw error;
   }
@@ -9305,7 +9870,7 @@ var ProductReviewServices = {
 var getRouteParam3 = (req, name) => {
   const value = req.params[name];
   if (typeof value !== "string") {
-    throw new appError_default(httpStatus24.BAD_REQUEST, `Invalid ${name}.`);
+    throw new appError_default(httpStatus25.BAD_REQUEST, `Invalid ${name}.`);
   }
   return value;
 };
@@ -9317,7 +9882,7 @@ var createProductReview = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Product review created and submitted for moderation.",
-    statusCode: httpStatus24.CREATED,
+    statusCode: httpStatus25.CREATED,
     data: result
   });
 });
@@ -9328,7 +9893,7 @@ var getAllProductReviews = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Product reviews retrieved successfully.",
-    statusCode: httpStatus24.OK,
+    statusCode: httpStatus25.OK,
     data: result
   });
 });
@@ -9340,7 +9905,7 @@ var getSpecificProductReview = catchAsync_default(
     sendResponse(res, {
       success: true,
       message: "Product review retrieved successfully.",
-      statusCode: httpStatus24.OK,
+      statusCode: httpStatus25.OK,
       data: result
     });
   }
@@ -9354,7 +9919,7 @@ var updateProductReview = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Product review updated successfully.",
-    statusCode: httpStatus24.OK,
+    statusCode: httpStatus25.OK,
     data: result
   });
 });
@@ -9366,7 +9931,7 @@ var deleteProductReview = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Product review deleted successfully.",
-    statusCode: httpStatus24.OK,
+    statusCode: httpStatus25.OK,
     data: result
   });
 });
@@ -9378,7 +9943,7 @@ var getProductReviewStatistics = catchAsync_default(
     sendResponse(res, {
       success: true,
       message: "Product review statistics retrieved successfully.",
-      statusCode: httpStatus24.OK,
+      statusCode: httpStatus25.OK,
       data: result
     });
   }
@@ -9391,7 +9956,7 @@ var getPendingProductReviews = catchAsync_default(
     sendResponse(res, {
       success: true,
       message: "Pending product reviews retrieved successfully.",
-      statusCode: httpStatus24.OK,
+      statusCode: httpStatus25.OK,
       data: result
     });
   }
@@ -9406,7 +9971,7 @@ var moderateProductReview = catchAsync_default(
     sendResponse(res, {
       success: true,
       message: "Product review moderated successfully.",
-      statusCode: httpStatus24.OK,
+      statusCode: httpStatus25.OK,
       data: result
     });
   }
@@ -9496,13 +10061,13 @@ var productReviewRoutes = router11;
 import { Router as Router12 } from "express";
 
 // src/modules/cartItems/cartItems.controller.ts
-import httpStatus27 from "http-status";
+import httpStatus28 from "http-status";
 
 // src/modules/cartItems/cartItems.service.ts
-import httpStatus26 from "http-status";
+import httpStatus27 from "http-status";
 
 // src/modules/cart/cart.service.ts
-import httpStatus25 from "http-status";
+import httpStatus26 from "http-status";
 
 // src/modules/cart/cart.consts.ts
 var MAX_CART_TOTAL_AMOUNT = 9999999999e-2;
@@ -9558,14 +10123,32 @@ var cartDetailSelect = {
 // src/modules/cart/cart.service.ts
 var requireUserId = (userId) => {
   if (!userId) {
-    throw new appError_default(httpStatus25.UNAUTHORIZED, "Authentication is required.");
+    throw new appError_default(httpStatus26.UNAUTHORIZED, "Authentication is required.");
   }
   return userId;
 };
 var assertCartUuid = (id, label) => {
   if (!cartUuidPattern.test(id)) {
-    throw new appError_default(httpStatus25.BAD_REQUEST, `Invalid ${label}.`);
+    throw new appError_default(httpStatus26.BAD_REQUEST, `Invalid ${label}.`);
   }
+};
+var lockCartForUser = async (tx, userId) => {
+  const cart = await tx.carts.findUnique({
+    where: { userId },
+    select: { id: true, totalAmount: true, updatedAt: true }
+  });
+  if (!cart) return null;
+  const locked = await tx.carts.updateMany({
+    where: { id: cart.id, updatedAt: cart.updatedAt },
+    data: { totalAmount: cart.totalAmount }
+  });
+  if (locked.count !== 1) {
+    throw new appError_default(
+      httpStatus26.CONFLICT,
+      "Cart changed concurrently. Please retry checkout."
+    );
+  }
+  return cart.id;
 };
 var calculateCartItemSubtotal = (item) => {
   const unitPrice = item.variant.salePrice ?? item.variant.price;
@@ -9580,7 +10163,7 @@ var recalculateCartTotal = async (tx, cartId) => {
     select: { totalAmount: true }
   });
   if (!cart) {
-    throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+    throw new appError_default(httpStatus26.NOT_FOUND, "Cart not found.");
   }
   const items = await tx.cartItems.findMany({
     where: { cartId },
@@ -9600,7 +10183,7 @@ var recalculateCartTotal = async (tx, cartId) => {
   );
   if (totalAmount.greaterThan(MAX_CART_TOTAL_AMOUNT)) {
     throw new appError_default(
-      httpStatus25.BAD_REQUEST,
+      httpStatus26.BAD_REQUEST,
       "Cart total exceeds the maximum supported amount."
     );
   }
@@ -9625,7 +10208,7 @@ var readCartByIdInTransaction = async (tx, cartId) => {
     select: { id: true }
   });
   if (!cart) {
-    throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+    throw new appError_default(httpStatus26.NOT_FOUND, "Cart not found.");
   }
   await recalculateCartTotal(tx, cartId);
   const result = await tx.carts.findUnique({
@@ -9633,7 +10216,7 @@ var readCartByIdInTransaction = async (tx, cartId) => {
     select: cartDetailSelect
   });
   if (!result) {
-    throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+    throw new appError_default(httpStatus26.NOT_FOUND, "Cart not found.");
   }
   return addItemSubtotals(result);
 };
@@ -9653,7 +10236,7 @@ var createCartOnDB = async (userId) => {
     });
     if (!cart) {
       throw new appError_default(
-        httpStatus25.INTERNAL_SERVER_ERROR,
+        httpStatus26.INTERNAL_SERVER_ERROR,
         "Cart could not be created."
       );
     }
@@ -9671,7 +10254,7 @@ var getMyCartFromDB = async (userId) => {
       select: { id: true }
     });
     if (!cart) {
-      throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+      throw new appError_default(httpStatus26.NOT_FOUND, "Cart not found.");
     }
     return readCartByIdInTransaction(tx, cart.id);
   });
@@ -9685,7 +10268,7 @@ var getCartByIdFromDB = async (userId, cartId) => {
       select: { id: true }
     });
     if (!cart) {
-      throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+      throw new appError_default(httpStatus26.NOT_FOUND, "Cart not found.");
     }
     return readCartByIdInTransaction(tx, cart.id);
   });
@@ -9697,7 +10280,7 @@ var deleteCartFromDB = async (userId, cartId) => {
     where: { id: cartId, userId: ownerId }
   });
   if (!deleted.count) {
-    throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+    throw new appError_default(httpStatus26.NOT_FOUND, "Cart not found.");
   }
   return { id: cartId, deleted: true };
 };
@@ -9705,15 +10288,12 @@ var clearCartItemsFromDB = async (userId, cartId) => {
   const ownerId = requireUserId(userId);
   assertCartUuid(cartId, "cart ID");
   return prisma.$transaction(async (tx) => {
-    const cart = await tx.carts.findFirst({
-      where: { id: cartId, userId: ownerId },
-      select: { id: true }
-    });
-    if (!cart) {
-      throw new appError_default(httpStatus25.NOT_FOUND, "Cart not found.");
+    const lockedCartId = await lockCartForUser(tx, ownerId);
+    if (!lockedCartId || lockedCartId.toLowerCase() !== cartId.toLowerCase()) {
+      throw new appError_default(httpStatus26.NOT_FOUND, "Cart not found.");
     }
-    await tx.cartItems.deleteMany({ where: { cartId: cart.id } });
-    return readCartByIdInTransaction(tx, cart.id);
+    await tx.cartItems.deleteMany({ where: { cartId: lockedCartId } });
+    return readCartByIdInTransaction(tx, lockedCartId);
   });
 };
 var CartServices = {
@@ -9727,7 +10307,7 @@ var CartServices = {
 // src/modules/cartItems/cartItems.service.ts
 var requireUserId2 = (userId) => {
   if (!userId) {
-    throw new appError_default(httpStatus26.UNAUTHORIZED, "Authentication is required.");
+    throw new appError_default(httpStatus27.UNAUTHORIZED, "Authentication is required.");
   }
   return userId;
 };
@@ -9735,7 +10315,7 @@ var addItemSubtotal = (item) => ({
   ...item,
   ...calculateCartItemSubtotal(item)
 });
-var verifyAvailableStock = async (tx, variantId, quantity) => {
+var verifyAvailableStock = async (tx, variantId, quantity2) => {
   const variant = await tx.productVariants.findFirst({
     where: {
       id: variantId,
@@ -9753,14 +10333,14 @@ var verifyAvailableStock = async (tx, variantId, quantity) => {
   });
   if (!variant) {
     throw new appError_default(
-      httpStatus26.NOT_FOUND,
+      httpStatus27.NOT_FOUND,
       "An active product variant for an active product was not found."
     );
   }
   const availableStock = Math.max(0, variant.stock - variant.reservedStock);
-  if (quantity > availableStock) {
+  if (quantity2 > availableStock) {
     throw new appError_default(
-      httpStatus26.CONFLICT,
+      httpStatus27.CONFLICT,
       `Only ${availableStock} item(s) are currently available.`
     );
   }
@@ -9778,6 +10358,10 @@ var createCartItemOnDB = async (userId, payload) => {
       },
       select: { id: true }
     });
+    const lockedCartId = await lockCartForUser(tx, ownerId);
+    if (lockedCartId !== cart.id) {
+      throw new appError_default(httpStatus27.NOT_FOUND, "Cart not found.");
+    }
     const existing = await tx.cartItems.findFirst({
       where: { cartId: cart.id, variantId: payload.variantId },
       select: { id: true, quantity: true }
@@ -9805,7 +10389,7 @@ var createCartItemOnDB = async (userId, payload) => {
     });
     if (!item) {
       throw new appError_default(
-        httpStatus26.INTERNAL_SERVER_ERROR,
+        httpStatus27.INTERNAL_SERVER_ERROR,
         "Cart item could not be retrieved after it was saved."
       );
     }
@@ -9861,7 +10445,7 @@ var getCartItemFromDB = async (userId, itemId) => {
     select: cartItemSelect
   });
   if (!item) {
-    throw new appError_default(httpStatus26.NOT_FOUND, "Cart item not found.");
+    throw new appError_default(httpStatus27.NOT_FOUND, "Cart item not found.");
   }
   return addItemSubtotal(item);
 };
@@ -9869,7 +10453,7 @@ var updateCartItemOnDB = async (userId, itemId, payload) => {
   const ownerId = requireUserId2(userId);
   assertCartUuid(itemId, "cart item ID");
   return prisma.$transaction(async (tx) => {
-    const currentItem = await tx.cartItems.findFirst({
+    const initialItem = await tx.cartItems.findFirst({
       where: {
         id: itemId,
         cart: { userId: ownerId }
@@ -9881,8 +10465,28 @@ var updateCartItemOnDB = async (userId, itemId, payload) => {
         quantity: true
       }
     });
+    if (!initialItem) {
+      throw new appError_default(httpStatus27.NOT_FOUND, "Cart item not found.");
+    }
+    const lockedCartId = await lockCartForUser(tx, ownerId);
+    if (lockedCartId !== initialItem.cartId) {
+      throw new appError_default(httpStatus27.NOT_FOUND, "Cart item not found.");
+    }
+    const currentItem = await tx.cartItems.findFirst({
+      where: {
+        id: itemId,
+        cartId: lockedCartId,
+        cart: { userId: ownerId }
+      },
+      select: {
+        id: true,
+        cartId: true,
+        variantId: true,
+        quantity: true
+      }
+    });
     if (!currentItem) {
-      throw new appError_default(httpStatus26.NOT_FOUND, "Cart item not found.");
+      throw new appError_default(httpStatus27.NOT_FOUND, "Cart item not found.");
     }
     if (payload.quantity > currentItem.quantity) {
       await verifyAvailableStock(tx, currentItem.variantId, payload.quantity);
@@ -9892,7 +10496,7 @@ var updateCartItemOnDB = async (userId, itemId, payload) => {
       data: { quantity: payload.quantity }
     });
     if (!updated.count) {
-      throw new appError_default(httpStatus26.NOT_FOUND, "Cart item not found.");
+      throw new appError_default(httpStatus27.NOT_FOUND, "Cart item not found.");
     }
     const cartTotal = await recalculateCartTotal(tx, currentItem.cartId);
     const item = await tx.cartItems.findFirst({
@@ -9900,7 +10504,7 @@ var updateCartItemOnDB = async (userId, itemId, payload) => {
       select: cartItemSelect
     });
     if (!item) {
-      throw new appError_default(httpStatus26.NOT_FOUND, "Cart item not found.");
+      throw new appError_default(httpStatus27.NOT_FOUND, "Cart item not found.");
     }
     return {
       item: addItemSubtotal(item),
@@ -9912,21 +10516,32 @@ var deleteCartItemFromDB = async (userId, itemId) => {
   const ownerId = requireUserId2(userId);
   assertCartUuid(itemId, "cart item ID");
   return prisma.$transaction(async (tx) => {
-    const item = await tx.cartItems.findFirst({
+    const initialItem = await tx.cartItems.findFirst({
       where: {
         id: itemId,
         cart: { userId: ownerId }
       },
       select: { id: true, cartId: true }
     });
+    if (!initialItem) {
+      throw new appError_default(httpStatus27.NOT_FOUND, "Cart item not found.");
+    }
+    const lockedCartId = await lockCartForUser(tx, ownerId);
+    if (lockedCartId !== initialItem.cartId) {
+      throw new appError_default(httpStatus27.NOT_FOUND, "Cart item not found.");
+    }
+    const item = await tx.cartItems.findFirst({
+      where: { id: itemId, cartId: lockedCartId },
+      select: { id: true, cartId: true }
+    });
     if (!item) {
-      throw new appError_default(httpStatus26.NOT_FOUND, "Cart item not found.");
+      throw new appError_default(httpStatus27.NOT_FOUND, "Cart item not found.");
     }
     const deleted = await tx.cartItems.deleteMany({
       where: { id: item.id, cartId: item.cartId }
     });
     if (!deleted.count) {
-      throw new appError_default(httpStatus26.NOT_FOUND, "Cart item not found.");
+      throw new appError_default(httpStatus27.NOT_FOUND, "Cart item not found.");
     }
     const cartTotal = await recalculateCartTotal(tx, item.cartId);
     return { id: item.id, deleted: true, cartTotal };
@@ -9944,7 +10559,7 @@ var CartItemServices = {
 var getRouteParam4 = (req, name) => {
   const value = req.params[name];
   if (typeof value !== "string") {
-    throw new appError_default(httpStatus27.BAD_REQUEST, `Invalid ${name}.`);
+    throw new appError_default(httpStatus28.BAD_REQUEST, `Invalid ${name}.`);
   }
   return value;
 };
@@ -9956,7 +10571,7 @@ var createCartItem = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: result.created ? "Cart item added successfully." : "Cart item quantity updated successfully.",
-    statusCode: result.created ? httpStatus27.CREATED : httpStatus27.OK,
+    statusCode: result.created ? httpStatus28.CREATED : httpStatus28.OK,
     data: result
   });
 });
@@ -9968,7 +10583,7 @@ var getCartItems = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Cart items retrieved successfully.",
-    statusCode: httpStatus27.OK,
+    statusCode: httpStatus28.OK,
     data: result.result,
     meta: result.meta
   });
@@ -9981,7 +10596,7 @@ var getCartItem = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Cart item retrieved successfully.",
-    statusCode: httpStatus27.OK,
+    statusCode: httpStatus28.OK,
     data: result
   });
 });
@@ -9994,7 +10609,7 @@ var updateCartItem = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Cart item updated successfully.",
-    statusCode: httpStatus27.OK,
+    statusCode: httpStatus28.OK,
     data: result
   });
 });
@@ -10006,7 +10621,7 @@ var deleteCartItem = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Cart item deleted successfully.",
-    statusCode: httpStatus27.OK,
+    statusCode: httpStatus28.OK,
     data: result
   });
 });
@@ -10076,15 +10691,3270 @@ router12.delete(
 );
 var cartItemRoutes = router12;
 
-// src/modules/cart/cart.routes.ts
+// src/modules/inventory/inventory.routes.ts
 import { Router as Router13 } from "express";
 
+// src/modules/inventory/inventory.controller.ts
+import httpStatus30 from "http-status";
+
+// src/modules/inventory/inventory.service.ts
+import httpStatus29 from "http-status";
+
+// src/modules/inventory/inventory.consts.ts
+var inventorySortableFields = [
+  "createdAt",
+  "updatedAt",
+  "quantityOnHand",
+  "quantityReserved",
+  "reOrderLevel"
+];
+var warehouseSortableFields = ["name", "code", "createdAt"];
+
+// src/modules/inventory/inventory.service.ts
+var inventoryInclude = {
+  variant: {
+    select: {
+      id: true,
+      sku: true,
+      product: { select: { id: true, name: true, slug: true } }
+    }
+  },
+  warehouse: { select: { id: true, name: true, code: true } }
+};
+var withAvailableQuantity = (inventory) => ({
+  ...inventory,
+  availableQuantity: inventory.quantityOnHand - inventory.quantityReserved
+});
+var dateFilter = (from, to) => from !== void 0 || to !== void 0 ? {
+  createdAt: {
+    ...from !== void 0 && { gte: new Date(from) },
+    ...to !== void 0 && { lte: new Date(to) }
+  }
+} : {};
+var getDefaultWarehouse = async (tx) => {
+  const warehouse = await tx.warehouses.findFirst({
+    where: { isDefault: true, isDeleted: false },
+    select: { id: true }
+  });
+  if (!warehouse) {
+    throw new appError_default(
+      httpStatus29.INTERNAL_SERVER_ERROR,
+      "The default warehouse is missing. Apply the inventory migration."
+    );
+  }
+  return warehouse;
+};
+var createInventoryOnDB = async (payload) => {
+  try {
+    const inventory = await prisma.$transaction(async (tx) => {
+      const warehouse = payload.warehouseId ? await tx.warehouses.findFirst({
+        where: { id: payload.warehouseId, isDeleted: false },
+        select: { id: true }
+      }) : await getDefaultWarehouse(tx);
+      if (!warehouse) throw new appError_default(httpStatus29.NOT_FOUND, "Warehouse not found.");
+      const warehouseRows = await tx.$queryRaw`
+        SELECT "id" FROM "Warehouses"
+        WHERE "id" = ${warehouse.id}::uuid AND "isDeleted" = false
+        FOR SHARE
+      `;
+      if (!warehouseRows[0]) {
+        throw new appError_default(httpStatus29.NOT_FOUND, "Warehouse not found.");
+      }
+      const variantRows = await tx.$queryRaw`
+        SELECT v."id", v."productId", v."lowStockThreshold"
+        FROM "ProductVariants" v
+        JOIN "Products" p ON p."id" = v."productId"
+        WHERE v."id" = ${payload.variantId}::uuid
+          AND v."isDeleted" = false AND p."isDeleted" = false
+        FOR UPDATE OF v
+      `;
+      const variant = variantRows[0];
+      if (!variant) {
+        throw new appError_default(httpStatus29.NOT_FOUND, "Product variant not found.");
+      }
+      return tx.inventories.create({
+        data: {
+          variantId: variant.id,
+          warehouseId: warehouse.id,
+          quantityOnHand: 0,
+          quantityReserved: 0,
+          reOrderLevel: payload.reOrderLevel ?? variant.lowStockThreshold
+        },
+        include: inventoryInclude
+      });
+    });
+    return withAvailableQuantity(inventory);
+  } catch (error) {
+    if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new appError_default(
+        httpStatus29.CONFLICT,
+        "Inventory already exists for this variant and warehouse."
+      );
+    }
+    throw error;
+  }
+};
+var getAllInventoryFromDB = async (query, state) => {
+  const page = query.page;
+  const limit = query.limit;
+  const sortBy = inventorySortableFields.includes(query.sortBy) ? query.sortBy : "createdAt";
+  const sortColumns = {
+    createdAt: prismaNamespace_exports.raw('i."createdAt"'),
+    updatedAt: prismaNamespace_exports.raw('i."updatedAt"'),
+    quantityOnHand: prismaNamespace_exports.raw('i."quantityOnHand"'),
+    quantityReserved: prismaNamespace_exports.raw('i."quantityReserved"'),
+    reOrderLevel: prismaNamespace_exports.raw('i."reOrderLevel"')
+  };
+  const computedStockFilter = state !== void 0 || query.lowStock !== void 0;
+  if (computedStockFilter) {
+    const clauses = [
+      prismaNamespace_exports.sql`i."isDeleted" = false`,
+      prismaNamespace_exports.sql`v."isDeleted" = false`,
+      prismaNamespace_exports.sql`p."isDeleted" = false`,
+      prismaNamespace_exports.sql`w."isDeleted" = false`
+    ];
+    if (query.productId) clauses.push(prismaNamespace_exports.sql`v."productId" = ${query.productId}::uuid`);
+    if (query.variantId) clauses.push(prismaNamespace_exports.sql`i."variantId" = ${query.variantId}::uuid`);
+    if (query.warehouseId) clauses.push(prismaNamespace_exports.sql`i."warehouseId" = ${query.warehouseId}::uuid`);
+    if (query.createdAtFrom) {
+      clauses.push(prismaNamespace_exports.sql`i."createdAt" >= ${new Date(query.createdAtFrom)}`);
+    }
+    if (query.createdAtTo) {
+      clauses.push(prismaNamespace_exports.sql`i."createdAt" <= ${new Date(query.createdAtTo)}`);
+    }
+    if (query.searchTerm) {
+      const search = `%${query.searchTerm}%`;
+      clauses.push(prismaNamespace_exports.sql`(
+        v."sku" ILIKE ${search} OR p."name" ILIKE ${search} OR w."name" ILIKE ${search}
+      )`);
+    }
+    if (state === "out") {
+      clauses.push(prismaNamespace_exports.sql`(i."quantityOnHand" - i."quantityReserved") <= 0`);
+    } else if (state === "low" || query.lowStock === true) {
+      clauses.push(prismaNamespace_exports.sql`(i."quantityOnHand" - i."quantityReserved") > 0`);
+      clauses.push(
+        prismaNamespace_exports.sql`(i."quantityOnHand" - i."quantityReserved") <= i."reOrderLevel"`
+      );
+    } else {
+      clauses.push(
+        prismaNamespace_exports.sql`(i."quantityOnHand" - i."quantityReserved") > i."reOrderLevel"`
+      );
+    }
+    const whereSql = prismaNamespace_exports.join(clauses, " AND ");
+    const fromSql = prismaNamespace_exports.sql`
+      FROM "Inventories" i
+      JOIN "ProductVariants" v ON v."id" = i."variantId"
+      JOIN "Products" p ON p."id" = v."productId"
+      JOIN "Warehouses" w ON w."id" = i."warehouseId"
+    `;
+    const countResult = await prisma.$queryRaw(prismaNamespace_exports.sql`
+      SELECT COUNT(*)::bigint AS "total" ${fromSql} WHERE ${whereSql}
+    `);
+    const total2 = Number(countResult[0]?.total ?? 0n);
+    const idRows = await prisma.$queryRaw(prismaNamespace_exports.sql`
+      SELECT i."id" ${fromSql}
+      WHERE ${whereSql}
+      ORDER BY ${sortColumns[sortBy]} ${prismaNamespace_exports.raw(query.sortOrder.toUpperCase())}
+      LIMIT ${limit} OFFSET ${(page - 1) * limit}
+    `);
+    const ids = idRows.map((row) => row.id);
+    const rows2 = ids.length ? await prisma.inventories.findMany({
+      where: { id: { in: ids } },
+      include: inventoryInclude
+    }) : [];
+    const rowsById = new Map(rows2.map((row) => [row.id, row]));
+    const result2 = ids.map((id) => rowsById.get(id)).filter((row) => row !== void 0).map(withAvailableQuantity);
+    return {
+      result: result2,
+      meta: { total: total2, page, limit, totalPages: Math.ceil(total2 / limit) }
+    };
+  }
+  const conditions = [
+    { isDeleted: false },
+    {
+      variant: {
+        isDeleted: false,
+        product: { isDeleted: false }
+      }
+    },
+    { warehouse: { isDeleted: false } },
+    dateFilter(query.createdAtFrom, query.createdAtTo)
+  ];
+  if (query.productId) {
+    conditions.push({ variant: { productId: query.productId } });
+  }
+  if (query.variantId) conditions.push({ variantId: query.variantId });
+  if (query.warehouseId) conditions.push({ warehouseId: query.warehouseId });
+  if (query.searchTerm) {
+    conditions.push({
+      OR: [
+        { variant: { sku: { contains: query.searchTerm, mode: "insensitive" } } },
+        {
+          variant: {
+            product: {
+              name: { contains: query.searchTerm, mode: "insensitive" }
+            }
+          }
+        },
+        { warehouse: { name: { contains: query.searchTerm, mode: "insensitive" } } }
+      ]
+    });
+  }
+  const where = { AND: conditions };
+  const [rows, total] = await Promise.all([
+    prisma.inventories.findMany({
+      where,
+      include: inventoryInclude,
+      orderBy: { [sortBy]: query.sortOrder },
+      skip: (page - 1) * limit,
+      take: limit
+    }),
+    prisma.inventories.count({ where })
+  ]);
+  const result = rows.map(withAvailableQuantity);
+  return {
+    result,
+    meta: { total, page, limit, totalPages: Math.ceil(total / limit) }
+  };
+};
+var getInventoryByIdFromDB = async (id) => {
+  const inventory = await prisma.inventories.findFirst({
+    where: { id, isDeleted: false },
+    include: inventoryInclude
+  });
+  if (!inventory) throw new appError_default(httpStatus29.NOT_FOUND, "Inventory not found.");
+  return withAvailableQuantity(inventory);
+};
+var getInventoryByRelation = async (key, value, query) => {
+  const exists = key === "productId" ? await prisma.products.findFirst({
+    where: { id: value, isDeleted: false },
+    select: { id: true }
+  }) : await prisma.productVariants.findFirst({
+    where: { id: value, isDeleted: false },
+    select: { id: true }
+  });
+  if (!exists) throw new appError_default(httpStatus29.NOT_FOUND, `${key} not found.`);
+  return getAllInventoryFromDB({
+    ...query,
+    ...key === "productId" ? { productId: value } : { variantId: value }
+  });
+};
+var updateInventoryOnDB = async (id, payload) => {
+  const updated = await prisma.$transaction(async (tx) => {
+    const result = await tx.inventories.updateMany(
+      {
+        where: { id, isDeleted: false },
+        data: {
+          ...payload.reOrderLevel !== void 0 && {
+            reOrderLevel: payload.reOrderLevel
+          }
+        }
+      }
+    );
+    if (!result.count) throw new appError_default(httpStatus29.NOT_FOUND, "Inventory not found.");
+    const inventory = await tx.inventories.findUnique({
+      where: { id },
+      include: inventoryInclude
+    });
+    if (!inventory) throw new appError_default(httpStatus29.NOT_FOUND, "Inventory not found.");
+    const warehouse = await tx.warehouses.findUnique({
+      where: { id: inventory.warehouseId },
+      select: { isDefault: true }
+    });
+    if (warehouse?.isDefault) {
+      await tx.productVariants.update({
+        where: { id: inventory.variantId },
+        data: { lowStockThreshold: inventory.reOrderLevel }
+      });
+    }
+    return inventory;
+  });
+  return withAvailableQuantity(updated);
+};
+var deleteInventoryFromDB = async (id) => {
+  await prisma.$transaction(async (tx) => {
+    const reference = await tx.inventories.findFirst({
+      where: { id, isDeleted: false },
+      select: { variantId: true }
+    });
+    if (!reference) throw new appError_default(httpStatus29.NOT_FOUND, "Inventory not found.");
+    await tx.$queryRaw`
+      SELECT "id" FROM "ProductVariants"
+      WHERE "id" = ${reference.variantId}::uuid
+      FOR UPDATE
+    `;
+    const rows = await tx.$queryRaw`
+      SELECT "id" FROM "Inventories"
+      WHERE "id" = ${id}::uuid AND "isDeleted" = false
+      FOR UPDATE
+    `;
+    if (!rows[0]) throw new appError_default(httpStatus29.NOT_FOUND, "Inventory not found.");
+    const inventory = await tx.inventories.findUnique({ where: { id } });
+    if (!inventory || inventory.isDeleted) {
+      throw new appError_default(httpStatus29.NOT_FOUND, "Inventory not found.");
+    }
+    if (inventory.quantityOnHand !== 0 || inventory.quantityReserved !== 0) {
+      throw new appError_default(
+        httpStatus29.CONFLICT,
+        "Inventory with physical or reserved stock cannot be deleted."
+      );
+    }
+    const activeOperation = await tx.stockOperationItems.findFirst({
+      where: {
+        OR: [{ inventoryId: id }, { destinationInventoryId: id }],
+        operation: {
+          status: { in: ["PENDING", "APPROVED", "IN_TRANSIT", "RESERVED"] }
+        }
+      },
+      select: { id: true }
+    });
+    if (activeOperation) {
+      throw new appError_default(
+        httpStatus29.CONFLICT,
+        "Inventory referenced by an active stock operation cannot be deleted."
+      );
+    }
+    await tx.inventories.update({ where: { id }, data: { isDeleted: true } });
+  });
+  return { id, isDeleted: true };
+};
+var getInventorySummaryFromDB = async () => {
+  const rows = await prisma.inventories.findMany({
+    where: {
+      isDeleted: false,
+      variant: { isDeleted: false, product: { isDeleted: false } },
+      warehouse: { isDeleted: false }
+    },
+    select: {
+      quantityOnHand: true,
+      quantityReserved: true,
+      reOrderLevel: true
+    }
+  });
+  return rows.reduce(
+    (summary, row) => {
+      const availableQuantity = row.quantityOnHand - row.quantityReserved;
+      summary.totalPhysicalQuantity += row.quantityOnHand;
+      summary.totalReservedQuantity += row.quantityReserved;
+      summary.totalAvailableQuantity += availableQuantity;
+      summary.inventoryCount += 1;
+      if (availableQuantity <= 0) summary.outOfStockCount += 1;
+      else if (availableQuantity <= row.reOrderLevel) summary.lowStockCount += 1;
+      return summary;
+    },
+    {
+      inventoryCount: 0,
+      totalPhysicalQuantity: 0,
+      totalReservedQuantity: 0,
+      totalAvailableQuantity: 0,
+      lowStockCount: 0,
+      outOfStockCount: 0
+    }
+  );
+};
+var getInventoryStateList = async (state, query) => {
+  return getAllInventoryFromDB(query, state);
+};
+var createWarehouseOnDB = async (payload) => {
+  try {
+    return await prisma.warehouses.create({ data: payload });
+  } catch (error) {
+    if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
+      throw new appError_default(httpStatus29.CONFLICT, "Warehouse name or code already exists.");
+    }
+    throw error;
+  }
+};
+var getAllWarehousesFromDB = async (query) => {
+  const page = query.page;
+  const limit = query.limit;
+  const sortBy = warehouseSortableFields.includes(query.sortBy) ? query.sortBy : "name";
+  const where = {
+    isDeleted: false,
+    ...query.searchTerm && {
+      OR: [
+        { name: { contains: query.searchTerm, mode: "insensitive" } },
+        { code: { contains: query.searchTerm, mode: "insensitive" } }
+      ]
+    },
+    ...dateFilter(query.createdAtFrom, query.createdAtTo)
+  };
+  const [result, total] = await Promise.all([
+    prisma.warehouses.findMany({
+      where,
+      orderBy: { [sortBy]: query.sortOrder },
+      skip: (page - 1) * limit,
+      take: limit,
+      include: {
+        _count: {
+          select: { inventories: { where: { isDeleted: false } } }
+        }
+      }
+    }),
+    prisma.warehouses.count({ where })
+  ]);
+  return {
+    result,
+    meta: { total, page, limit, totalPages: Math.ceil(total / limit) }
+  };
+};
+var updateWarehouseOnDB = async (id, payload) => {
+  try {
+    return await prisma.warehouses.update({
+      where: { id, isDeleted: false },
+      data: {
+        ...payload.name !== void 0 && { name: payload.name },
+        ...payload.code !== void 0 && { code: payload.code }
+      }
+    });
+  } catch (error) {
+    if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && (error.code === "P2025" || error.code === "P2002")) {
+      throw new appError_default(
+        error.code === "P2025" ? httpStatus29.NOT_FOUND : httpStatus29.CONFLICT,
+        error.code === "P2025" ? "Warehouse not found." : "Warehouse name or code already exists."
+      );
+    }
+    throw error;
+  }
+};
+var deleteWarehouseFromDB = async (id) => {
+  await prisma.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw`
+      SELECT "id" FROM "Warehouses"
+      WHERE "id" = ${id}::uuid AND "isDeleted" = false
+      FOR UPDATE
+    `;
+    if (!rows[0]) throw new appError_default(httpStatus29.NOT_FOUND, "Warehouse not found.");
+    const warehouse = await tx.warehouses.findUnique({
+      where: { id },
+      select: { id: true, isDefault: true }
+    });
+    if (!warehouse) throw new appError_default(httpStatus29.NOT_FOUND, "Warehouse not found.");
+    if (warehouse.isDefault) {
+      throw new appError_default(httpStatus29.CONFLICT, "The default warehouse cannot be deleted.");
+    }
+    const [inventoryCount, sourceCount, destinationCount] = await Promise.all([
+      tx.inventories.count({ where: { warehouseId: id, isDeleted: false } }),
+      tx.stockOperations.count({
+        where: {
+          warehouseId: id,
+          status: { in: ["PENDING", "APPROVED", "IN_TRANSIT", "RESERVED"] }
+        }
+      }),
+      tx.stockOperations.count({
+        where: {
+          destinationWarehouseId: id,
+          status: { in: ["PENDING", "APPROVED", "IN_TRANSIT", "RESERVED"] }
+        }
+      })
+    ]);
+    if (inventoryCount || sourceCount || destinationCount) {
+      throw new appError_default(
+        httpStatus29.CONFLICT,
+        "A warehouse referenced by inventory or active operations cannot be deleted."
+      );
+    }
+    await tx.warehouses.update({ where: { id }, data: { isDeleted: true } });
+  });
+  return { id, isDeleted: true };
+};
+var InventoryServices = {
+  createInventoryOnDB,
+  getAllInventoryFromDB,
+  getInventoryByIdFromDB,
+  getInventoryByRelation,
+  updateInventoryOnDB,
+  deleteInventoryFromDB,
+  getInventorySummaryFromDB,
+  getInventoryStateList,
+  createWarehouseOnDB,
+  getAllWarehousesFromDB,
+  updateWarehouseOnDB,
+  deleteWarehouseFromDB
+};
+
+// src/modules/inventory/inventory.controller.ts
+var routeId = (req, key) => {
+  const value = req.params[key];
+  if (typeof value !== "string") {
+    throw new appError_default(httpStatus30.BAD_REQUEST, `Invalid ${key}.`);
+  }
+  return value;
+};
+var createInventory = catchAsync_default(async (req, res) => {
+  const result = await InventoryServices.createInventoryOnDB(
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Inventory created successfully.",
+    statusCode: httpStatus30.CREATED,
+    data: result
+  });
+});
+var getAllInventory = catchAsync_default(async (req, res) => {
+  const result = await InventoryServices.getAllInventoryFromDB(
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Inventory records retrieved successfully.",
+    statusCode: httpStatus30.OK,
+    data: result.result,
+    meta: result.meta
+  });
+});
+var getInventoryById = catchAsync_default(async (req, res) => {
+  const result = await InventoryServices.getInventoryByIdFromDB(routeId(req, "id"));
+  sendResponse(res, {
+    success: true,
+    message: "Inventory record retrieved successfully.",
+    statusCode: httpStatus30.OK,
+    data: result
+  });
+});
+var getProductInventory = catchAsync_default(async (req, res) => {
+  const result = await InventoryServices.getInventoryByRelation(
+    "productId",
+    routeId(req, "productId"),
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Product inventory retrieved successfully.",
+    statusCode: httpStatus30.OK,
+    data: result.result,
+    meta: result.meta
+  });
+});
+var getVariantInventory = catchAsync_default(async (req, res) => {
+  const result = await InventoryServices.getInventoryByRelation(
+    "variantId",
+    routeId(req, "variantId"),
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Variant inventory retrieved successfully.",
+    statusCode: httpStatus30.OK,
+    data: result.result,
+    meta: result.meta
+  });
+});
+var getInventorySummary = catchAsync_default(async (_req, res) => {
+  const result = await InventoryServices.getInventorySummaryFromDB();
+  sendResponse(res, {
+    success: true,
+    message: "Inventory summary retrieved successfully.",
+    statusCode: httpStatus30.OK,
+    data: result
+  });
+});
+var getLowStock = catchAsync_default(async (req, res) => {
+  const result = await InventoryServices.getInventoryStateList(
+    "low",
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Low-stock inventory retrieved successfully.",
+    statusCode: httpStatus30.OK,
+    data: result.result,
+    meta: result.meta
+  });
+});
+var getOutOfStock = catchAsync_default(async (req, res) => {
+  const result = await InventoryServices.getInventoryStateList(
+    "out",
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Out-of-stock inventory retrieved successfully.",
+    statusCode: httpStatus30.OK,
+    data: result.result,
+    meta: result.meta
+  });
+});
+var updateInventory = catchAsync_default(async (req, res) => {
+  const result = await InventoryServices.updateInventoryOnDB(
+    routeId(req, "id"),
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Inventory settings updated successfully.",
+    statusCode: httpStatus30.OK,
+    data: result
+  });
+});
+var deleteInventory = catchAsync_default(async (req, res) => {
+  const result = await InventoryServices.deleteInventoryFromDB(routeId(req, "id"));
+  sendResponse(res, {
+    success: true,
+    message: "Inventory soft-deleted successfully.",
+    statusCode: httpStatus30.OK,
+    data: result
+  });
+});
+var createWarehouse = catchAsync_default(async (req, res) => {
+  const result = await InventoryServices.createWarehouseOnDB(
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Warehouse created successfully.",
+    statusCode: httpStatus30.CREATED,
+    data: result
+  });
+});
+var getAllWarehouses = catchAsync_default(async (req, res) => {
+  const result = await InventoryServices.getAllWarehousesFromDB(
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Warehouses retrieved successfully.",
+    statusCode: httpStatus30.OK,
+    data: result.result,
+    meta: result.meta
+  });
+});
+var updateWarehouse = catchAsync_default(async (req, res) => {
+  const result = await InventoryServices.updateWarehouseOnDB(
+    routeId(req, "id"),
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Warehouse updated successfully.",
+    statusCode: httpStatus30.OK,
+    data: result
+  });
+});
+var deleteWarehouse = catchAsync_default(async (req, res) => {
+  const result = await InventoryServices.deleteWarehouseFromDB(routeId(req, "id"));
+  sendResponse(res, {
+    success: true,
+    message: "Warehouse soft-deleted successfully.",
+    statusCode: httpStatus30.OK,
+    data: result
+  });
+});
+var InventoryController = {
+  createInventory,
+  getAllInventory,
+  getInventoryById,
+  getProductInventory,
+  getVariantInventory,
+  getInventorySummary,
+  getLowStock,
+  getOutOfStock,
+  updateInventory,
+  deleteInventory,
+  createWarehouse,
+  getAllWarehouses,
+  updateWarehouse,
+  deleteWarehouse
+};
+
+// src/modules/inventory/inventory.validations.ts
+import { z as z16 } from "zod";
+var uuid = z16.string().uuid();
+var dateQuery = z16.string().datetime({ offset: true });
+var dateRange = (shape) => z16.object(shape).strict().refine(
+  (query) => {
+    const from = query["createdAtFrom"];
+    const to = query["createdAtTo"];
+    return typeof from !== "string" || typeof to !== "string" || new Date(from).getTime() <= new Date(to).getTime();
+  },
+  {
+    message: "createdAtFrom cannot exceed createdAtTo.",
+    path: ["createdAtTo"]
+  }
+);
+var inventoryIdParamsSchema = z16.object({ id: uuid }).strict();
+var productIdParamsSchema2 = z16.object({ productId: uuid }).strict();
+var variantIdParamsSchema = z16.object({ variantId: uuid }).strict();
+var warehouseIdParamsSchema = z16.object({ id: uuid }).strict();
+var createInventorySchema = z16.object({
+  variantId: uuid,
+  warehouseId: uuid.optional(),
+  reOrderLevel: z16.coerce.number().int().min(0).max(1e6).optional()
+}).strict();
+var updateInventorySchema = z16.object({
+  reOrderLevel: z16.coerce.number().int().min(0).max(1e6).optional()
+}).strict().refine((value) => Object.keys(value).length > 0, {
+  message: "Provide at least one field to update."
+});
+var inventoryQueryShape = {
+  page: z16.coerce.number().int().min(1).max(1e6).default(1),
+  limit: z16.coerce.number().int().min(1).max(100).default(10),
+  sortBy: z16.enum(inventorySortableFields).default("createdAt"),
+  sortOrder: z16.enum(["asc", "desc"]).default("desc"),
+  searchTerm: z16.string().trim().max(100).optional(),
+  productId: uuid.optional(),
+  variantId: uuid.optional(),
+  warehouseId: uuid.optional(),
+  lowStock: z16.preprocess((value) => {
+    if (value === "true" || value === true) return true;
+    if (value === "false" || value === false) return false;
+    return value;
+  }, z16.boolean().optional()),
+  createdAtFrom: dateQuery.optional(),
+  createdAtTo: dateQuery.optional()
+};
+var inventoryQuerySchema = dateRange(inventoryQueryShape);
+var warehouseQueryShape = {
+  page: z16.coerce.number().int().min(1).max(1e6).default(1),
+  limit: z16.coerce.number().int().min(1).max(100).default(10),
+  sortBy: z16.enum(warehouseSortableFields).default("name"),
+  sortOrder: z16.enum(["asc", "desc"]).default("asc"),
+  searchTerm: z16.string().trim().max(100).optional(),
+  createdAtFrom: dateQuery.optional(),
+  createdAtTo: dateQuery.optional()
+};
+var warehouseQuerySchema = dateRange(warehouseQueryShape);
+var createWarehouseSchema = z16.object({
+  name: z16.string().trim().min(2).max(100),
+  code: z16.string().trim().min(2).max(30).regex(/^[A-Za-z0-9_-]+$/)
+}).strict();
+var updateWarehouseSchema = z16.object({
+  name: z16.string().trim().min(2).max(100).optional(),
+  code: z16.string().trim().min(2).max(30).regex(/^[A-Za-z0-9_-]+$/).optional()
+}).strict().refine((value) => Object.keys(value).length > 0, {
+  message: "Provide at least one field to update."
+});
+
+// src/modules/inventory/inventory.routes.ts
+var router13 = Router13();
+var adminOnly = auth(UserRoles.SUPER_ADMIN, UserRoles.ADMIN);
+router13.post(
+  "/warehouses",
+  adminOnly,
+  uploadTextOnly(),
+  validateRequest_default({ body: createWarehouseSchema }),
+  InventoryController.createWarehouse
+);
+router13.get(
+  "/warehouses",
+  adminOnly,
+  validateRequest_default({ query: warehouseQuerySchema }),
+  InventoryController.getAllWarehouses
+);
+router13.patch(
+  "/warehouses/:id",
+  adminOnly,
+  uploadTextOnly(),
+  validateRequest_default({
+    params: warehouseIdParamsSchema,
+    body: updateWarehouseSchema
+  }),
+  InventoryController.updateWarehouse
+);
+router13.delete(
+  "/warehouses/:id",
+  adminOnly,
+  validateRequest_default({ params: warehouseIdParamsSchema }),
+  InventoryController.deleteWarehouse
+);
+router13.get("/summary", adminOnly, InventoryController.getInventorySummary);
+router13.get(
+  "/low-stock",
+  adminOnly,
+  validateRequest_default({ query: inventoryQuerySchema }),
+  InventoryController.getLowStock
+);
+router13.get(
+  "/out-of-stock",
+  adminOnly,
+  validateRequest_default({ query: inventoryQuerySchema }),
+  InventoryController.getOutOfStock
+);
+router13.get(
+  "/product/:productId",
+  adminOnly,
+  validateRequest_default({
+    params: productIdParamsSchema2,
+    query: inventoryQuerySchema
+  }),
+  InventoryController.getProductInventory
+);
+router13.get(
+  "/variant/:variantId",
+  adminOnly,
+  validateRequest_default({
+    params: variantIdParamsSchema,
+    query: inventoryQuerySchema
+  }),
+  InventoryController.getVariantInventory
+);
+router13.post(
+  "/",
+  adminOnly,
+  uploadTextOnly(),
+  validateRequest_default({ body: createInventorySchema }),
+  InventoryController.createInventory
+);
+router13.get(
+  "/",
+  adminOnly,
+  validateRequest_default({ query: inventoryQuerySchema }),
+  InventoryController.getAllInventory
+);
+router13.get(
+  "/:id",
+  adminOnly,
+  validateRequest_default({ params: inventoryIdParamsSchema }),
+  InventoryController.getInventoryById
+);
+router13.patch(
+  "/:id",
+  adminOnly,
+  uploadTextOnly(),
+  validateRequest_default({
+    params: inventoryIdParamsSchema,
+    body: updateInventorySchema
+  }),
+  InventoryController.updateInventory
+);
+router13.delete(
+  "/:id",
+  adminOnly,
+  validateRequest_default({ params: inventoryIdParamsSchema }),
+  InventoryController.deleteInventory
+);
+var inventoryRoutes = router13;
+
+// src/modules/stockManagement/stockManagement.routes.ts
+import { Router as Router14 } from "express";
+
+// src/modules/stockManagement/stockManagement.controller.ts
+import httpStatus32 from "http-status";
+
+// src/modules/stockManagement/stockManagement.service.ts
+import httpStatus31 from "http-status";
+
+// src/modules/stockManagement/stockManagement.consts.ts
+var STOCK_TRANSACTION_MAX_WAIT_MS = 1e4;
+var STOCK_TRANSACTION_TIMEOUT_MS = 15e3;
+var STOCK_OUT_REASONS = [
+  "ORDER_FULFILLMENT",
+  "DAMAGED",
+  "LOST",
+  "EXPIRED",
+  "INTERNAL_USE",
+  "OTHER"
+];
+var STOCK_MOVEMENT_TYPES = [
+  "PURCHASE",
+  "SALE",
+  "RETURN",
+  "RESTOCK",
+  "ADJUSTMENT",
+  "RESERVED",
+  "RELEASED",
+  "STOCK_IN",
+  "STOCK_OUT",
+  "TRANSFER_IN",
+  "TRANSFER_OUT",
+  "RESERVATION",
+  "RESERVATION_RELEASE",
+  "ORDER_DEDUCTION"
+];
+var stockOperationSortableFields = [
+  "createdAt",
+  "updatedAt",
+  "status",
+  "type"
+];
+
+// src/modules/stockManagement/stockManagement.service.ts
+var operationInclude = {
+  warehouse: { select: { id: true, name: true, code: true } },
+  destinationWarehouse: { select: { id: true, name: true, code: true } },
+  createdBy: { select: { id: true, name: true, email: true } },
+  items: {
+    include: {
+      inventory: { include: { warehouse: true } },
+      destinationInventory: { include: { warehouse: true } },
+      variant: {
+        select: {
+          id: true,
+          sku: true,
+          product: { select: { id: true, name: true, slug: true } }
+        }
+      }
+    }
+  }
+};
+var movementInclude = {
+  inventory: {
+    include: {
+      warehouse: { select: { id: true, name: true, code: true } },
+      variant: {
+        select: {
+          id: true,
+          sku: true,
+          product: { select: { id: true, name: true, slug: true } }
+        }
+      }
+    }
+  },
+  performedBy: { select: { id: true, name: true, email: true } }
+};
+var ensureManager = async (tx, userId) => {
+  if (!userId)
+    throw new appError_default(httpStatus31.UNAUTHORIZED, "Authentication is required.");
+  const user = await tx.users.findFirst({
+    where: { id: userId, isDeleted: false, status: "ACTIVE" },
+    select: { id: true, role: true }
+  });
+  if (!user)
+    throw new appError_default(httpStatus31.UNAUTHORIZED, "Active user not found.");
+  if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") {
+    throw new appError_default(httpStatus31.FORBIDDEN, "You cannot manage stock.");
+  }
+  return user.id;
+};
+var verifyOrderItems = async (tx, orderId, items) => {
+  const existingOrder = await tx.orders.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      status: true,
+      updatedAt: true,
+      items: { select: { variantId: true, quantity: true } }
+    }
+  });
+  if (!existingOrder)
+    throw new appError_default(httpStatus31.NOT_FOUND, "Order not found.");
+  const lockedOrder = await tx.orders.updateMany({
+    where: { id: orderId, updatedAt: existingOrder.updatedAt },
+    data: { status: existingOrder.status }
+  });
+  if (lockedOrder.count !== 1) {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Order changed concurrently. Please retry."
+    );
+  }
+  if (existingOrder.status === "CANCELLED" || existingOrder.status === "FAILED") {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Stock cannot be processed for a cancelled or failed order."
+    );
+  }
+  const orderQuantities = /* @__PURE__ */ new Map();
+  const requestedQuantities = /* @__PURE__ */ new Map();
+  for (const item of existingOrder.items) {
+    orderQuantities.set(
+      item.variantId,
+      (orderQuantities.get(item.variantId) ?? 0) + item.quantity
+    );
+  }
+  for (const item of items) {
+    requestedQuantities.set(
+      item.variantId,
+      (requestedQuantities.get(item.variantId) ?? 0) + item.quantity
+    );
+  }
+  if (orderQuantities.size !== requestedQuantities.size || [...orderQuantities].some(
+    ([variantId, quantity2]) => requestedQuantities.get(variantId) !== quantity2
+  )) {
+    throw new appError_default(
+      httpStatus31.BAD_REQUEST,
+      "Stock item variants and quantities must match the order."
+    );
+  }
+};
+var lockOrderForOperation = async (tx, operationId) => {
+  const operationRef = await tx.stockOperations.findUnique({
+    where: { id: operationId },
+    select: { orderId: true }
+  });
+  if (operationRef?.orderId) {
+    const order = await tx.orders.findUnique({
+      where: { id: operationRef.orderId },
+      select: { id: true, status: true, updatedAt: true }
+    });
+    if (!order) throw new appError_default(httpStatus31.NOT_FOUND, "Order not found.");
+    const locked = await tx.orders.updateMany({
+      where: { id: order.id, updatedAt: order.updatedAt },
+      data: { status: order.status }
+    });
+    if (locked.count !== 1) {
+      throw new appError_default(
+        httpStatus31.CONFLICT,
+        "Order changed concurrently. Please retry."
+      );
+    }
+  }
+};
+var getWarehouseId = async (tx, requestedId) => {
+  const warehouse = await tx.warehouses.findFirst({
+    where: {
+      isDeleted: false,
+      ...requestedId ? { id: requestedId } : { isDefault: true }
+    },
+    select: { id: true, updatedAt: true }
+  });
+  if (!warehouse) {
+    throw new appError_default(
+      requestedId ? httpStatus31.NOT_FOUND : httpStatus31.INTERNAL_SERVER_ERROR,
+      requestedId ? "Warehouse not found." : "The default warehouse is missing. Apply the inventory migration."
+    );
+  }
+  const locked = await tx.warehouses.updateMany({
+    where: {
+      id: warehouse.id,
+      updatedAt: warehouse.updatedAt,
+      isDeleted: false
+    },
+    data: { isDeleted: false }
+  });
+  if (locked.count !== 1) {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Warehouse changed concurrently. Please retry."
+    );
+  }
+  return warehouse.id;
+};
+var lockVariant = async (tx, variantId) => {
+  const row = await tx.productVariants.findFirst({
+    where: { id: variantId, isDeleted: false },
+    select: { id: true, productId: true, status: true, updatedAt: true }
+  });
+  if (!row)
+    throw new appError_default(httpStatus31.NOT_FOUND, "Product variant not found.");
+  const locked = await tx.productVariants.updateMany({
+    where: {
+      id: row.id,
+      isDeleted: false,
+      updatedAt: row.updatedAt
+    },
+    data: { status: row.status }
+  });
+  if (locked.count !== 1) {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Product variant changed concurrently. Please retry."
+    );
+  }
+  const product = await tx.products.findFirst({
+    where: { id: row.productId, isDeleted: false },
+    select: { id: true }
+  });
+  if (!product) throw new appError_default(httpStatus31.NOT_FOUND, "Product not found.");
+};
+var ensureInventory = async (tx, variantId, warehouseId, reorderLevel) => {
+  const warehouse = await tx.warehouses.findFirst({
+    where: { id: warehouseId, isDeleted: false },
+    select: { id: true }
+  });
+  if (!warehouse)
+    throw new appError_default(httpStatus31.NOT_FOUND, "Warehouse not found.");
+  const variant = await tx.productVariants.findFirst({
+    where: { id: variantId, isDeleted: false },
+    select: { lowStockThreshold: true }
+  });
+  if (!variant)
+    throw new appError_default(httpStatus31.NOT_FOUND, "Product variant not found.");
+  const existing = await tx.inventories.findUnique({
+    where: { variantId_warehouseId: { variantId, warehouseId } },
+    select: { id: true, isDeleted: true }
+  });
+  if (existing?.isDeleted) {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Inventory for this variant and warehouse was deleted."
+    );
+  }
+  if (!existing) {
+    await tx.inventories.create({
+      data: {
+        variantId,
+        warehouseId,
+        quantityOnHand: 0,
+        quantityReserved: 0,
+        reOrderLevel: reorderLevel ?? variant.lowStockThreshold
+      }
+    });
+  }
+  const inventory = await tx.inventories.findUnique({
+    where: { variantId_warehouseId: { variantId, warehouseId } },
+    select: {
+      id: true,
+      variantId: true,
+      warehouseId: true,
+      quantityOnHand: true,
+      quantityReserved: true,
+      reOrderLevel: true,
+      isDeleted: true
+    }
+  });
+  if (!inventory || inventory.isDeleted) {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Inventory could not be initialized."
+    );
+  }
+  return inventory;
+};
+var lockInventory = async (tx, inventoryId) => {
+  const existing = await tx.inventories.findFirst({
+    where: { id: inventoryId, isDeleted: false },
+    select: { id: true, updatedAt: true }
+  });
+  if (!existing) {
+    throw new appError_default(httpStatus31.NOT_FOUND, "Inventory not found.");
+  }
+  const locked = await tx.inventories.updateMany({
+    where: {
+      id: inventoryId,
+      isDeleted: false,
+      updatedAt: existing.updatedAt
+    },
+    data: { isDeleted: false }
+  });
+  if (locked.count !== 1) {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Inventory changed concurrently. Please retry."
+    );
+  }
+  const row = await tx.inventories.findUnique({ where: { id: inventoryId } });
+  if (!row || row.isDeleted)
+    throw new appError_default(httpStatus31.NOT_FOUND, "Inventory not found.");
+  return row;
+};
+var lockOperation = async (tx, operationId) => {
+  const existing = await tx.stockOperations.findFirst({
+    where: { id: operationId, isDeleted: false },
+    select: { id: true, status: true, updatedAt: true }
+  });
+  if (!existing) {
+    throw new appError_default(httpStatus31.NOT_FOUND, "Stock operation not found.");
+  }
+  const locked = await tx.stockOperations.updateMany({
+    where: {
+      id: operationId,
+      isDeleted: false,
+      updatedAt: existing.updatedAt
+    },
+    data: { status: existing.status }
+  });
+  if (locked.count !== 1) {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Stock operation changed concurrently. Please retry."
+    );
+  }
+  const operation = await tx.stockOperations.findUnique({
+    where: { id: operationId },
+    include: { items: { orderBy: { variantId: "asc" } } }
+  });
+  if (!operation || operation.isDeleted) {
+    throw new appError_default(httpStatus31.NOT_FOUND, "Stock operation not found.");
+  }
+  return operation;
+};
+var syncVariantMirror = async (tx, variantId) => {
+  const aggregate = await tx.inventories.aggregate({
+    where: { variantId, isDeleted: false },
+    _sum: { quantityOnHand: true, quantityReserved: true }
+  });
+  await tx.productVariants.update({
+    where: { id: variantId },
+    data: {
+      stock: aggregate._sum.quantityOnHand ?? 0,
+      reservedStock: aggregate._sum.quantityReserved ?? 0
+    }
+  });
+};
+var applyInventoryChange = async (tx, input) => {
+  const inventory = await lockInventory(tx, input.inventoryId);
+  const previousQuantity = inventory.quantityOnHand;
+  const previousReserved = inventory.quantityReserved;
+  let newQuantity = previousQuantity;
+  let newReserved = previousReserved;
+  switch (input.mode) {
+    case "increase":
+      newQuantity += input.quantity;
+      break;
+    case "decrease":
+      if (previousQuantity - previousReserved < input.quantity) {
+        throw new appError_default(
+          httpStatus31.CONFLICT,
+          `Insufficient available stock. Available: ${previousQuantity - previousReserved}.`
+        );
+      }
+      newQuantity -= input.quantity;
+      break;
+    case "reserve":
+      if (previousQuantity - previousReserved < input.quantity) {
+        throw new appError_default(
+          httpStatus31.CONFLICT,
+          `Insufficient available stock. Available: ${previousQuantity - previousReserved}.`
+        );
+      }
+      newReserved += input.quantity;
+      break;
+    case "release":
+      if (previousReserved < input.quantity) {
+        throw new appError_default(
+          httpStatus31.CONFLICT,
+          "Reserved quantity is inconsistent."
+        );
+      }
+      newReserved -= input.quantity;
+      break;
+    case "deductReserved":
+      if (previousReserved < input.quantity || previousQuantity < input.quantity) {
+        throw new appError_default(
+          httpStatus31.CONFLICT,
+          "Reserved quantity is inconsistent."
+        );
+      }
+      newQuantity -= input.quantity;
+      newReserved -= input.quantity;
+      break;
+  }
+  if (newQuantity < 0 || newReserved < 0 || newReserved > newQuantity) {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Stock operation would violate inventory constraints."
+    );
+  }
+  const inventoryUpdate = await tx.inventories.updateMany({
+    where: {
+      id: inventory.id,
+      isDeleted: false,
+      quantityOnHand: previousQuantity,
+      quantityReserved: previousReserved
+    },
+    data: {
+      quantityOnHand: newQuantity,
+      quantityReserved: newReserved
+    }
+  });
+  if (inventoryUpdate.count !== 1) {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Inventory changed concurrently. Please retry the order."
+    );
+  }
+  await tx.stockManagements.create({
+    data: {
+      inventoryId: inventory.id,
+      operationId: input.operationId,
+      ...input.orderId && { orderId: input.orderId },
+      ...input.performedById && { performedById: input.performedById },
+      type: input.movementType,
+      quantity: input.quantity,
+      stockBefore: previousQuantity,
+      stockAfter: newQuantity,
+      reservedBefore: previousReserved,
+      reservedAfter: newReserved,
+      note: input.reason.slice(0, 255),
+      reason: input.reason.slice(0, 255),
+      referenceId: input.operationId,
+      referenceType: "StockOperation",
+      idempotencyKey: `${input.operationId}:${input.idempotencySuffix}`
+    }
+  });
+  await syncVariantMirror(tx, inventory.variantId);
+  return {
+    previousQuantity,
+    resultingQuantity: newQuantity,
+    previousReserved,
+    resultingReserved: newReserved,
+    inventory
+  };
+};
+var createOperation = async (tx, input) => tx.stockOperations.create({
+  data: {
+    type: input.type,
+    status: input.status,
+    warehouseId: input.warehouseId,
+    ...input.destinationWarehouseId && {
+      destinationWarehouseId: input.destinationWarehouseId
+    },
+    ...input.orderId && { orderId: input.orderId },
+    ...input.supplier !== void 0 && { supplier: input.supplier },
+    ...input.reference !== void 0 && { reference: input.reference },
+    ...input.reason !== void 0 && { reason: input.reason },
+    ...input.note !== void 0 && { note: input.note },
+    ...input.idempotencyKey && { idempotencyKey: input.idempotencyKey },
+    ...input.createdById && { createdById: input.createdById }
+  }
+});
+var createReservationInTransaction = async (tx, input) => {
+  if (input.orderId) {
+    await verifyOrderItems(tx, input.orderId, input.items);
+    const orderOperations = await tx.stockOperations.findMany({
+      where: {
+        orderId: input.orderId,
+        type: { in: ["RESERVATION", "STOCK_OUT"] }
+      },
+      select: { id: true, type: true, status: true }
+    });
+    const existing = orderOperations.find(
+      (operation2) => operation2.type === "RESERVATION"
+    );
+    if (existing) {
+      if (existing.status === "RESERVED") return existing.id;
+      throw new appError_default(
+        httpStatus31.CONFLICT,
+        "This order already has a processed reservation."
+      );
+    }
+    const completedStockOut = orderOperations.find(
+      (operation2) => operation2.type === "STOCK_OUT" && operation2.status === "COMPLETED"
+    );
+    if (completedStockOut) {
+      throw new appError_default(
+        httpStatus31.CONFLICT,
+        "This order already has a completed stock-out operation."
+      );
+    }
+  }
+  const warehouseId = await getWarehouseId(tx, input.warehouseId);
+  const operation = await createOperation(tx, {
+    type: "RESERVATION",
+    status: "RESERVED",
+    warehouseId,
+    ...input.orderId && { orderId: input.orderId },
+    idempotencyKey: input.idempotencyKey,
+    reason: "Order stock reservation",
+    ...input.note !== void 0 && { note: input.note },
+    ...input.createdById && { createdById: input.createdById }
+  });
+  const sortedItems = [...input.items].sort(
+    (a, b) => a.variantId.localeCompare(b.variantId)
+  );
+  const variantIds = sortedItems.map((item) => item.variantId);
+  const variantLocks = await tx.productVariants.updateMany({
+    where: { id: { in: variantIds }, isDeleted: false },
+    data: { updatedAt: /* @__PURE__ */ new Date() }
+  });
+  if (variantLocks.count !== variantIds.length) {
+    throw new appError_default(
+      httpStatus31.NOT_FOUND,
+      "One or more product variants were not found."
+    );
+  }
+  const variants = await tx.productVariants.findMany({
+    where: { id: { in: variantIds }, isDeleted: false },
+    select: {
+      id: true,
+      lowStockThreshold: true,
+      product: { select: { isDeleted: true } }
+    }
+  });
+  if (variants.length !== variantIds.length || variants.some((variant) => variant.product.isDeleted)) {
+    throw new appError_default(
+      httpStatus31.NOT_FOUND,
+      "One or more products or variants were not found."
+    );
+  }
+  const inventoryRows = await tx.inventories.findMany({
+    where: { variantId: { in: variantIds }, warehouseId },
+    select: {
+      id: true,
+      variantId: true,
+      warehouseId: true,
+      quantityOnHand: true,
+      quantityReserved: true,
+      reOrderLevel: true,
+      isDeleted: true
+    }
+  });
+  if (inventoryRows.some((inventory) => inventory.isDeleted)) {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Inventory for a requested variant and warehouse was deleted."
+    );
+  }
+  const inventoryByVariant = new Map(
+    inventoryRows.map((inventory) => [inventory.variantId, inventory])
+  );
+  const variantById = new Map(variants.map((variant) => [variant.id, variant]));
+  const missingVariants = variantIds.filter(
+    (variantId) => !inventoryByVariant.has(variantId)
+  );
+  if (missingVariants.length) {
+    await tx.inventories.createMany({
+      data: missingVariants.map((variantId) => {
+        const variant = variantById.get(variantId);
+        if (!variant) {
+          throw new appError_default(
+            httpStatus31.NOT_FOUND,
+            "Product variant was not found."
+          );
+        }
+        return {
+          variantId,
+          warehouseId,
+          quantityOnHand: 0,
+          quantityReserved: 0,
+          reOrderLevel: variant.lowStockThreshold
+        };
+      }),
+      skipDuplicates: true
+    });
+  }
+  const inventories = await tx.inventories.findMany({
+    where: {
+      variantId: { in: variantIds },
+      warehouseId,
+      isDeleted: false
+    },
+    select: {
+      id: true,
+      variantId: true,
+      warehouseId: true,
+      quantityOnHand: true,
+      quantityReserved: true,
+      reOrderLevel: true,
+      isDeleted: true
+    }
+  });
+  if (inventories.length !== variantIds.length) {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Inventory could not be initialized for every variant."
+    );
+  }
+  const inventoryByVariantId = new Map(
+    inventories.map((inventory) => [inventory.variantId, inventory])
+  );
+  const reservationRows = sortedItems.map((item) => {
+    const inventory = inventoryByVariantId.get(item.variantId);
+    if (!inventory) {
+      throw new appError_default(
+        httpStatus31.CONFLICT,
+        "Inventory could not be initialized for a product variant."
+      );
+    }
+    if (inventory.quantityOnHand - inventory.quantityReserved < item.quantity) {
+      throw new appError_default(
+        httpStatus31.CONFLICT,
+        `Insufficient available stock. Available: ${inventory.quantityOnHand - inventory.quantityReserved}.`
+      );
+    }
+    return { item, inventory };
+  });
+  await tx.stockOperationItems.createMany({
+    data: reservationRows.map(({ item, inventory }) => ({
+      operationId: operation.id,
+      inventoryId: inventory.id,
+      variantId: item.variantId,
+      quantity: item.quantity
+    }))
+  });
+  for (const { item, inventory } of reservationRows) {
+    const updated = await tx.inventories.updateMany({
+      where: {
+        id: inventory.id,
+        isDeleted: false,
+        quantityOnHand: inventory.quantityOnHand,
+        quantityReserved: inventory.quantityReserved
+      },
+      data: { quantityReserved: { increment: item.quantity } }
+    });
+    if (updated.count !== 1) {
+      throw new appError_default(
+        httpStatus31.CONFLICT,
+        "Inventory changed concurrently. Please retry the order."
+      );
+    }
+  }
+  await tx.stockManagements.createMany({
+    data: reservationRows.map(({ item, inventory }) => ({
+      inventoryId: inventory.id,
+      operationId: operation.id,
+      ...input.orderId && { orderId: input.orderId },
+      ...input.createdById && { performedById: input.createdById },
+      type: "RESERVATION",
+      quantity: item.quantity,
+      stockBefore: inventory.quantityOnHand,
+      stockAfter: inventory.quantityOnHand,
+      reservedBefore: inventory.quantityReserved,
+      reservedAfter: inventory.quantityReserved + item.quantity,
+      note: "Order stock reservation",
+      reason: "Order stock reservation",
+      referenceId: operation.id,
+      referenceType: "StockOperation",
+      idempotencyKey: `${operation.id}:${item.variantId}:reservation`
+    }))
+  });
+  const inventoryTotals = await tx.inventories.groupBy({
+    by: ["variantId"],
+    where: { variantId: { in: variantIds }, isDeleted: false },
+    _sum: { quantityOnHand: true, quantityReserved: true }
+  });
+  for (const total of inventoryTotals) {
+    await tx.productVariants.update({
+      where: { id: total.variantId },
+      data: {
+        stock: total._sum.quantityOnHand ?? 0,
+        reservedStock: total._sum.quantityReserved ?? 0
+      }
+    });
+  }
+  return operation.id;
+};
+var reserveOrderStockInTransaction = async (tx, input) => createReservationInTransaction(tx, {
+  orderId: input.orderId,
+  ...input.performedById && { createdById: input.performedById },
+  items: input.items,
+  idempotencyKey: `order-reservation:${input.orderId}`
+});
+var getOperationById = async (id, expectedType) => {
+  const operation = await prisma.stockOperations.findFirst({
+    where: {
+      id,
+      isDeleted: false,
+      ...expectedType && { type: expectedType }
+    },
+    include: operationInclude
+  });
+  if (!operation)
+    throw new appError_default(httpStatus31.NOT_FOUND, "Stock operation not found.");
+  return operation;
+};
+var listOperations = async (type, query) => {
+  const page = query.page;
+  const limit = query.limit;
+  const where = {
+    type,
+    isDeleted: false,
+    ...query.status && { status: query.status },
+    ...query.warehouseId && { warehouseId: query.warehouseId },
+    ...query.variantId && { items: { some: { variantId: query.variantId } } },
+    ...query.searchTerm && {
+      OR: [
+        { supplier: { contains: query.searchTerm, mode: "insensitive" } },
+        { reference: { contains: query.searchTerm, mode: "insensitive" } },
+        { reason: { contains: query.searchTerm, mode: "insensitive" } },
+        {
+          items: {
+            some: {
+              variant: {
+                sku: { contains: query.searchTerm, mode: "insensitive" }
+              }
+            }
+          }
+        },
+        {
+          items: {
+            some: {
+              variant: {
+                product: {
+                  name: { contains: query.searchTerm, mode: "insensitive" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    ...query.createdAtFrom || query.createdAtTo ? {
+      createdAt: {
+        ...query.createdAtFrom && { gte: new Date(query.createdAtFrom) },
+        ...query.createdAtTo && { lte: new Date(query.createdAtTo) }
+      }
+    } : {}
+  };
+  const [result, total] = await Promise.all([
+    prisma.stockOperations.findMany({
+      where,
+      include: operationInclude,
+      orderBy: { [query.sortBy]: query.sortOrder },
+      skip: (page - 1) * limit,
+      take: limit
+    }),
+    prisma.stockOperations.count({ where })
+  ]);
+  return {
+    result,
+    meta: { total, page, limit, totalPages: Math.ceil(total / limit) }
+  };
+};
+var duplicateOperation = async (idempotencyKey) => {
+  if (!idempotencyKey) return null;
+  return prisma.stockOperations.findFirst({
+    where: { idempotencyKey },
+    include: operationInclude
+  });
+};
+var createStockInOnDB = async (userId, payload) => {
+  const idempotencyKey = payload.idempotencyKey ?? (payload.reference ? `stock-in:${payload.reference}` : void 0);
+  if (idempotencyKey) {
+    const existing = await duplicateOperation(idempotencyKey);
+    if (existing) {
+      if (existing.type === "STOCK_IN") return existing;
+      throw new appError_default(
+        httpStatus31.CONFLICT,
+        "Idempotency key was used by another operation."
+      );
+    }
+  }
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const createdById = await ensureManager(tx, userId);
+      const warehouseId = await getWarehouseId(tx, payload.warehouseId);
+      const operation = await createOperation(tx, {
+        type: "STOCK_IN",
+        status: "COMPLETED",
+        warehouseId,
+        ...payload.supplier !== void 0 && { supplier: payload.supplier },
+        ...payload.reference !== void 0 && {
+          reference: payload.reference
+        },
+        reason: "Stock received",
+        ...payload.note !== void 0 && { note: payload.note },
+        ...idempotencyKey && { idempotencyKey },
+        createdById
+      });
+      for (const item of [...payload.items].sort(
+        (a, b) => a.variantId.localeCompare(b.variantId)
+      )) {
+        await lockVariant(tx, item.variantId);
+        const inventory = await ensureInventory(
+          tx,
+          item.variantId,
+          warehouseId
+        );
+        await tx.stockOperationItems.create({
+          data: {
+            operationId: operation.id,
+            inventoryId: inventory.id,
+            variantId: item.variantId,
+            quantity: item.quantity,
+            ...item.unitCost !== void 0 && { unitCost: item.unitCost }
+          }
+        });
+        await applyInventoryChange(tx, {
+          inventoryId: inventory.id,
+          performedById: createdById,
+          operationId: operation.id,
+          ...operation.orderId && { orderId: operation.orderId },
+          quantity: item.quantity,
+          movementType: "STOCK_IN",
+          reason: payload.note ?? "Stock received",
+          idempotencySuffix: `${item.variantId}:in`,
+          mode: "increase"
+        });
+      }
+      return operation.id;
+    });
+    return getOperationById(result, "STOCK_IN");
+  } catch (error) {
+    if (idempotencyKey && error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
+      const duplicate = await duplicateOperation(idempotencyKey);
+      if (duplicate?.type === "STOCK_IN") return duplicate;
+    }
+    throw error;
+  }
+};
+var createStockOutOnDB = async (userId, payload) => {
+  const existingForOrder = payload.orderId ? await prisma.stockOperations.findFirst({
+    where: { type: "STOCK_OUT", orderId: payload.orderId },
+    include: operationInclude
+  }) : null;
+  if (existingForOrder) return existingForOrder;
+  const idempotencyKey = payload.idempotencyKey ?? (payload.orderId ? `order-stock-out:${payload.orderId}` : void 0);
+  const existing = await duplicateOperation(idempotencyKey);
+  if (existing) {
+    if (existing.type === "STOCK_OUT") return existing;
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Idempotency key was used by another operation."
+    );
+  }
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const createdById = await ensureManager(tx, userId);
+      const warehouseId = await getWarehouseId(tx, payload.warehouseId);
+      if (payload.orderId) {
+        await verifyOrderItems(tx, payload.orderId, payload.items);
+        const orderReservation = await tx.stockOperations.findFirst({
+          where: {
+            orderId: payload.orderId,
+            type: "RESERVATION",
+            status: { in: ["RESERVED", "COMPLETED"] }
+          },
+          select: { id: true, status: true }
+        });
+        if (orderReservation?.status === "COMPLETED") {
+          throw new appError_default(
+            httpStatus31.CONFLICT,
+            "This order was already deducted through its confirmed reservation."
+          );
+        }
+        if (orderReservation?.status === "RESERVED") {
+          throw new appError_default(
+            httpStatus31.CONFLICT,
+            "Confirm or release this order's reservation before creating a stock-out."
+          );
+        }
+      }
+      const operation = await createOperation(tx, {
+        type: "STOCK_OUT",
+        status: "COMPLETED",
+        warehouseId,
+        reason: payload.reason,
+        ...payload.reference !== void 0 && {
+          reference: payload.reference
+        },
+        ...payload.orderId !== void 0 && { orderId: payload.orderId },
+        ...idempotencyKey && { idempotencyKey },
+        ...payload.note !== void 0 && { note: payload.note },
+        createdById
+      });
+      for (const item of [...payload.items].sort(
+        (a, b) => a.variantId.localeCompare(b.variantId)
+      )) {
+        await lockVariant(tx, item.variantId);
+        const inventory = await ensureInventory(
+          tx,
+          item.variantId,
+          warehouseId
+        );
+        await tx.stockOperationItems.create({
+          data: {
+            operationId: operation.id,
+            inventoryId: inventory.id,
+            variantId: item.variantId,
+            quantity: item.quantity
+          }
+        });
+        await applyInventoryChange(tx, {
+          inventoryId: inventory.id,
+          performedById: createdById,
+          operationId: operation.id,
+          ...operation.orderId && { orderId: operation.orderId },
+          quantity: item.quantity,
+          movementType: payload.reason === "ORDER_FULFILLMENT" ? "ORDER_DEDUCTION" : "STOCK_OUT",
+          reason: payload.reason,
+          idempotencySuffix: `${item.variantId}:out`,
+          mode: "decrease"
+        });
+      }
+      return operation.id;
+    });
+    return getOperationById(result, "STOCK_OUT");
+  } catch (error) {
+    if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
+      const duplicate = (idempotencyKey ? await duplicateOperation(idempotencyKey) : null) ?? (payload.orderId ? await prisma.stockOperations.findFirst({
+        where: { type: "STOCK_OUT", orderId: payload.orderId },
+        include: operationInclude
+      }) : null);
+      if (duplicate?.type === "STOCK_OUT") return duplicate;
+    }
+    throw error;
+  }
+};
+var createAdjustmentOnDB = async (userId, payload) => {
+  const existing = await duplicateOperation(payload.idempotencyKey);
+  if (existing) {
+    if (existing.type === "ADJUSTMENT") return existing;
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Idempotency key was used by another operation."
+    );
+  }
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const createdById = await ensureManager(tx, userId);
+      const warehouseId = await getWarehouseId(tx, payload.warehouseId);
+      const operation = await createOperation(tx, {
+        type: "ADJUSTMENT",
+        status: "COMPLETED",
+        warehouseId,
+        reason: payload.reason,
+        ...payload.note !== void 0 && { note: payload.note },
+        ...payload.idempotencyKey && {
+          idempotencyKey: payload.idempotencyKey
+        },
+        createdById
+      });
+      for (const item of [...payload.items].sort(
+        (a, b) => a.variantId.localeCompare(b.variantId)
+      )) {
+        await lockVariant(tx, item.variantId);
+        const inventory = await ensureInventory(
+          tx,
+          item.variantId,
+          warehouseId
+        );
+        const current = await lockInventory(tx, inventory.id);
+        const resultingQuantity = item.adjustmentType === "INCREASE" ? current.quantityOnHand + item.quantity : item.adjustmentType === "DECREASE" ? current.quantityOnHand - item.quantity : item.quantity;
+        if (resultingQuantity < current.quantityReserved) {
+          throw new appError_default(
+            httpStatus31.CONFLICT,
+            "Adjustment cannot reduce stock below reserved quantity."
+          );
+        }
+        if (resultingQuantity < 0) {
+          throw new appError_default(
+            httpStatus31.CONFLICT,
+            "Adjustment cannot result in negative stock."
+          );
+        }
+        const delta = resultingQuantity - current.quantityOnHand;
+        if (delta === 0) {
+          throw new appError_default(
+            httpStatus31.BAD_REQUEST,
+            "Adjustment must change physical stock."
+          );
+        }
+        await tx.stockOperationItems.create({
+          data: {
+            operationId: operation.id,
+            inventoryId: inventory.id,
+            variantId: item.variantId,
+            quantity: item.quantity,
+            adjustmentType: item.adjustmentType,
+            previousQuantity: current.quantityOnHand,
+            adjustedQuantity: item.quantity,
+            resultingQuantity
+          }
+        });
+        await applyInventoryChange(tx, {
+          inventoryId: inventory.id,
+          performedById: createdById,
+          operationId: operation.id,
+          quantity: Math.abs(delta),
+          movementType: "ADJUSTMENT",
+          reason: payload.reason,
+          idempotencySuffix: `${item.variantId}:adjustment`,
+          mode: delta > 0 ? "increase" : "decrease"
+        });
+      }
+      return operation.id;
+    });
+    return getOperationById(result, "ADJUSTMENT");
+  } catch (error) {
+    if (payload.idempotencyKey && error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
+      const duplicate = await duplicateOperation(payload.idempotencyKey);
+      if (duplicate?.type === "ADJUSTMENT") return duplicate;
+    }
+    throw error;
+  }
+};
+var createTransferOnDB = async (userId, payload) => {
+  const existing = await duplicateOperation(payload.idempotencyKey);
+  if (existing) {
+    if (existing.type === "TRANSFER") return existing;
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Idempotency key was used by another operation."
+    );
+  }
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const createdById = await ensureManager(tx, userId);
+      const sourceWarehouseId = await getWarehouseId(
+        tx,
+        payload.sourceWarehouseId
+      );
+      const destinationWarehouseId = await getWarehouseId(
+        tx,
+        payload.destinationWarehouseId
+      );
+      if (sourceWarehouseId === destinationWarehouseId) {
+        throw new appError_default(
+          httpStatus31.BAD_REQUEST,
+          "Source and destination warehouses must differ."
+        );
+      }
+      const operation = await createOperation(tx, {
+        type: "TRANSFER",
+        status: "PENDING",
+        warehouseId: sourceWarehouseId,
+        destinationWarehouseId,
+        reason: payload.reason,
+        ...payload.reference !== void 0 && {
+          reference: payload.reference
+        },
+        ...payload.note !== void 0 && { note: payload.note },
+        ...payload.idempotencyKey && {
+          idempotencyKey: payload.idempotencyKey
+        },
+        createdById
+      });
+      for (const item of [...payload.items].sort(
+        (a, b) => a.variantId.localeCompare(b.variantId)
+      )) {
+        await lockVariant(tx, item.variantId);
+        const source = await ensureInventory(
+          tx,
+          item.variantId,
+          sourceWarehouseId
+        );
+        const available = source.quantityOnHand - source.quantityReserved;
+        if (available < item.quantity) {
+          throw new appError_default(
+            httpStatus31.CONFLICT,
+            `Insufficient source stock for variant ${item.variantId}.`
+          );
+        }
+        const destination = await ensureInventory(
+          tx,
+          item.variantId,
+          destinationWarehouseId,
+          source.reOrderLevel
+        );
+        await tx.stockOperationItems.create({
+          data: {
+            operationId: operation.id,
+            inventoryId: source.id,
+            destinationInventoryId: destination.id,
+            variantId: item.variantId,
+            quantity: item.quantity
+          }
+        });
+      }
+      return operation.id;
+    });
+    return getOperationById(result, "TRANSFER");
+  } catch (error) {
+    if (payload.idempotencyKey && error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
+      const duplicate = await duplicateOperation(payload.idempotencyKey);
+      if (duplicate?.type === "TRANSFER") return duplicate;
+    }
+    throw error;
+  }
+};
+var changeTransferStatus = async (userId, id, payload) => {
+  await prisma.$transaction(async (tx) => {
+    const performedById = await ensureManager(tx, userId);
+    const operation = await lockOperation(tx, id);
+    if (operation.type !== "TRANSFER") {
+      throw new appError_default(
+        httpStatus31.BAD_REQUEST,
+        "This record is not a stock transfer."
+      );
+    }
+    const currentStatus = operation.status;
+    if (currentStatus === payload.status) return;
+    const isAllowed = currentStatus === "PENDING" && ["APPROVED", "CANCELLED"].includes(payload.status) || currentStatus === "APPROVED" && ["IN_TRANSIT", "CANCELLED"].includes(payload.status) || currentStatus === "IN_TRANSIT" && ["COMPLETED", "CANCELLED"].includes(payload.status);
+    if (!isAllowed) {
+      throw new appError_default(
+        httpStatus31.CONFLICT,
+        `Cannot change transfer status from ${currentStatus} to ${payload.status}.`
+      );
+    }
+    if (payload.status === "IN_TRANSIT" || payload.status === "CANCELLED" && currentStatus === "IN_TRANSIT") {
+      for (const item of operation.items) {
+        await lockVariant(tx, item.variantId);
+        await applyInventoryChange(tx, {
+          inventoryId: item.inventoryId,
+          performedById,
+          operationId: operation.id,
+          ...operation.orderId && { orderId: operation.orderId },
+          quantity: item.quantity,
+          movementType: payload.status === "IN_TRANSIT" ? "TRANSFER_OUT" : "TRANSFER_IN",
+          reason: payload.status === "IN_TRANSIT" ? operation.reason ?? "Transfer dispatched" : "Transfer cancelled; source stock restored",
+          idempotencySuffix: `${item.variantId}:transfer:${payload.status}`,
+          mode: payload.status === "IN_TRANSIT" ? "decrease" : "increase"
+        });
+      }
+    }
+    if (payload.status === "COMPLETED") {
+      for (const item of operation.items) {
+        await lockVariant(tx, item.variantId);
+        if (!item.destinationInventoryId) {
+          throw new appError_default(
+            httpStatus31.INTERNAL_SERVER_ERROR,
+            "Transfer destination inventory is missing."
+          );
+        }
+        await applyInventoryChange(tx, {
+          inventoryId: item.destinationInventoryId,
+          performedById,
+          operationId: operation.id,
+          quantity: item.quantity,
+          movementType: "TRANSFER_IN",
+          reason: operation.reason ?? "Transfer completed",
+          idempotencySuffix: `${item.variantId}:transfer:completed`,
+          mode: "increase"
+        });
+      }
+    }
+    await tx.stockOperations.update({
+      where: { id: operation.id },
+      data: { status: payload.status }
+    });
+  });
+  return getOperationById(id, "TRANSFER");
+};
+var createReservationOnDB = async (userId, payload) => {
+  const idempotencyKey = payload.idempotencyKey ?? (payload.orderId ? `order-reservation:${payload.orderId}` : void 0);
+  if (!idempotencyKey) {
+    throw new appError_default(httpStatus31.BAD_REQUEST, "Idempotency key is required.");
+  }
+  const existingForOrder = payload.orderId ? await prisma.stockOperations.findFirst({
+    where: {
+      type: "RESERVATION",
+      orderId: payload.orderId
+    },
+    include: operationInclude
+  }) : null;
+  if (existingForOrder) return existingForOrder;
+  const existing = await duplicateOperation(idempotencyKey);
+  if (existing) {
+    if (existing.type !== "RESERVATION") {
+      throw new appError_default(
+        httpStatus31.CONFLICT,
+        "Idempotency key was used by another operation."
+      );
+    }
+    return existing;
+  }
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const createdById = await ensureManager(tx, userId);
+      return createReservationInTransaction(tx, {
+        createdById,
+        items: payload.items,
+        idempotencyKey,
+        ...payload.orderId && { orderId: payload.orderId },
+        ...payload.warehouseId && { warehouseId: payload.warehouseId },
+        ...payload.note !== void 0 && { note: payload.note }
+      });
+    }, {
+      maxWait: STOCK_TRANSACTION_MAX_WAIT_MS,
+      timeout: STOCK_TRANSACTION_TIMEOUT_MS
+    });
+    return getOperationById(result, "RESERVATION");
+  } catch (error) {
+    if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError && error.code === "P2002") {
+      const duplicate = await duplicateOperation(idempotencyKey) ?? (payload.orderId ? await prisma.stockOperations.findFirst({
+        where: {
+          type: "RESERVATION",
+          orderId: payload.orderId
+        },
+        include: operationInclude
+      }) : null);
+      if (duplicate?.type === "RESERVATION") return duplicate;
+    }
+    throw error;
+  }
+};
+var transitionReservationInTransaction = async (tx, id, performedById, transition) => {
+  await lockOrderForOperation(tx, id);
+  const operation = await lockOperation(tx, id);
+  if (operation.type !== "RESERVATION") {
+    throw new appError_default(
+      httpStatus31.BAD_REQUEST,
+      "This record is not a reservation."
+    );
+  }
+  if (operation.status === transition) return;
+  if (operation.status !== "RESERVED") {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      `Cannot ${transition === "RELEASED" ? "release" : "confirm"} a ${operation.status.toLowerCase()} reservation.`
+    );
+  }
+  const variantIds = [
+    ...new Set(operation.items.map((item) => item.variantId))
+  ].sort();
+  const variantLocks = await tx.productVariants.updateMany({
+    where: { id: { in: variantIds }, isDeleted: false },
+    data: { updatedAt: /* @__PURE__ */ new Date() }
+  });
+  if (variantLocks.count !== variantIds.length) {
+    throw new appError_default(
+      httpStatus31.NOT_FOUND,
+      "One or more product variants were not found."
+    );
+  }
+  const variants = await tx.productVariants.findMany({
+    where: { id: { in: variantIds }, isDeleted: false },
+    select: {
+      id: true,
+      product: { select: { isDeleted: true } }
+    }
+  });
+  if (variants.length !== variantIds.length || variants.some((variant) => variant.product.isDeleted)) {
+    throw new appError_default(
+      httpStatus31.NOT_FOUND,
+      "One or more products or variants were not found."
+    );
+  }
+  const inventoryIds = [
+    ...new Set(operation.items.map((item) => item.inventoryId))
+  ];
+  const inventories = await tx.inventories.findMany({
+    where: { id: { in: inventoryIds }, isDeleted: false },
+    select: {
+      id: true,
+      variantId: true,
+      quantityOnHand: true,
+      quantityReserved: true
+    }
+  });
+  if (inventories.length !== inventoryIds.length) {
+    throw new appError_default(
+      httpStatus31.NOT_FOUND,
+      "One or more reservation inventories were not found."
+    );
+  }
+  const inventoryById = new Map(
+    inventories.map((inventory) => [inventory.id, inventory])
+  );
+  const movements = [];
+  for (const item of operation.items) {
+    const inventory = inventoryById.get(item.inventoryId);
+    if (!inventory) {
+      throw new appError_default(
+        httpStatus31.NOT_FOUND,
+        "Reservation inventory was not found."
+      );
+    }
+    if (inventory.variantId !== item.variantId || inventory.quantityReserved < item.quantity || transition === "COMPLETED" && inventory.quantityOnHand < item.quantity) {
+      throw new appError_default(
+        httpStatus31.CONFLICT,
+        "Reserved inventory is inconsistent."
+      );
+    }
+    const updated = transition === "RELEASED" ? await tx.inventories.updateMany({
+      where: {
+        id: inventory.id,
+        isDeleted: false,
+        quantityOnHand: inventory.quantityOnHand,
+        quantityReserved: {
+          equals: inventory.quantityReserved,
+          gte: item.quantity
+        }
+      },
+      data: { quantityReserved: { decrement: item.quantity } }
+    }) : await tx.inventories.updateMany({
+      where: {
+        id: inventory.id,
+        isDeleted: false,
+        quantityOnHand: {
+          equals: inventory.quantityOnHand,
+          gte: item.quantity
+        },
+        quantityReserved: {
+          equals: inventory.quantityReserved,
+          gte: item.quantity
+        }
+      },
+      data: {
+        quantityOnHand: { decrement: item.quantity },
+        quantityReserved: { decrement: item.quantity }
+      }
+    });
+    if (updated.count !== 1) {
+      throw new appError_default(
+        httpStatus31.CONFLICT,
+        "Inventory changed concurrently. Please retry the order transition."
+      );
+    }
+    const newQuantity = transition === "COMPLETED" ? inventory.quantityOnHand - item.quantity : inventory.quantityOnHand;
+    const newReserved = inventory.quantityReserved - item.quantity;
+    movements.push({
+      inventoryId: inventory.id,
+      operationId: operation.id,
+      ...operation.orderId && { orderId: operation.orderId },
+      performedById,
+      type: transition === "RELEASED" ? "RESERVATION_RELEASE" : "ORDER_DEDUCTION",
+      quantity: item.quantity,
+      stockBefore: inventory.quantityOnHand,
+      stockAfter: newQuantity,
+      reservedBefore: inventory.quantityReserved,
+      reservedAfter: newReserved,
+      note: transition === "RELEASED" ? "Reservation released" : "Order confirmed for fulfillment",
+      reason: transition === "RELEASED" ? "Reservation released" : "Order confirmed for fulfillment",
+      referenceId: operation.id,
+      referenceType: "StockOperation",
+      idempotencyKey: `${operation.id}:${item.variantId}:reservation:${transition.toLowerCase()}`
+    });
+  }
+  if (movements.length) {
+    await tx.stockManagements.createMany({ data: movements });
+  }
+  const inventoryTotals = await tx.inventories.groupBy({
+    by: ["variantId"],
+    where: { variantId: { in: variantIds }, isDeleted: false },
+    _sum: { quantityOnHand: true, quantityReserved: true }
+  });
+  for (const total of inventoryTotals) {
+    await tx.productVariants.update({
+      where: { id: total.variantId },
+      data: {
+        stock: total._sum.quantityOnHand ?? 0,
+        reservedStock: total._sum.quantityReserved ?? 0
+      }
+    });
+  }
+  await tx.stockOperations.update({
+    where: { id: operation.id },
+    data: { status: transition }
+  });
+};
+var transitionOrderReservationInTransaction = async (tx, input) => {
+  const operation = await tx.stockOperations.findFirst({
+    where: { orderId: input.orderId, type: "RESERVATION" },
+    select: { id: true }
+  });
+  if (!operation) {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "The order does not have a stock reservation."
+    );
+  }
+  await transitionReservationInTransaction(
+    tx,
+    operation.id,
+    input.performedById,
+    input.transition
+  );
+};
+var transitionReservation = async (userId, id, transition) => {
+  await prisma.$transaction(async (tx) => {
+    const performedById = await ensureManager(tx, userId);
+    await transitionReservationInTransaction(tx, id, performedById, transition);
+  }, {
+    maxWait: STOCK_TRANSACTION_MAX_WAIT_MS,
+    timeout: STOCK_TRANSACTION_TIMEOUT_MS
+  });
+  return getOperationById(id, "RESERVATION");
+};
+var updateOperationMetadata = async (userId, id, expectedType, payload) => {
+  await prisma.$transaction(async (tx) => {
+    await ensureManager(tx, userId);
+    const operation = await lockOperation(tx, id);
+    if (operation.type !== expectedType) {
+      throw new appError_default(httpStatus31.NOT_FOUND, "Stock operation not found.");
+    }
+    if (payload.reason === null && expectedType !== "STOCK_IN") {
+      throw new appError_default(
+        httpStatus31.BAD_REQUEST,
+        `${expectedType === "STOCK_OUT" ? "Stock-out" : expectedType.toLowerCase()} reason is required.`
+      );
+    }
+    if (operation.status === "CANCELLED" || operation.status === "RELEASED") {
+      throw new appError_default(
+        httpStatus31.CONFLICT,
+        "A cancelled operation cannot be edited."
+      );
+    }
+    await tx.stockOperations.update({
+      where: { id },
+      data: {
+        ...payload.supplier !== void 0 && { supplier: payload.supplier },
+        ...payload.reference !== void 0 && {
+          reference: payload.reference
+        },
+        ...payload.reason !== void 0 && { reason: payload.reason },
+        ...payload.note !== void 0 && { note: payload.note }
+      }
+    });
+  });
+  return getOperationById(id, expectedType);
+};
+var reverseProcessedOperation = async (tx, operation, performedById) => {
+  if (operation.status !== "COMPLETED") {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "Only completed stock operations can be reversed."
+    );
+  }
+  if (operation.type === "STOCK_IN" || operation.type === "STOCK_OUT") {
+    for (const item of operation.items) {
+      await lockVariant(tx, item.variantId);
+      await applyInventoryChange(tx, {
+        inventoryId: item.inventoryId,
+        performedById,
+        operationId: operation.id,
+        ...operation.orderId && { orderId: operation.orderId },
+        quantity: item.quantity,
+        movementType: operation.type === "STOCK_IN" ? "STOCK_OUT" : "STOCK_IN",
+        reason: `Reversal of ${operation.type.toLowerCase()} ${operation.id}`,
+        idempotencySuffix: `${item.variantId}:reversal`,
+        mode: operation.type === "STOCK_IN" ? "decrease" : "increase"
+      });
+    }
+  } else if (operation.type === "ADJUSTMENT") {
+    for (const item of operation.items) {
+      await lockVariant(tx, item.variantId);
+      if (item.previousQuantity === null || item.resultingQuantity === null) {
+        throw new appError_default(
+          httpStatus31.CONFLICT,
+          "Adjustment audit data is incomplete."
+        );
+      }
+      const signedDelta = item.resultingQuantity - item.previousQuantity;
+      if (signedDelta === 0) continue;
+      await applyInventoryChange(tx, {
+        inventoryId: item.inventoryId,
+        performedById,
+        operationId: operation.id,
+        quantity: Math.abs(signedDelta),
+        movementType: "ADJUSTMENT",
+        reason: `Reversal of adjustment ${operation.id}`,
+        idempotencySuffix: `${item.variantId}:reversal`,
+        mode: signedDelta > 0 ? "decrease" : "increase"
+      });
+    }
+  } else {
+    throw new appError_default(
+      httpStatus31.CONFLICT,
+      "This operation must be reversed using its dedicated action."
+    );
+  }
+  await tx.stockOperations.update({
+    where: { id: operation.id },
+    data: { status: "CANCELLED" }
+  });
+};
+var cancelOperation = async (userId, id, expectedType) => {
+  await prisma.$transaction(async (tx) => {
+    const performedById = await ensureManager(tx, userId);
+    await lockOrderForOperation(tx, id);
+    const operation = await lockOperation(tx, id);
+    if (operation.type !== expectedType) {
+      throw new appError_default(httpStatus31.NOT_FOUND, "Stock operation not found.");
+    }
+    if (operation.status === "CANCELLED") return;
+    if (operation.type === "TRANSFER") {
+      if (operation.status === "IN_TRANSIT") {
+        for (const item of operation.items) {
+          await lockVariant(tx, item.variantId);
+          await applyInventoryChange(tx, {
+            inventoryId: item.inventoryId,
+            performedById,
+            operationId: operation.id,
+            ...operation.orderId && { orderId: operation.orderId },
+            quantity: item.quantity,
+            movementType: "TRANSFER_IN",
+            reason: "Transfer cancelled; source stock restored",
+            idempotencySuffix: `${item.variantId}:transfer:cancelled`,
+            mode: "increase"
+          });
+        }
+      } else if (operation.status !== "PENDING" && operation.status !== "APPROVED") {
+        throw new appError_default(
+          httpStatus31.CONFLICT,
+          "Completed transfers cannot be deleted."
+        );
+      }
+      await tx.stockOperations.update({
+        where: { id },
+        data: { status: "CANCELLED" }
+      });
+      return;
+    }
+    if (operation.type === "RESERVATION") {
+      if (operation.status === "RESERVED") {
+        for (const item of operation.items) {
+          await lockVariant(tx, item.variantId);
+          await applyInventoryChange(tx, {
+            inventoryId: item.inventoryId,
+            performedById,
+            operationId: operation.id,
+            ...operation.orderId && { orderId: operation.orderId },
+            quantity: item.quantity,
+            movementType: "RESERVATION_RELEASE",
+            reason: "Reservation released by deletion request",
+            idempotencySuffix: `${item.variantId}:reservation:delete`,
+            mode: "release"
+          });
+        }
+        await tx.stockOperations.update({
+          where: { id },
+          data: { status: "RELEASED" }
+        });
+        return;
+      }
+      throw new appError_default(
+        httpStatus31.CONFLICT,
+        "Processed reservations cannot be deleted."
+      );
+    }
+    await reverseProcessedOperation(tx, operation, performedById);
+  });
+  return getOperationById(id, expectedType);
+};
+var listMovements = async (query, productId) => {
+  const page = query.page;
+  const limit = query.limit;
+  const conditions = [];
+  if (query.movementType) {
+    conditions.push({ type: query.movementType });
+  }
+  if (query.variantId)
+    conditions.push({ inventory: { variantId: query.variantId } });
+  if (query.warehouseId)
+    conditions.push({ inventory: { warehouseId: query.warehouseId } });
+  const movementProductId = productId ?? query.productId;
+  if (movementProductId) {
+    conditions.push({
+      inventory: {
+        variant: { productId: movementProductId }
+      }
+    });
+  }
+  if (query.searchTerm) {
+    conditions.push({
+      OR: [
+        { note: { contains: query.searchTerm, mode: "insensitive" } },
+        { reason: { contains: query.searchTerm, mode: "insensitive" } },
+        { referenceId: { contains: query.searchTerm, mode: "insensitive" } },
+        {
+          inventory: {
+            variant: {
+              sku: { contains: query.searchTerm, mode: "insensitive" }
+            }
+          }
+        }
+      ]
+    });
+  }
+  if (query.createdAtFrom || query.createdAtTo) {
+    conditions.push({
+      createdAt: {
+        ...query.createdAtFrom && { gte: new Date(query.createdAtFrom) },
+        ...query.createdAtTo && { lte: new Date(query.createdAtTo) }
+      }
+    });
+  }
+  const where = {
+    isDeleted: false,
+    AND: conditions
+  };
+  const [result, total] = await Promise.all([
+    prisma.stockManagements.findMany({
+      where,
+      include: movementInclude,
+      orderBy: { createdAt: query.sortOrder },
+      skip: (page - 1) * limit,
+      take: limit
+    }),
+    prisma.stockManagements.count({ where })
+  ]);
+  return {
+    result,
+    meta: { total, page, limit, totalPages: Math.ceil(total / limit) }
+  };
+};
+var getMovementById = async (id) => {
+  const movement = await prisma.stockManagements.findFirst({
+    where: { id, isDeleted: false },
+    include: movementInclude
+  });
+  if (!movement)
+    throw new appError_default(httpStatus31.NOT_FOUND, "Stock movement not found.");
+  return movement;
+};
+var getReservation = (id) => getOperationById(id, "RESERVATION");
+var listStockIn = (query) => listOperations("STOCK_IN", query);
+var getStockIn = (id) => getOperationById(id, "STOCK_IN");
+var updateStockIn = (userId, id, payload) => updateOperationMetadata(userId, id, "STOCK_IN", payload);
+var deleteStockIn = (userId, id) => cancelOperation(userId, id, "STOCK_IN");
+var listStockOut = (query) => listOperations("STOCK_OUT", query);
+var getStockOut = (id) => getOperationById(id, "STOCK_OUT");
+var updateStockOut = (userId, id, payload) => updateOperationMetadata(userId, id, "STOCK_OUT", payload);
+var deleteStockOut = (userId, id) => cancelOperation(userId, id, "STOCK_OUT");
+var listAdjustments = (query) => listOperations("ADJUSTMENT", query);
+var getAdjustment = (id) => getOperationById(id, "ADJUSTMENT");
+var updateAdjustment = (userId, id, payload) => updateOperationMetadata(userId, id, "ADJUSTMENT", payload);
+var deleteAdjustment = (userId, id) => cancelOperation(userId, id, "ADJUSTMENT");
+var listTransfers = (query) => listOperations("TRANSFER", query);
+var getTransfer = (id) => getOperationById(id, "TRANSFER");
+var updateTransfer = (userId, id, payload) => updateOperationMetadata(userId, id, "TRANSFER", payload);
+var deleteTransfer = (userId, id) => cancelOperation(userId, id, "TRANSFER");
+var listReservations = (query) => listOperations("RESERVATION", query);
+var releaseReservation = (userId, id) => transitionReservation(userId, id, "RELEASED");
+var confirmReservation = (userId, id) => transitionReservation(userId, id, "COMPLETED");
+var deleteReservation = (userId, id) => cancelOperation(userId, id, "RESERVATION");
+var StockManagementServices = {
+  createStockInOnDB,
+  listStockIn,
+  getStockIn,
+  updateStockIn,
+  deleteStockIn,
+  createStockOutOnDB,
+  listStockOut,
+  getStockOut,
+  updateStockOut,
+  deleteStockOut,
+  createAdjustmentOnDB,
+  listAdjustments,
+  getAdjustment,
+  updateAdjustment,
+  deleteAdjustment,
+  createTransferOnDB,
+  listTransfers,
+  getTransfer,
+  updateTransfer,
+  changeTransferStatus,
+  deleteTransfer,
+  createReservationOnDB,
+  listReservations,
+  getReservation,
+  releaseReservation,
+  confirmReservation,
+  deleteReservation,
+  listMovements,
+  getMovementById
+};
+
+// src/modules/stockManagement/stockManagement.controller.ts
+var routeId2 = (req, key = "id") => {
+  const value = req.params[key];
+  if (typeof value !== "string") {
+    throw new appError_default(httpStatus32.BAD_REQUEST, `Invalid ${key}.`);
+  }
+  return value;
+};
+var sendCreated = (res, message, data) => sendResponse(res, {
+  success: true,
+  message,
+  statusCode: httpStatus32.CREATED,
+  data
+});
+var sendListed = (res, message, result) => sendResponse(res, {
+  success: true,
+  message,
+  statusCode: httpStatus32.OK,
+  data: result.result,
+  meta: result.meta
+});
+var createStockIn = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.createStockInOnDB(
+    req.user?.id,
+    req.body
+  );
+  sendCreated(res, "Stock-in transaction completed.", result);
+});
+var listStockIn2 = catchAsync_default(
+  async (req, res) => sendListed(
+    res,
+    "Stock-in records retrieved.",
+    await StockManagementServices.listStockIn(
+      req.query
+    )
+  )
+);
+var getStockIn2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.getStockIn(routeId2(req));
+  sendResponse(res, {
+    success: true,
+    message: "Stock-in record retrieved.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var updateStockIn2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.updateStockIn(
+    req.user?.id,
+    routeId2(req),
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Stock-in record updated.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var deleteStockIn2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.deleteStockIn(
+    req.user?.id,
+    routeId2(req)
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Stock-in transaction reversed and cancelled.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var createStockOut = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.createStockOutOnDB(
+    req.user?.id,
+    req.body
+  );
+  sendCreated(res, "Stock-out transaction completed.", result);
+});
+var listStockOut2 = catchAsync_default(
+  async (req, res) => sendListed(
+    res,
+    "Stock-out records retrieved.",
+    await StockManagementServices.listStockOut(
+      req.query
+    )
+  )
+);
+var getStockOut2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.getStockOut(routeId2(req));
+  sendResponse(res, {
+    success: true,
+    message: "Stock-out record retrieved.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var updateStockOut2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.updateStockOut(
+    req.user?.id,
+    routeId2(req),
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Stock-out record updated.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var deleteStockOut2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.deleteStockOut(
+    req.user?.id,
+    routeId2(req)
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Stock-out transaction reversed and cancelled.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var createAdjustment = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.createAdjustmentOnDB(
+    req.user?.id,
+    req.body
+  );
+  sendCreated(res, "Stock adjustment applied.", result);
+});
+var listAdjustments2 = catchAsync_default(
+  async (req, res) => sendListed(
+    res,
+    "Stock adjustments retrieved.",
+    await StockManagementServices.listAdjustments(
+      req.query
+    )
+  )
+);
+var getAdjustment2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.getAdjustment(routeId2(req));
+  sendResponse(res, {
+    success: true,
+    message: "Stock adjustment retrieved.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var updateAdjustment2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.updateAdjustment(
+    req.user?.id,
+    routeId2(req),
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Stock adjustment metadata updated.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var deleteAdjustment2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.deleteAdjustment(
+    req.user?.id,
+    routeId2(req)
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Stock adjustment reversed and cancelled.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var createTransfer = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.createTransferOnDB(
+    req.user?.id,
+    req.body
+  );
+  sendCreated(res, "Stock transfer created in pending status.", result);
+});
+var listTransfers2 = catchAsync_default(
+  async (req, res) => sendListed(
+    res,
+    "Stock transfers retrieved.",
+    await StockManagementServices.listTransfers(
+      req.query
+    )
+  )
+);
+var getTransfer2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.getTransfer(routeId2(req));
+  sendResponse(res, {
+    success: true,
+    message: "Stock transfer retrieved.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var updateTransfer2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.updateTransfer(
+    req.user?.id,
+    routeId2(req),
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Stock transfer metadata updated.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var changeTransferStatus2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.changeTransferStatus(
+    req.user?.id,
+    routeId2(req),
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Stock transfer status updated.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var deleteTransfer2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.deleteTransfer(
+    req.user?.id,
+    routeId2(req)
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Stock transfer cancelled.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var createReservation = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.createReservationOnDB(
+    req.user?.id,
+    req.body
+  );
+  sendCreated(res, "Stock reservation processed.", result);
+});
+var listReservations2 = catchAsync_default(
+  async (req, res) => sendListed(
+    res,
+    "Stock reservations retrieved.",
+    await StockManagementServices.listReservations(
+      req.query
+    )
+  )
+);
+var getReservation2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.getReservation(routeId2(req));
+  sendResponse(res, {
+    success: true,
+    message: "Stock reservation retrieved.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var releaseReservation2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.releaseReservation(
+    req.user?.id,
+    routeId2(req)
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Stock reservation released.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var confirmReservation2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.confirmReservation(
+    req.user?.id,
+    routeId2(req)
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Reserved stock deducted for fulfillment.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var deleteReservation2 = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.deleteReservation(
+    req.user?.id,
+    routeId2(req)
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Stock reservation released.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var listMovements2 = catchAsync_default(
+  async (req, res) => sendListed(
+    res,
+    "Stock movements retrieved.",
+    await StockManagementServices.listMovements(
+      req.query
+    )
+  )
+);
+var getMovement = catchAsync_default(async (req, res) => {
+  const result = await StockManagementServices.getMovementById(routeId2(req));
+  sendResponse(res, {
+    success: true,
+    message: "Stock movement retrieved.",
+    statusCode: httpStatus32.OK,
+    data: result
+  });
+});
+var listProductMovements = catchAsync_default(
+  async (req, res) => sendListed(
+    res,
+    "Product stock movements retrieved.",
+    await StockManagementServices.listMovements(
+      req.query,
+      routeId2(req, "productId")
+    )
+  )
+);
+var StockManagementController = {
+  createStockIn,
+  listStockIn: listStockIn2,
+  getStockIn: getStockIn2,
+  updateStockIn: updateStockIn2,
+  deleteStockIn: deleteStockIn2,
+  createStockOut,
+  listStockOut: listStockOut2,
+  getStockOut: getStockOut2,
+  updateStockOut: updateStockOut2,
+  deleteStockOut: deleteStockOut2,
+  createAdjustment,
+  listAdjustments: listAdjustments2,
+  getAdjustment: getAdjustment2,
+  updateAdjustment: updateAdjustment2,
+  deleteAdjustment: deleteAdjustment2,
+  createTransfer,
+  listTransfers: listTransfers2,
+  getTransfer: getTransfer2,
+  updateTransfer: updateTransfer2,
+  changeTransferStatus: changeTransferStatus2,
+  deleteTransfer: deleteTransfer2,
+  createReservation,
+  listReservations: listReservations2,
+  getReservation: getReservation2,
+  releaseReservation: releaseReservation2,
+  confirmReservation: confirmReservation2,
+  deleteReservation: deleteReservation2,
+  listMovements: listMovements2,
+  getMovement,
+  listProductMovements
+};
+
+// src/modules/stockManagement/stockManagement.validations.ts
+import { z as z17 } from "zod";
+var uuid2 = z17.string().uuid();
+var dateQuery2 = z17.string().datetime({ offset: true });
+var quantity = z17.coerce.number().int().positive().max(1e6);
+var noteSchema = z17.string().trim().max(500).optional();
+var dateRange2 = (shape) => z17.object(shape).strict().refine(
+  (query) => {
+    const from = query["createdAtFrom"];
+    const to = query["createdAtTo"];
+    return typeof from !== "string" || typeof to !== "string" || new Date(from).getTime() <= new Date(to).getTime();
+  },
+  {
+    message: "createdAtFrom cannot exceed createdAtTo.",
+    path: ["createdAtTo"]
+  }
+);
+var itemsSchema = jsonParser(
+  z17.array(
+    z17.object({
+      variantId: uuid2,
+      quantity
+    }).strict()
+  ).min(1).max(100).refine(
+    (items) => new Set(items.map((item) => item.variantId)).size === items.length,
+    "A variant can only appear once in an operation."
+  )
+);
+var stockInItemsSchema = z17.array(
+  z17.object({
+    variantId: uuid2,
+    quantity,
+    unitCost: z17.coerce.number().nonnegative().max(9999999999e-2).optional()
+  }).strict()
+).min(1).max(100).refine(
+  (items) => new Set(items.map((item) => item.variantId)).size === items.length,
+  "A variant can only appear once in an operation."
+);
+var operationIdParamsSchema = z17.object({ id: uuid2 }).strict();
+var productMovementParamsSchema = z17.object({ productId: uuid2 }).strict();
+var createStockInSchema = z17.object({
+  warehouseId: uuid2.optional(),
+  supplier: z17.string().trim().max(150).optional(),
+  reference: z17.string().trim().max(100).optional(),
+  idempotencyKey: z17.string().trim().min(1).max(100).optional(),
+  note: noteSchema,
+  items: jsonParser(stockInItemsSchema)
+}).strict();
+var createStockOutSchema = z17.object({
+  warehouseId: uuid2.optional(),
+  reason: z17.enum(STOCK_OUT_REASONS),
+  reference: z17.string().trim().max(100).optional(),
+  orderId: uuid2.optional(),
+  idempotencyKey: z17.string().trim().min(1).max(100).optional(),
+  note: noteSchema,
+  items: jsonParser(itemsSchema)
+}).strict().superRefine((data, ctx) => {
+  if (data.reason === "ORDER_FULFILLMENT" && !data.orderId) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["orderId"],
+      message: "orderId is required for order fulfillment."
+    });
+  }
+});
+var createAdjustmentSchema = z17.object({
+  warehouseId: uuid2.optional(),
+  reason: z17.string().trim().min(1).max(255),
+  idempotencyKey: z17.string().trim().min(1).max(100).optional(),
+  note: noteSchema,
+  items: jsonParser(
+    z17.array(
+      z17.object({
+        variantId: uuid2,
+        adjustmentType: z17.enum(["INCREASE", "DECREASE", "CORRECTION"]),
+        quantity: z17.coerce.number().int().min(0).max(1e6)
+      }).strict()
+    ).min(1).max(100).refine(
+      (items) => new Set(items.map((item) => item.variantId)).size === items.length,
+      "A variant can only appear once in an operation."
+    )
+  )
+}).strict().superRefine((data, ctx) => {
+  data.items.forEach((item, index) => {
+    if (item.adjustmentType !== "CORRECTION" && item.quantity === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["items", index, "quantity"],
+        message: "Increase and decrease quantities must be positive."
+      });
+    }
+  });
+});
+var createTransferSchema = z17.object({
+  sourceWarehouseId: uuid2,
+  destinationWarehouseId: uuid2,
+  reason: z17.string().trim().min(1).max(255),
+  reference: z17.string().trim().max(100).optional(),
+  idempotencyKey: z17.string().trim().min(1).max(100).optional(),
+  note: noteSchema,
+  items: itemsSchema
+}).strict().refine((data) => data.sourceWarehouseId !== data.destinationWarehouseId, {
+  message: "Source and destination warehouses must differ.",
+  path: ["destinationWarehouseId"]
+});
+var createReservationSchema = z17.object({
+  warehouseId: uuid2.optional(),
+  orderId: uuid2.optional(),
+  idempotencyKey: z17.string().trim().min(1).max(100).optional(),
+  note: noteSchema,
+  items: jsonParser(itemsSchema)
+}).strict().refine(
+  (data) => data.orderId !== void 0 || data.idempotencyKey !== void 0,
+  "Provide orderId or idempotencyKey for safe retry handling."
+);
+var updateOperationSchema = z17.object({
+  supplier: z17.string().trim().max(150).nullable().optional(),
+  reference: z17.string().trim().max(100).nullable().optional(),
+  reason: z17.string().trim().min(1).max(255).nullable().optional(),
+  note: z17.string().trim().max(500).nullable().optional()
+}).strict().refine((data) => Object.keys(data).length > 0, {
+  message: "Provide at least one field to update."
+});
+var updateStockOutSchema = z17.object({
+  supplier: z17.string().trim().max(150).nullable().optional(),
+  reference: z17.string().trim().max(100).nullable().optional(),
+  reason: z17.enum(STOCK_OUT_REASONS).optional(),
+  note: z17.string().trim().max(500).nullable().optional()
+}).strict().refine((data) => Object.keys(data).length > 0, {
+  message: "Provide at least one field to update."
+});
+var transferStatusSchema = z17.object({
+  status: z17.enum(["APPROVED", "IN_TRANSIT", "COMPLETED", "CANCELLED"])
+}).strict();
+var stockOperationQuerySchema = dateRange2({
+  page: z17.coerce.number().int().min(1).max(1e6).default(1),
+  limit: z17.coerce.number().int().min(1).max(100).default(10),
+  sortBy: z17.enum(stockOperationSortableFields).default("createdAt"),
+  sortOrder: z17.enum(["asc", "desc"]).default("desc"),
+  searchTerm: z17.string().trim().max(100).optional(),
+  status: z17.enum([
+    "PENDING",
+    "APPROVED",
+    "IN_TRANSIT",
+    "COMPLETED",
+    "CANCELLED",
+    "RESERVED",
+    "RELEASED"
+  ]).optional(),
+  warehouseId: uuid2.optional(),
+  variantId: uuid2.optional(),
+  createdAtFrom: dateQuery2.optional(),
+  createdAtTo: dateQuery2.optional()
+});
+var stockMovementQuerySchema = dateRange2({
+  page: z17.coerce.number().int().min(1).max(1e6).default(1),
+  limit: z17.coerce.number().int().min(1).max(100).default(10),
+  sortBy: z17.enum(["createdAt"]).default("createdAt"),
+  sortOrder: z17.enum(["asc", "desc"]).default("desc"),
+  searchTerm: z17.string().trim().max(100).optional(),
+  movementType: z17.enum(STOCK_MOVEMENT_TYPES).optional(),
+  productId: uuid2.optional(),
+  variantId: uuid2.optional(),
+  warehouseId: uuid2.optional(),
+  createdAtFrom: dateQuery2.optional(),
+  createdAtTo: dateQuery2.optional()
+});
+
+// src/modules/stockManagement/stockManagement.routes.ts
+var router14 = Router14();
+var adminOnly2 = auth(UserRoles.SUPER_ADMIN, UserRoles.ADMIN);
+router14.post(
+  "/in",
+  adminOnly2,
+  uploadTextOnly(),
+  validateRequest_default({ body: createStockInSchema }),
+  StockManagementController.createStockIn
+);
+router14.get(
+  "/in",
+  adminOnly2,
+  validateRequest_default({ query: stockOperationQuerySchema }),
+  StockManagementController.listStockIn
+);
+router14.get(
+  "/in/:id",
+  adminOnly2,
+  validateRequest_default({ params: operationIdParamsSchema }),
+  StockManagementController.getStockIn
+);
+router14.patch(
+  "/in/:id/update",
+  adminOnly2,
+  uploadTextOnly(),
+  validateRequest_default({
+    params: operationIdParamsSchema,
+    body: updateOperationSchema
+  }),
+  StockManagementController.updateStockIn
+);
+router14.delete(
+  "/in/:id/delete",
+  adminOnly2,
+  validateRequest_default({ params: operationIdParamsSchema }),
+  StockManagementController.deleteStockIn
+);
+router14.post(
+  "/out",
+  adminOnly2,
+  uploadTextOnly(),
+  validateRequest_default({ body: createStockOutSchema }),
+  StockManagementController.createStockOut
+);
+router14.get(
+  "/out",
+  adminOnly2,
+  validateRequest_default({ query: stockOperationQuerySchema }),
+  StockManagementController.listStockOut
+);
+router14.get(
+  "/out/:id",
+  adminOnly2,
+  validateRequest_default({ params: operationIdParamsSchema }),
+  StockManagementController.getStockOut
+);
+router14.patch(
+  "/out/:id/update",
+  adminOnly2,
+  uploadTextOnly(),
+  validateRequest_default({
+    params: operationIdParamsSchema,
+    body: updateStockOutSchema
+  }),
+  StockManagementController.updateStockOut
+);
+router14.delete(
+  "/out/:id/delete",
+  adminOnly2,
+  validateRequest_default({ params: operationIdParamsSchema }),
+  StockManagementController.deleteStockOut
+);
+router14.post(
+  "/adjustments",
+  adminOnly2,
+  uploadTextOnly(),
+  validateRequest_default({ body: createAdjustmentSchema }),
+  StockManagementController.createAdjustment
+);
+router14.get(
+  "/adjustments",
+  adminOnly2,
+  validateRequest_default({ query: stockOperationQuerySchema }),
+  StockManagementController.listAdjustments
+);
+router14.get(
+  "/adjustments/:id",
+  adminOnly2,
+  validateRequest_default({ params: operationIdParamsSchema }),
+  StockManagementController.getAdjustment
+);
+router14.patch(
+  "/adjustments/:id/update",
+  adminOnly2,
+  uploadTextOnly(),
+  validateRequest_default({
+    params: operationIdParamsSchema,
+    body: updateOperationSchema
+  }),
+  StockManagementController.updateAdjustment
+);
+router14.delete(
+  "/adjustments/:id/delete",
+  adminOnly2,
+  validateRequest_default({ params: operationIdParamsSchema }),
+  StockManagementController.deleteAdjustment
+);
+router14.post(
+  "/transfers",
+  adminOnly2,
+  uploadTextOnly(),
+  validateRequest_default({ body: createTransferSchema }),
+  StockManagementController.createTransfer
+);
+router14.get(
+  "/transfers",
+  adminOnly2,
+  validateRequest_default({ query: stockOperationQuerySchema }),
+  StockManagementController.listTransfers
+);
+router14.get(
+  "/transfers/:id",
+  adminOnly2,
+  validateRequest_default({ params: operationIdParamsSchema }),
+  StockManagementController.getTransfer
+);
+router14.patch(
+  "/transfers/:id/status",
+  adminOnly2,
+  uploadTextOnly(),
+  validateRequest_default({
+    params: operationIdParamsSchema,
+    body: transferStatusSchema
+  }),
+  StockManagementController.changeTransferStatus
+);
+router14.patch(
+  "/transfers/:id/update",
+  adminOnly2,
+  uploadTextOnly(),
+  validateRequest_default({
+    params: operationIdParamsSchema,
+    body: updateOperationSchema
+  }),
+  StockManagementController.updateTransfer
+);
+router14.delete(
+  "/transfers/:id/delete",
+  adminOnly2,
+  validateRequest_default({ params: operationIdParamsSchema }),
+  StockManagementController.deleteTransfer
+);
+router14.post(
+  "/reservations",
+  adminOnly2,
+  uploadTextOnly(),
+  validateRequest_default({ body: createReservationSchema }),
+  StockManagementController.createReservation
+);
+router14.get(
+  "/reservations",
+  adminOnly2,
+  validateRequest_default({ query: stockOperationQuerySchema }),
+  StockManagementController.listReservations
+);
+router14.get(
+  "/reservations/:id",
+  adminOnly2,
+  validateRequest_default({ params: operationIdParamsSchema }),
+  StockManagementController.getReservation
+);
+router14.patch(
+  "/reservations/:id/release",
+  adminOnly2,
+  validateRequest_default({ params: operationIdParamsSchema }),
+  StockManagementController.releaseReservation
+);
+router14.patch(
+  "/reservations/:id/confirm",
+  adminOnly2,
+  validateRequest_default({ params: operationIdParamsSchema }),
+  StockManagementController.confirmReservation
+);
+router14.delete(
+  "/reservations/:id",
+  adminOnly2,
+  validateRequest_default({ params: operationIdParamsSchema }),
+  StockManagementController.deleteReservation
+);
+router14.get(
+  "/product/:productId/movements",
+  adminOnly2,
+  validateRequest_default({
+    params: productMovementParamsSchema,
+    query: stockMovementQuerySchema
+  }),
+  StockManagementController.listProductMovements
+);
+router14.get(
+  "/movements",
+  adminOnly2,
+  validateRequest_default({ query: stockMovementQuerySchema }),
+  StockManagementController.listMovements
+);
+router14.get(
+  "/movements/:id",
+  adminOnly2,
+  validateRequest_default({ params: operationIdParamsSchema }),
+  StockManagementController.getMovement
+);
+var stockManagementRoutes = router14;
+
+// src/modules/cart/cart.routes.ts
+import { Router as Router15 } from "express";
+
 // src/modules/cart/cart.controller.ts
-import httpStatus28 from "http-status";
+import httpStatus33 from "http-status";
 var getRouteParam5 = (req, name) => {
   const value = req.params[name];
   if (typeof value !== "string") {
-    throw new appError_default(httpStatus28.BAD_REQUEST, `Invalid ${name}.`);
+    throw new appError_default(httpStatus33.BAD_REQUEST, `Invalid ${name}.`);
   }
   return value;
 };
@@ -10093,7 +13963,7 @@ var createCart = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: result.created ? "Cart created successfully." : "Cart retrieved successfully.",
-    statusCode: result.created ? httpStatus28.CREATED : httpStatus28.OK,
+    statusCode: result.created ? httpStatus33.CREATED : httpStatus33.OK,
     data: result.cart
   });
 });
@@ -10102,7 +13972,7 @@ var getMyCart = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Cart retrieved successfully.",
-    statusCode: httpStatus28.OK,
+    statusCode: httpStatus33.OK,
     data: result
   });
 });
@@ -10114,7 +13984,7 @@ var getCartById = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Cart retrieved successfully.",
-    statusCode: httpStatus28.OK,
+    statusCode: httpStatus33.OK,
     data: result
   });
 });
@@ -10126,7 +13996,7 @@ var deleteCart = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Cart deleted successfully.",
-    statusCode: httpStatus28.OK,
+    statusCode: httpStatus33.OK,
     data: result
   });
 });
@@ -10138,7 +14008,7 @@ var clearCartItems = catchAsync_default(async (req, res) => {
   sendResponse(res, {
     success: true,
     message: "Cart items cleared successfully.",
-    statusCode: httpStatus28.OK,
+    statusCode: httpStatus33.OK,
     data: result
   });
 });
@@ -10151,66 +14021,3388 @@ var CartController = {
 };
 
 // src/modules/cart/cart.validations.ts
-import { z as z16 } from "zod";
-var cartIdParamsSchema = z16.object({
-  id: z16.string().uuid("Invalid cart ID.")
+import { z as z18 } from "zod";
+var cartIdParamsSchema = z18.object({
+  id: z18.string().uuid("Invalid cart ID.")
 }).strict();
 
 // src/modules/cart/cart.routes.ts
-var router13 = Router13();
-router13.post("/", auth(), CartController.createCart);
-router13.get("/", auth(), CartController.getMyCart);
-router13.get(
+var router15 = Router15();
+router15.post("/", auth(), CartController.createCart);
+router15.get("/", auth(), CartController.getMyCart);
+router15.get(
   "/:id",
   auth(),
   validateRequest_default({ params: cartIdParamsSchema }),
   CartController.getCartById
 );
-router13.delete(
+router15.delete(
   "/:id/items",
   auth(),
   validateRequest_default({ params: cartIdParamsSchema }),
   CartController.clearCartItems
 );
-router13.delete(
+router15.delete(
   "/:id",
   auth(),
   validateRequest_default({ params: cartIdParamsSchema }),
   CartController.deleteCart
 );
-var cartRoutes = router13;
+var cartRoutes = router15;
+
+// src/modules/order/order.routes.ts
+import { Router as Router16 } from "express";
+
+// src/modules/order/order.controller.ts
+import httpStatus35 from "http-status";
+
+// src/modules/order/order.service.ts
+import { randomBytes } from "crypto";
+import httpStatus34 from "http-status";
+
+// src/modules/order/order.consts.ts
+var ORDER_DEFAULT_PAGE = 1;
+var ORDER_DEFAULT_LIMIT = 10;
+var ORDER_MAX_LIMIT = 100;
+var ORDER_MAX_TOTAL = 9999999999e-2;
+var ORDER_TRANSACTION_MAX_WAIT_MS = 1e4;
+var ORDER_TRANSACTION_TIMEOUT_MS = 15e3;
+var ORDER_SORTABLE_FIELDS = [
+  "createdAt",
+  "updatedAt",
+  "orderNumber",
+  "status",
+  "totalAmount"
+];
+var ORDER_STATUS_TRANSITIONS = {
+  PENDING: ["CONFIRMED", "CANCELLED", "FAILED"],
+  CONFIRMED: ["PROCESSING", "CANCELLED", "FAILED"],
+  PROCESSING: ["READY_TO_SHIP"],
+  READY_TO_SHIP: ["SHIPPED"],
+  SHIPPED: ["OUT_FOR_DELIVERY"],
+  OUT_FOR_DELIVERY: ["DELIVERED"],
+  DELIVERED: ["RETURNED"],
+  RETURNED: [],
+  CANCELLED: [],
+  FAILED: []
+};
+
+// src/modules/order/order.service.ts
+var orderDetailInclude = {
+  items: { orderBy: { createdAt: "asc" } },
+  shippingAddress: true,
+  payment: {
+    select: {
+      id: true,
+      method: true,
+      status: true,
+      amount: true,
+      currency: true,
+      createdAt: true
+    }
+  },
+  shipping: {
+    select: {
+      id: true,
+      courierName: true,
+      courierService: true,
+      trackingNumber: true,
+      status: true,
+      estimatedDelivery: true,
+      shippingAt: true,
+      deliveredAt: true,
+      trackingUrl: true,
+      deliveryNote: true
+    }
+  },
+  refunds: {
+    select: {
+      id: true,
+      refundNumber: true,
+      amount: true,
+      currency: true,
+      status: true,
+      processedAt: true,
+      completedAt: true
+    }
+  },
+  couponUsages: {
+    select: { id: true, couponCode: true, discountAmount: true, usedAt: true }
+  },
+  stockOperations: {
+    where: { type: "RESERVATION" },
+    select: { id: true, status: true, createdAt: true }
+  }
+};
+var requireUserId3 = (userId) => {
+  if (!userId) {
+    throw new appError_default(httpStatus34.UNAUTHORIZED, "Authentication is required.");
+  }
+  return userId;
+};
+var getActiveCustomer = async (tx, userId) => {
+  const user = await tx.users.findFirst({
+    where: { id: userId, status: "ACTIVE", isDeleted: false },
+    select: { id: true, name: true, email: true, phone: true, role: true }
+  });
+  if (!user) {
+    throw new appError_default(httpStatus34.UNAUTHORIZED, "Active user not found.");
+  }
+  if (user.role !== "CUSTOMER") {
+    throw new appError_default(
+      httpStatus34.FORBIDDEN,
+      "Only customer accounts can place orders."
+    );
+  }
+  return user;
+};
+var ensureOrderManager = async (tx, userId) => {
+  const id = requireUserId3(userId);
+  const user = await tx.users.findFirst({
+    where: { id, status: "ACTIVE", isDeleted: false },
+    select: { id: true, role: true }
+  });
+  if (!user) {
+    throw new appError_default(httpStatus34.UNAUTHORIZED, "Active user not found.");
+  }
+  if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") {
+    throw new appError_default(httpStatus34.FORBIDDEN, "You cannot manage orders.");
+  }
+  return user.id;
+};
+var getActiveActor = async (userId) => {
+  const id = requireUserId3(userId);
+  const actor = await prisma.users.findFirst({
+    where: { id, status: "ACTIVE", isDeleted: false },
+    select: { id: true, role: true }
+  });
+  if (!actor) {
+    throw new appError_default(httpStatus34.UNAUTHORIZED, "Active user not found.");
+  }
+  return actor;
+};
+var lockOrder = async (tx, id) => {
+  const existing = await tx.orders.findUnique({
+    where: { id },
+    select: { id: true, status: true, updatedAt: true }
+  });
+  if (!existing) {
+    throw new appError_default(httpStatus34.NOT_FOUND, "Order not found.");
+  }
+  const locked = await tx.orders.updateMany({
+    where: { id, updatedAt: existing.updatedAt },
+    data: { status: existing.status }
+  });
+  if (locked.count !== 1) {
+    throw new appError_default(
+      httpStatus34.CONFLICT,
+      "Order changed concurrently. Please retry."
+    );
+  }
+  const order = await tx.orders.findUnique({ where: { id } });
+  if (!order) {
+    throw new appError_default(httpStatus34.NOT_FOUND, "Order not found.");
+  }
+  return order;
+};
+var getOrderById = async (id) => {
+  const order = await prisma.orders.findUnique({
+    where: { id },
+    include: orderDetailInclude
+  });
+  if (!order) {
+    throw new appError_default(httpStatus34.NOT_FOUND, "Order not found.");
+  }
+  return order;
+};
+var getOrderByNumber = async (orderNumber) => {
+  const order = await prisma.orders.findFirst({
+    where: { orderNumber },
+    include: orderDetailInclude
+  });
+  if (!order) {
+    throw new appError_default(httpStatus34.NOT_FOUND, "Order not found.");
+  }
+  return order;
+};
+var makeAddressSnapshot = async (tx, userId, payload) => {
+  if (!userId && payload.addressId) {
+    throw new appError_default(
+      httpStatus34.BAD_REQUEST,
+      "Guest checkout requires an inline shipping address."
+    );
+  }
+  if (payload.addressId) {
+    const ownerId = requireUserId3(userId);
+    const address = await tx.addresses.findFirst({
+      where: { id: payload.addressId, userId: ownerId },
+      select: {
+        name: true,
+        phone: true,
+        addressLine: true,
+        city: true,
+        district: true,
+        postalCode: true,
+        country: true,
+        landmark: true,
+        deliveryInstructions: true
+      }
+    });
+    if (!address) {
+      throw new appError_default(
+        httpStatus34.NOT_FOUND,
+        "Saved address was not found for this customer."
+      );
+    }
+    return {
+      ...address,
+      postalCode: address.postalCode ?? "",
+      landmark: address.landmark ?? "",
+      deliveryInstructions: address.deliveryInstructions ?? null
+    };
+  }
+  if (!payload.shippingAddress) {
+    throw new appError_default(
+      httpStatus34.BAD_REQUEST,
+      "A delivery address is required."
+    );
+  }
+  return {
+    ...payload.shippingAddress,
+    deliveryInstructions: payload.shippingAddress.deliveryInstructions ?? null
+  };
+};
+var lockAndGetCoupon = async (tx, code) => {
+  const existing = await tx.coupons.findFirst({
+    where: { code: { equals: code, mode: "insensitive" } }
+  });
+  if (!existing) {
+    throw new appError_default(httpStatus34.BAD_REQUEST, "Coupon code is not valid.");
+  }
+  const locked = await tx.coupons.updateMany({
+    where: { id: existing.id, updatedAt: existing.updatedAt },
+    data: { usedCount: existing.usedCount }
+  });
+  if (locked.count !== 1) {
+    throw new appError_default(
+      httpStatus34.CONFLICT,
+      "Coupon changed concurrently. Please retry."
+    );
+  }
+  const coupon = await tx.coupons.findUnique({
+    where: { id: existing.id }
+  });
+  if (!coupon) {
+    throw new appError_default(httpStatus34.BAD_REQUEST, "Coupon code is not valid.");
+  }
+  const now = /* @__PURE__ */ new Date();
+  if (coupon.status !== "ACTIVE" || coupon.startsAt && coupon.startsAt > now || coupon.expiresAt && coupon.expiresAt < now) {
+    throw new appError_default(
+      httpStatus34.BAD_REQUEST,
+      "This coupon is not currently available."
+    );
+  }
+  return coupon;
+};
+var calculateCouponDiscount = async (tx, userId, subtotal, code) => {
+  if (!code) {
+    return {
+      coupon: null,
+      discount: new prismaNamespace_exports.Decimal(0),
+      nextUsedCount: null
+    };
+  }
+  const coupon = await lockAndGetCoupon(tx, code);
+  if (coupon.minOrderAmount && subtotal.lessThan(coupon.minOrderAmount)) {
+    throw new appError_default(
+      httpStatus34.BAD_REQUEST,
+      "The order does not meet this coupon's minimum amount."
+    );
+  }
+  const recordedUsageCount = await tx.couponUsages.count({
+    where: { couponId: coupon.id }
+  });
+  const currentUsageCount = Math.max(coupon.usedCount ?? 0, recordedUsageCount);
+  if (coupon.usageLimit !== null && currentUsageCount >= coupon.usageLimit) {
+    throw new appError_default(
+      httpStatus34.CONFLICT,
+      "This coupon has reached its limit."
+    );
+  }
+  if (userId && coupon.usagePerUser !== null) {
+    const usedByCustomer = await tx.couponUsages.count({
+      where: { couponId: coupon.id, userId }
+    });
+    if (usedByCustomer >= coupon.usagePerUser) {
+      throw new appError_default(
+        httpStatus34.CONFLICT,
+        "You have already reached this coupon's usage limit."
+      );
+    }
+  }
+  if (userId && coupon.firstOrderOnly) {
+    const previousOrder = await tx.orders.findFirst({
+      where: {
+        userId,
+        status: { notIn: ["CANCELLED", "FAILED"] }
+      },
+      select: { id: true }
+    });
+    if (previousOrder) {
+      throw new appError_default(
+        httpStatus34.BAD_REQUEST,
+        "This coupon is only valid for a customer's first order."
+      );
+    }
+  }
+  let discount = coupon.type === "PERCENTAGE" && subtotal.greaterThan(0) ? subtotal.mul(coupon.value).div(100) : coupon.type === "PERCENTAGE" ? new prismaNamespace_exports.Decimal(0) : new prismaNamespace_exports.Decimal(coupon.value);
+  if (coupon.maxDiscount && discount.greaterThan(coupon.maxDiscount)) {
+    discount = new prismaNamespace_exports.Decimal(coupon.maxDiscount);
+  }
+  if (discount.greaterThan(subtotal)) discount = subtotal;
+  return {
+    coupon,
+    discount: discount.toDecimalPlaces(2),
+    nextUsedCount: currentUsageCount + 1
+  };
+};
+var allocateItemDiscounts = (subtotals, discount, subtotal) => {
+  if (subtotal.isZero()) {
+    return subtotals.map(() => new prismaNamespace_exports.Decimal(0));
+  }
+  let remaining = discount;
+  return subtotals.map((lineSubtotal, index) => {
+    const allocated = index === subtotals.length - 1 ? remaining : discount.mul(lineSubtotal).div(subtotal).toDecimalPlaces(2);
+    const lineDiscount = allocated.greaterThan(remaining) ? remaining : allocated;
+    remaining = remaining.minus(lineDiscount);
+    return lineDiscount;
+  });
+};
+var generateOrderNumber = async (tx) => {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const orderNumber = `O${randomBytes(7).toString("hex").toUpperCase()}`;
+    const existing = await tx.orders.findFirst({
+      where: { orderNumber },
+      select: { id: true }
+    });
+    if (!existing) return orderNumber;
+  }
+  throw new appError_default(
+    httpStatus34.INTERNAL_SERVER_ERROR,
+    "A unique order number could not be generated."
+  );
+};
+var releaseCouponUsage = async (tx, orderId) => {
+  const usage = await tx.couponUsages.findUnique({
+    where: { orderId },
+    select: { id: true, couponId: true }
+  });
+  if (!usage) return;
+  const existingCoupon = await tx.coupons.findUnique({
+    where: { id: usage.couponId },
+    select: { id: true, usedCount: true }
+  });
+  if (!existingCoupon) {
+    await tx.couponUsages.delete({ where: { id: usage.id } });
+    return;
+  }
+  const locked = await tx.coupons.updateMany({
+    where: { id: existingCoupon.id },
+    data: { usedCount: existingCoupon.usedCount }
+  });
+  if (locked.count !== 1) {
+    throw new appError_default(
+      httpStatus34.CONFLICT,
+      "Coupon changed concurrently. Please retry."
+    );
+  }
+  const coupon = await tx.coupons.findUnique({
+    where: { id: existingCoupon.id },
+    select: { id: true, usedCount: true }
+  });
+  const actualUsageCount = await tx.couponUsages.count({
+    where: { couponId: usage.couponId }
+  });
+  await tx.couponUsages.delete({ where: { id: usage.id } });
+  if (coupon) {
+    await tx.coupons.update({
+      where: { id: coupon.id },
+      data: {
+        usedCount: Math.max(
+          0,
+          Math.max(coupon.usedCount ?? 0, actualUsageCount) - 1
+        )
+      }
+    });
+  }
+};
+var applyStatusTransition = async (tx, order, performerId, nextStatus) => {
+  if (order.status === nextStatus) return order;
+  if (!ORDER_STATUS_TRANSITIONS[order.status].includes(nextStatus)) {
+    throw new appError_default(
+      httpStatus34.CONFLICT,
+      `Order cannot transition from ${order.status} to ${nextStatus}.`
+    );
+  }
+  const payment = await tx.payments.findUnique({
+    where: { orderId: order.id },
+    select: { method: true, status: true }
+  });
+  if ((nextStatus === "CANCELLED" || nextStatus === "FAILED") && (payment?.status === "PAID" || payment?.status === "PARTIALLY_REFUNDED")) {
+    throw new appError_default(
+      httpStatus34.CONFLICT,
+      "A paid order cannot be cancelled or failed until a full refund is completed."
+    );
+  }
+  if (nextStatus === "PROCESSING") {
+    if (payment && payment.method !== "CASH_ON" && payment.status !== "PAID") {
+      throw new appError_default(
+        httpStatus34.CONFLICT,
+        "Online payment must be verified before processing the order."
+      );
+    }
+    await transitionOrderReservationInTransaction(tx, {
+      orderId: order.id,
+      performedById: performerId,
+      transition: "COMPLETED"
+    });
+  } else if (nextStatus === "CANCELLED" || nextStatus === "FAILED") {
+    await releaseCouponUsage(tx, order.id);
+    await transitionOrderReservationInTransaction(tx, {
+      orderId: order.id,
+      performedById: performerId,
+      transition: "RELEASED"
+    });
+  }
+  const updated = await tx.orders.update({
+    where: { id: order.id },
+    data: {
+      status: nextStatus,
+      ...nextStatus === "CANCELLED" && { cancelledAt: /* @__PURE__ */ new Date() }
+    }
+  });
+  if ((nextStatus === "CANCELLED" || nextStatus === "FAILED") && payment && (payment.status === "PENDING" || payment.status === "PROCESSING")) {
+    await tx.payments.update({
+      where: { orderId: order.id },
+      data: { status: nextStatus === "CANCELLED" ? "CANCELLED" : "FAILED" }
+    });
+  } else if (nextStatus === "DELIVERED" && payment?.method === "CASH_ON" && payment.status !== "PAID") {
+    await tx.payments.update({
+      where: { orderId: order.id },
+      data: { status: "PAID" }
+    });
+  }
+  if (nextStatus === "CONFIRMED" || nextStatus === "SHIPPED" || nextStatus === "OUT_FOR_DELIVERY" || nextStatus === "DELIVERED" || nextStatus === "CANCELLED" || nextStatus === "FAILED" || nextStatus === "RETURNED" || nextStatus === "READY_TO_SHIP") {
+    const shippingStatus = nextStatus === "SHIPPED" ? "IN_TRANSIT" : nextStatus === "OUT_FOR_DELIVERY" ? "OUT_FOR_DELIVERY" : nextStatus === "DELIVERED" ? "DELIVERED" : nextStatus === "CANCELLED" || nextStatus === "FAILED" ? "FAILED" : nextStatus === "RETURNED" ? "RETURNED" : "CONFIRMED";
+    await tx.shippings.updateMany({
+      where: { orderId: order.id },
+      data: {
+        status: shippingStatus,
+        ...nextStatus === "SHIPPED" && { shippingAt: /* @__PURE__ */ new Date() },
+        ...nextStatus === "DELIVERED" && { deliveredAt: /* @__PURE__ */ new Date() }
+      }
+    });
+  }
+  return updated;
+};
+var placeGuestOrderOnDB = async (payload) => {
+  return prisma.$transaction(async (tx) => {
+    const checkoutVariantSelect = {
+      id: true,
+      sku: true,
+      color: true,
+      size: true,
+      price: true,
+      salePrice: true,
+      image: true,
+      status: true,
+      isDeleted: true,
+      product: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          shortDescription: true,
+          image: true,
+          status: true,
+          isDeleted: true,
+          categoryProducts: {
+            select: { category: { select: { name: true } } }
+          }
+        }
+      }
+    };
+    if (!payload.items?.length) {
+      throw new appError_default(httpStatus34.BAD_REQUEST, "Items are required.");
+    }
+    const variants = await tx.productVariants.findMany({
+      where: { id: { in: payload.items.map((item) => item.variantId) } },
+      select: checkoutVariantSelect
+    });
+    const variantsById = new Map(variants.map((v) => [v.id, v]));
+    const checkoutItems = payload.items.map((item) => {
+      const variant = variantsById.get(item.variantId);
+      if (!variant)
+        throw new appError_default(
+          httpStatus34.NOT_FOUND,
+          `Variant ${item.variantId} not found.`
+        );
+      return { variantId: item.variantId, quantity: item.quantity, variant };
+    });
+    for (const item of checkoutItems) {
+      if (item.variant.status !== "ACTIVE" || item.variant.isDeleted || item.variant.product.status !== "ACTIVE" || item.variant.product.isDeleted) {
+        throw new appError_default(
+          httpStatus34.CONFLICT,
+          `Product ${item.variant.sku} not available.`
+        );
+      }
+    }
+    const subtotalByItem = checkoutItems.map(
+      (item) => new prismaNamespace_exports.Decimal(item.variant.salePrice ?? item.variant.price).mul(
+        item.quantity
+      )
+    );
+    const subtotal = subtotalByItem.reduce(
+      (a, b) => a.plus(b),
+      new prismaNamespace_exports.Decimal(0)
+    );
+    const { coupon, discount, nextUsedCount } = await calculateCouponDiscount(
+      tx,
+      void 0,
+      subtotal,
+      payload.couponCode
+    );
+    const itemDiscounts = allocateItemDiscounts(
+      subtotalByItem,
+      discount,
+      subtotal
+    );
+    const totalAmount = subtotal.minus(discount).toDecimalPlaces(2);
+    const address = await makeAddressSnapshot(tx, void 0, payload);
+    const orderNumber = await generateOrderNumber(tx);
+    const order = await tx.orders.create({
+      data: {
+        orderNumber,
+        customerName: payload.customerName,
+        customerEmail: payload.customerEmail,
+        customerPhone: payload.customerPhone,
+        status: "PENDING",
+        subtotal,
+        discountAmount: discount,
+        shippingCost: new prismaNamespace_exports.Decimal(0),
+        taxAmount: new prismaNamespace_exports.Decimal(0),
+        totalAmount,
+        ...payload.customerNote !== void 0 && payload.customerNote !== null && {
+          customerNote: payload.customerNote
+        }
+      }
+    });
+    await tx.orderAddresses.create({ data: { orderId: order.id, ...address } });
+    await tx.shippings.create({
+      data: { orderId: order.id, status: "PENDING" }
+    });
+    await tx.payments.create({
+      data: {
+        orderId: order.id,
+        method: payload.paymentMethod,
+        status: "PENDING",
+        amount: totalAmount,
+        currency: "BDT",
+        gatewayInfo: {}
+      }
+    });
+    await tx.orderItems.createMany({
+      data: checkoutItems.map((item, index) => {
+        const itemDiscount = itemDiscounts[index] ?? new prismaNamespace_exports.Decimal(0);
+        return {
+          orderId: order.id,
+          variantId: item.variant.id,
+          description: item.variant.product.shortDescription,
+          categories: item.variant.product.categoryProducts.map((c) => c.category.name).join(", "),
+          productName: item.variant.product.name,
+          productSlug: item.variant.product.slug,
+          productImage: item.variant.image || item.variant.product.image,
+          sku: item.variant.sku,
+          variantName: [item.variant.color, item.variant.size].filter(Boolean).join(" / "),
+          quantity: item.quantity,
+          unitPrice: new prismaNamespace_exports.Decimal(
+            item.variant.salePrice ?? item.variant.price
+          ),
+          discountAmount: itemDiscount,
+          totalPrice: subtotalByItem[index].minus(itemDiscount)
+        };
+      })
+    });
+    if (coupon) {
+      await tx.couponUsages.create({
+        data: {
+          couponId: coupon.id,
+          orderId: order.id,
+          usedAt: /* @__PURE__ */ new Date(),
+          couponCode: coupon.code,
+          discountAmount: discount
+        }
+      });
+      await tx.coupons.update({
+        where: { id: coupon.id },
+        data: { usedCount: nextUsedCount ?? 1 }
+      });
+    }
+    await reserveOrderStockInTransaction(tx, {
+      orderId: order.id,
+      items: checkoutItems.map((i) => ({
+        variantId: i.variantId,
+        quantity: i.quantity
+      }))
+    });
+    return getOrderByIdInTransaction(tx, order.id);
+  }, {
+    maxWait: ORDER_TRANSACTION_MAX_WAIT_MS,
+    timeout: ORDER_TRANSACTION_TIMEOUT_MS
+  });
+};
+var placeOrderOnDB = async (userId, payload) => {
+  const ownerId = requireUserId3(userId);
+  return prisma.$transaction(async (tx) => {
+    const user = await getActiveCustomer(tx, ownerId);
+    const cartId = await lockCartForUser(tx, ownerId);
+    if (payload.source === "CART" && !cartId) {
+      throw new appError_default(httpStatus34.NOT_FOUND, "Cart not found.");
+    }
+    const checkoutVariantSelect = {
+      id: true,
+      sku: true,
+      color: true,
+      size: true,
+      price: true,
+      salePrice: true,
+      image: true,
+      status: true,
+      isDeleted: true,
+      product: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          shortDescription: true,
+          image: true,
+          status: true,
+          isDeleted: true,
+          categoryProducts: {
+            select: { category: { select: { name: true } } }
+          }
+        }
+      }
+    };
+    let checkoutItems;
+    if (payload.source === "CART") {
+      if (!cartId) {
+        throw new appError_default(httpStatus34.NOT_FOUND, "Cart not found.");
+      }
+      checkoutItems = await tx.cartItems.findMany({
+        where: { cartId },
+        orderBy: { variantId: "asc" },
+        select: {
+          variantId: true,
+          quantity: true,
+          variant: { select: checkoutVariantSelect }
+        }
+      });
+    } else {
+      if (!payload.items?.length) {
+        throw new appError_default(
+          httpStatus34.BAD_REQUEST,
+          "At least one checkout item is required."
+        );
+      }
+      const variants = await tx.productVariants.findMany({
+        where: { id: { in: payload.items.map((item) => item.variantId) } },
+        select: checkoutVariantSelect
+      });
+      const variantsById = new Map(
+        variants.map((variant) => [variant.id, variant])
+      );
+      checkoutItems = payload.items.map((item) => {
+        const variant = variantsById.get(item.variantId);
+        if (!variant) {
+          throw new appError_default(
+            httpStatus34.NOT_FOUND,
+            `Product variant ${item.variantId} was not found.`
+          );
+        }
+        return {
+          variantId: item.variantId,
+          quantity: item.quantity,
+          variant
+        };
+      });
+    }
+    if (!checkoutItems.length) {
+      throw new appError_default(httpStatus34.CONFLICT, "Your cart is empty.");
+    }
+    for (const item of checkoutItems) {
+      if (item.variant.status !== "ACTIVE" || item.variant.isDeleted || item.variant.product.status !== "ACTIVE" || item.variant.product.isDeleted) {
+        throw new appError_default(
+          httpStatus34.CONFLICT,
+          `Product variant ${item.variant.sku} is no longer available.`
+        );
+      }
+      if (item.quantity <= 0) {
+        throw new appError_default(
+          httpStatus34.CONFLICT,
+          `Cart quantity for ${item.variant.sku} is invalid.`
+        );
+      }
+      if (new prismaNamespace_exports.Decimal(
+        item.variant.salePrice ?? item.variant.price
+      ).isNegative()) {
+        throw new appError_default(
+          httpStatus34.CONFLICT,
+          `Product variant ${item.variant.sku} has an invalid price.`
+        );
+      }
+    }
+    const subtotalByItem = checkoutItems.map(
+      (item) => new prismaNamespace_exports.Decimal(item.variant.salePrice ?? item.variant.price).mul(
+        item.quantity
+      )
+    );
+    const subtotal = subtotalByItem.reduce(
+      (total, line) => total.plus(line),
+      new prismaNamespace_exports.Decimal(0)
+    );
+    if (subtotal.lessThan(0) || subtotal.greaterThan(ORDER_MAX_TOTAL)) {
+      throw new appError_default(
+        httpStatus34.BAD_REQUEST,
+        "Order subtotal exceeds the supported amount."
+      );
+    }
+    const { coupon, discount, nextUsedCount } = await calculateCouponDiscount(
+      tx,
+      ownerId,
+      subtotal,
+      payload.couponCode
+    );
+    const itemDiscounts = allocateItemDiscounts(
+      subtotalByItem,
+      discount,
+      subtotal
+    );
+    const shippingCost = new prismaNamespace_exports.Decimal(0);
+    const taxAmount = new prismaNamespace_exports.Decimal(0);
+    const totalAmount = subtotal.minus(discount).plus(shippingCost).plus(taxAmount).toDecimalPlaces(2);
+    if (totalAmount.greaterThan(ORDER_MAX_TOTAL)) {
+      throw new appError_default(
+        httpStatus34.BAD_REQUEST,
+        "Order total exceeds the supported amount."
+      );
+    }
+    const address = await makeAddressSnapshot(tx, ownerId, payload);
+    const orderNumber = await generateOrderNumber(tx);
+    const order = await tx.orders.create({
+      data: {
+        orderNumber,
+        userId: user.id,
+        customerName: user.name,
+        customerEmail: user.email,
+        customerPhone: user.phone?.trim() || address.phone,
+        status: "PENDING",
+        subtotal,
+        discountAmount: discount,
+        shippingCost,
+        taxAmount,
+        totalAmount,
+        ...payload.customerNote !== void 0 && {
+          customerNote: payload.customerNote
+        }
+      }
+    });
+    await tx.orderAddresses.create({
+      data: { orderId: order.id, ...address }
+    });
+    await tx.shippings.create({
+      data: { orderId: order.id, status: "PENDING" }
+    });
+    await tx.payments.create({
+      data: {
+        orderId: order.id,
+        method: payload.paymentMethod,
+        status: "PENDING",
+        amount: totalAmount,
+        currency: "BDT",
+        gatewayInfo: {}
+      }
+    });
+    await tx.orderItems.createMany({
+      data: checkoutItems.map((item, index) => {
+        const variant = item.variant;
+        const product = variant.product;
+        const variantName = [variant.color, variant.size].filter(Boolean).join(" / ") || variant.sku;
+        const categories = product.categoryProducts.map(({ category }) => category.name).join(", ");
+        const itemDiscount = itemDiscounts[index] ?? new prismaNamespace_exports.Decimal(0);
+        return {
+          orderId: order.id,
+          variantId: variant.id,
+          description: product.shortDescription,
+          categories,
+          productName: product.name,
+          productSlug: product.slug,
+          productImage: variant.image || product.image,
+          sku: variant.sku,
+          variantName: variantName.slice(0, 100),
+          quantity: item.quantity,
+          unitPrice: new prismaNamespace_exports.Decimal(variant.salePrice ?? variant.price),
+          discountAmount: itemDiscount,
+          totalPrice: subtotalByItem[index].minus(itemDiscount)
+        };
+      })
+    });
+    if (coupon) {
+      await tx.couponUsages.create({
+        data: {
+          couponId: coupon.id,
+          userId: ownerId,
+          orderId: order.id,
+          usedAt: /* @__PURE__ */ new Date(),
+          couponCode: coupon.code,
+          discountAmount: discount
+        }
+      });
+      await tx.coupons.update({
+        where: { id: coupon.id },
+        data: { usedCount: nextUsedCount ?? 1 }
+      });
+    }
+    await reserveOrderStockInTransaction(tx, {
+      orderId: order.id,
+      performedById: ownerId,
+      items: checkoutItems.map(({ variantId, quantity: quantity2 }) => ({
+        variantId,
+        quantity: quantity2
+      }))
+    });
+    if (payload.source === "CART" && cartId) {
+      await tx.cartItems.deleteMany({ where: { cartId } });
+      await tx.carts.update({
+        where: { id: cartId },
+        data: { totalAmount: new prismaNamespace_exports.Decimal(0) }
+      });
+    } else if (payload.source === "CHECKOUT" && cartId) {
+      const purchasedQuantities = new Map(
+        checkoutItems.map((item) => [item.variantId, item.quantity])
+      );
+      const selectedCartItems = await tx.cartItems.findMany({
+        where: {
+          cartId,
+          variantId: { in: checkoutItems.map((item) => item.variantId) }
+        },
+        select: { id: true, variantId: true, quantity: true }
+      });
+      const cartItemIdsToDelete = [];
+      const cartItemUpdates = [];
+      for (const cartItem of selectedCartItems) {
+        const purchasedQuantity = purchasedQuantities.get(cartItem.variantId);
+        if (purchasedQuantity === void 0) continue;
+        const remainingQuantity = cartItem.quantity - purchasedQuantity;
+        if (remainingQuantity > 0) {
+          cartItemUpdates.push({
+            id: cartItem.id,
+            quantity: remainingQuantity
+          });
+        } else {
+          cartItemIdsToDelete.push(cartItem.id);
+        }
+      }
+      if (cartItemIdsToDelete.length) {
+        await tx.cartItems.deleteMany({
+          where: { id: { in: cartItemIdsToDelete } }
+        });
+      }
+      for (const item of cartItemUpdates) {
+        await tx.cartItems.update({
+          where: { id: item.id },
+          data: { quantity: item.quantity }
+        });
+      }
+      await recalculateCartTotal(tx, cartId);
+    }
+    return getOrderByIdInTransaction(tx, order.id);
+  }, {
+    maxWait: ORDER_TRANSACTION_MAX_WAIT_MS,
+    timeout: ORDER_TRANSACTION_TIMEOUT_MS
+  });
+};
+var getOrderByIdInTransaction = (tx, id) => tx.orders.findUniqueOrThrow({
+  where: { id },
+  include: orderDetailInclude
+});
+var listOrders = async (query, userId, ownOrdersOnly = false) => {
+  const where = {
+    ...ownOrdersOnly && userId ? { userId } : {},
+    ...query.userId && !ownOrdersOnly ? { userId: query.userId } : {},
+    ...query.status && { status: query.status },
+    ...query.searchTerm && {
+      OR: [
+        {
+          orderNumber: {
+            contains: query.searchTerm,
+            mode: "insensitive"
+          }
+        },
+        {
+          customerName: {
+            contains: query.searchTerm,
+            mode: "insensitive"
+          }
+        },
+        {
+          customerEmail: {
+            contains: query.searchTerm,
+            mode: "insensitive"
+          }
+        },
+        {
+          customerPhone: {
+            contains: query.searchTerm,
+            mode: "insensitive"
+          }
+        }
+      ]
+    },
+    ...query.createdAtFrom || query.createdAtTo ? {
+      createdAt: {
+        ...query.createdAtFrom && { gte: new Date(query.createdAtFrom) },
+        ...query.createdAtTo && { lte: new Date(query.createdAtTo) }
+      }
+    } : {}
+  };
+  const [result, total] = await Promise.all([
+    prisma.orders.findMany({
+      where,
+      include: orderDetailInclude,
+      orderBy: { [query.sortBy]: query.sortOrder },
+      skip: (query.page - 1) * query.limit,
+      take: query.limit
+    }),
+    prisma.orders.count({ where })
+  ]);
+  return {
+    result,
+    meta: {
+      total,
+      page: query.page,
+      limit: query.limit,
+      totalPages: Math.ceil(total / query.limit)
+    }
+  };
+};
+var getMyOrdersFromDB = async (userId, query) => listOrders(query, requireUserId3(userId), true);
+var getAllOrdersFromDB = async (query) => listOrders(query);
+var getMyOrderDetailsFromDB = async (userId, id) => {
+  const order = await prisma.orders.findFirst({
+    where: { id, userId: requireUserId3(userId) },
+    include: orderDetailInclude
+  });
+  if (!order) throw new appError_default(httpStatus34.NOT_FOUND, "Order not found.");
+  return order;
+};
+var getMyOrderByNumberFromDB = async (userId, orderNumber) => {
+  const order = await prisma.orders.findFirst({
+    where: { orderNumber, userId: requireUserId3(userId) },
+    include: orderDetailInclude
+  });
+  if (!order) throw new appError_default(httpStatus34.NOT_FOUND, "Order not found.");
+  return order;
+};
+var getGuestOrderDetailsFromDB = async (payload) => {
+  const order = await prisma.orders.findFirst({
+    where: {
+      userId: null,
+      orderNumber: payload.orderNumber,
+      customerEmail: {
+        equals: payload.customerEmail,
+        mode: "insensitive"
+      }
+    },
+    include: orderDetailInclude
+  });
+  if (!order) {
+    throw new appError_default(httpStatus34.NOT_FOUND, "Order not found.");
+  }
+  return order;
+};
+var getOrderDetailsFromDB = (id) => getOrderById(id);
+var getOrderByNumberFromDB = (orderNumber) => getOrderByNumber(orderNumber);
+var getOrderDetailsForActorFromDB = async (userId, id) => {
+  const actor = await getActiveActor(userId);
+  if (actor.role === "CUSTOMER") {
+    return getMyOrderDetailsFromDB(actor.id, id);
+  }
+  if (actor.role === "ADMIN" || actor.role === "SUPER_ADMIN") {
+    return getOrderDetailsFromDB(id);
+  }
+  throw new appError_default(httpStatus34.FORBIDDEN, "You cannot access this order.");
+};
+var getOrderByNumberForActorFromDB = async (userId, orderNumber) => {
+  const actor = await getActiveActor(userId);
+  if (actor.role === "CUSTOMER") {
+    return getMyOrderByNumberFromDB(actor.id, orderNumber);
+  }
+  if (actor.role === "ADMIN" || actor.role === "SUPER_ADMIN") {
+    return getOrderByNumberFromDB(orderNumber);
+  }
+  throw new appError_default(httpStatus34.FORBIDDEN, "You cannot access this order.");
+};
+var updateOrderOnDB = async (userId, id, payload) => {
+  const performerId = requireUserId3(userId);
+  return prisma.$transaction(async (tx) => {
+    await ensureOrderManager(tx, performerId);
+    const order = await lockOrder(tx, id);
+    if (order.status !== "PENDING" && order.status !== "CONFIRMED") {
+      throw new appError_default(
+        httpStatus34.CONFLICT,
+        "Order information can only be updated before processing."
+      );
+    }
+    await tx.orders.update({
+      where: { id },
+      data: {
+        ...payload.customerName !== void 0 && {
+          customerName: payload.customerName
+        },
+        ...payload.customerEmail !== void 0 && {
+          customerEmail: payload.customerEmail
+        },
+        ...payload.customerPhone !== void 0 && {
+          customerPhone: payload.customerPhone
+        },
+        ...payload.customerNote !== void 0 && {
+          customerNote: payload.customerNote
+        },
+        ...payload.adminNote !== void 0 && {
+          adminNote: payload.adminNote
+        }
+      }
+    });
+    return getOrderByIdInTransaction(tx, id);
+  });
+};
+var updateOrderStatusOnDB = async (userId, id, status) => {
+  const performerId = requireUserId3(userId);
+  return prisma.$transaction(async (tx) => {
+    await ensureOrderManager(tx, performerId);
+    const order = await lockOrder(tx, id);
+    await applyStatusTransition(tx, order, performerId, status);
+    return getOrderByIdInTransaction(tx, id);
+  }, {
+    maxWait: ORDER_TRANSACTION_MAX_WAIT_MS,
+    timeout: ORDER_TRANSACTION_TIMEOUT_MS
+  });
+};
+var confirmOrderOnDB = (userId, id) => updateOrderStatusOnDB(userId, id, "CONFIRMED");
+var cancelMyOrderOnDB = async (userId, id) => {
+  const ownerId = requireUserId3(userId);
+  return prisma.$transaction(async (tx) => {
+    const order = await lockOrder(tx, id);
+    if (order.userId !== ownerId) {
+      throw new appError_default(httpStatus34.NOT_FOUND, "Order not found.");
+    }
+    await applyStatusTransition(tx, order, ownerId, "CANCELLED");
+    return getOrderByIdInTransaction(tx, id);
+  }, {
+    maxWait: ORDER_TRANSACTION_MAX_WAIT_MS,
+    timeout: ORDER_TRANSACTION_TIMEOUT_MS
+  });
+};
+var cancelOrderOnDB = async (userId, id) => updateOrderStatusOnDB(userId, id, "CANCELLED");
+var cancelOrderForActorOnDB = async (userId, id) => {
+  const actor = await getActiveActor(userId);
+  if (actor.role === "CUSTOMER") {
+    return cancelMyOrderOnDB(actor.id, id);
+  }
+  if (actor.role === "ADMIN" || actor.role === "SUPER_ADMIN") {
+    return cancelOrderOnDB(actor.id, id);
+  }
+  throw new appError_default(httpStatus34.FORBIDDEN, "You cannot cancel this order.");
+};
+var deleteOrderFromDB = async (userId, id) => {
+  const performerId = requireUserId3(userId);
+  return prisma.$transaction(async (tx) => {
+    await ensureOrderManager(tx, performerId);
+    const order = await lockOrder(tx, id);
+    const [
+      itemCount,
+      stockOperationCount,
+      paymentCount,
+      shippingCount,
+      refundCount,
+      couponUsageCount
+    ] = await Promise.all([
+      tx.orderItems.count({ where: { orderId: id } }),
+      tx.stockOperations.count({ where: { orderId: id } }),
+      tx.payments.count({ where: { orderId: id } }),
+      tx.shippings.count({ where: { orderId: id } }),
+      tx.refunds.count({ where: { orderId: id } }),
+      tx.couponUsages.count({ where: { orderId: id } })
+    ]);
+    if (order.status !== "PENDING" || itemCount > 0 || stockOperationCount > 0) {
+      throw new appError_default(
+        httpStatus34.CONFLICT,
+        "Placed or processed orders cannot be deleted; cancel the order instead."
+      );
+    }
+    if (paymentCount > 0 || shippingCount > 0 || refundCount > 0 || couponUsageCount > 0) {
+      throw new appError_default(
+        httpStatus34.CONFLICT,
+        "Orders with payment, shipping, refund, or coupon history cannot be deleted."
+      );
+    }
+    await tx.orders.delete({ where: { id } });
+    return { id, deleted: true };
+  });
+};
+var OrderServices = {
+  placeGuestOrderOnDB,
+  placeOrderOnDB,
+  getGuestOrderDetailsFromDB,
+  getMyOrdersFromDB,
+  getMyOrderDetailsFromDB,
+  getMyOrderByNumberFromDB,
+  cancelMyOrderOnDB,
+  getAllOrdersFromDB,
+  getOrderDetailsFromDB,
+  getOrderByNumberFromDB,
+  getOrderDetailsForActorFromDB,
+  getOrderByNumberForActorFromDB,
+  updateOrderOnDB,
+  updateOrderStatusOnDB,
+  confirmOrderOnDB,
+  cancelOrderOnDB,
+  cancelOrderForActorOnDB,
+  deleteOrderFromDB
+};
+
+// src/modules/order/order.controller.ts
+var getRouteParam6 = (req, name) => {
+  const value = req.params[name];
+  if (typeof value !== "string") {
+    throw new appError_default(httpStatus35.BAD_REQUEST, `Invalid ${name}.`);
+  }
+  return value;
+};
+var placeOrder = catchAsync_default(async (req, res) => {
+  const result = await OrderServices.placeOrderOnDB(
+    req.user?.id,
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order placed successfully.",
+    statusCode: httpStatus35.CREATED,
+    data: result
+  });
+});
+var placeGuestOrder = catchAsync_default(async (req, res) => {
+  const result = await OrderServices.placeGuestOrderOnDB(
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Guest order placed successfully.",
+    statusCode: httpStatus35.CREATED,
+    data: result
+  });
+});
+var getGuestOrderDetails = catchAsync_default(
+  async (req, res) => {
+    const result = await OrderServices.getGuestOrderDetailsFromDB(
+      req.body
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Guest order retrieved successfully.",
+      statusCode: httpStatus35.OK,
+      data: result
+    });
+  }
+);
+var getMyOrders = catchAsync_default(async (req, res) => {
+  const result = await OrderServices.getMyOrdersFromDB(
+    req.user?.id,
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Your orders retrieved successfully.",
+    statusCode: httpStatus35.OK,
+    data: result
+  });
+});
+var getOrders = catchAsync_default(async (req, res) => {
+  const query = req.query;
+  const result = req.user?.role === "CUSTOMER" ? await OrderServices.getMyOrdersFromDB(req.user?.id, query) : await OrderServices.getAllOrdersFromDB(query);
+  sendResponse(res, {
+    success: true,
+    message: "Orders retrieved successfully.",
+    statusCode: httpStatus35.OK,
+    data: result
+  });
+});
+var getMyOrderDetails = catchAsync_default(async (req, res) => {
+  const result = await OrderServices.getMyOrderDetailsFromDB(
+    req.user?.id,
+    getRouteParam6(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order retrieved successfully.",
+    statusCode: httpStatus35.OK,
+    data: result
+  });
+});
+var getMyOrderByNumber = catchAsync_default(async (req, res) => {
+  const result = await OrderServices.getMyOrderByNumberFromDB(
+    req.user?.id,
+    getRouteParam6(req, "orderNumber")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order retrieved successfully.",
+    statusCode: httpStatus35.OK,
+    data: result
+  });
+});
+var cancelMyOrder = catchAsync_default(async (req, res) => {
+  const result = await OrderServices.cancelMyOrderOnDB(
+    req.user?.id,
+    getRouteParam6(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order cancelled successfully.",
+    statusCode: httpStatus35.OK,
+    data: result
+  });
+});
+var getAllOrders = catchAsync_default(async (req, res) => {
+  const result = await OrderServices.getAllOrdersFromDB(
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Orders retrieved successfully.",
+    statusCode: httpStatus35.OK,
+    data: result
+  });
+});
+var getOrderDetails = catchAsync_default(async (req, res) => {
+  const result = await OrderServices.getOrderDetailsForActorFromDB(
+    req.user?.id,
+    getRouteParam6(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order retrieved successfully.",
+    statusCode: httpStatus35.OK,
+    data: result
+  });
+});
+var getOrderByNumber2 = catchAsync_default(async (req, res) => {
+  const result = await OrderServices.getOrderByNumberForActorFromDB(
+    req.user?.id,
+    getRouteParam6(req, "orderNumber")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order retrieved successfully.",
+    statusCode: httpStatus35.OK,
+    data: result
+  });
+});
+var updateOrder = catchAsync_default(async (req, res) => {
+  const result = await OrderServices.updateOrderOnDB(
+    req.user?.id,
+    getRouteParam6(req, "id"),
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order updated successfully.",
+    statusCode: httpStatus35.OK,
+    data: result
+  });
+});
+var updateOrderStatus = catchAsync_default(async (req, res) => {
+  const { status } = req.body;
+  const result = await OrderServices.updateOrderStatusOnDB(
+    req.user?.id,
+    getRouteParam6(req, "id"),
+    status
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order status updated successfully.",
+    statusCode: httpStatus35.OK,
+    data: result
+  });
+});
+var confirmOrder = catchAsync_default(async (req, res) => {
+  const result = await OrderServices.confirmOrderOnDB(
+    req.user?.id,
+    getRouteParam6(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order confirmed successfully.",
+    statusCode: httpStatus35.OK,
+    data: result
+  });
+});
+var cancelOrder = catchAsync_default(async (req, res) => {
+  const result = await OrderServices.cancelOrderForActorOnDB(
+    req.user?.id,
+    getRouteParam6(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order cancelled successfully.",
+    statusCode: httpStatus35.OK,
+    data: result
+  });
+});
+var deleteOrder = catchAsync_default(async (req, res) => {
+  const result = await OrderServices.deleteOrderFromDB(
+    req.user?.id,
+    getRouteParam6(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order deleted successfully.",
+    statusCode: httpStatus35.OK,
+    data: result
+  });
+});
+var OrderController = {
+  placeOrder,
+  placeGuestOrder,
+  getGuestOrderDetails,
+  getOrders,
+  getMyOrders,
+  getMyOrderDetails,
+  getMyOrderByNumber,
+  cancelMyOrder,
+  getAllOrders,
+  getOrderDetails,
+  getOrderByNumber: getOrderByNumber2,
+  updateOrder,
+  updateOrderStatus,
+  confirmOrder,
+  cancelOrder,
+  deleteOrder
+};
+
+// src/modules/orderItem/orderItem.controller.ts
+import httpStatus37 from "http-status";
+
+// src/modules/orderItem/orderItem.service.ts
+import httpStatus36 from "http-status";
+var orderItemInclude = {
+  order: {
+    select: {
+      id: true,
+      orderNumber: true,
+      userId: true,
+      status: true,
+      createdAt: true
+    }
+  },
+  variant: {
+    select: {
+      id: true,
+      sku: true,
+      color: true,
+      size: true,
+      product: { select: { id: true, name: true, slug: true } }
+    }
+  }
+};
+var requireUserId4 = (userId) => {
+  if (!userId) {
+    throw new appError_default(httpStatus36.UNAUTHORIZED, "Authentication is required.");
+  }
+  return userId;
+};
+var ensureOrderExists = async (orderId) => {
+  const order = await prisma.orders.findUnique({
+    where: { id: orderId },
+    select: { id: true }
+  });
+  if (!order) throw new appError_default(httpStatus36.NOT_FOUND, "Order not found.");
+};
+var getWhere = (query, userId) => ({
+  ...query.orderId && { orderId: query.orderId },
+  ...query.variantId && { variantId: query.variantId },
+  ...query.orderStatus || userId ? {
+    order: {
+      is: {
+        ...query.orderStatus && { status: query.orderStatus },
+        ...userId && { userId }
+      }
+    }
+  } : {},
+  ...query.createdAtFrom || query.createdAtTo ? {
+    createdAt: {
+      ...query.createdAtFrom && { gte: new Date(query.createdAtFrom) },
+      ...query.createdAtTo && { lte: new Date(query.createdAtTo) }
+    }
+  } : {},
+  ...query.searchTerm && {
+    OR: [
+      { productName: { contains: query.searchTerm, mode: "insensitive" } },
+      { productSlug: { contains: query.searchTerm, mode: "insensitive" } },
+      { sku: { contains: query.searchTerm, mode: "insensitive" } },
+      { variantName: { contains: query.searchTerm, mode: "insensitive" } },
+      {
+        order: {
+          is: {
+            orderNumber: {
+              contains: query.searchTerm,
+              mode: "insensitive"
+            }
+          }
+        }
+      }
+    ]
+  }
+});
+var listItems = async (query, userId) => {
+  const where = getWhere(query, userId);
+  const [result, total] = await Promise.all([
+    prisma.orderItems.findMany({
+      where,
+      include: orderItemInclude,
+      orderBy: { [query.sortBy]: query.sortOrder },
+      skip: (query.page - 1) * query.limit,
+      take: query.limit
+    }),
+    prisma.orderItems.count({ where })
+  ]);
+  return {
+    result,
+    meta: {
+      total,
+      page: query.page,
+      limit: query.limit,
+      totalPages: Math.ceil(total / query.limit)
+    }
+  };
+};
+var getMyOrderItemsFromDB = async (userId, orderId, query) => {
+  const ownerId = requireUserId4(userId);
+  const order = await prisma.orders.findFirst({
+    where: { id: orderId, userId: ownerId },
+    select: { id: true }
+  });
+  if (!order) throw new appError_default(httpStatus36.NOT_FOUND, "Order not found.");
+  return listItems({ ...query, orderId }, ownerId);
+};
+var getAllOrderItemsFromDB = (query) => listItems(query);
+var getOrderItemsByOrderIdFromDB = async (orderId, query) => {
+  await ensureOrderExists(orderId);
+  return listItems({ ...query, orderId });
+};
+var getMyOrderItemDetailsFromDB = async (userId, id) => {
+  const item = await prisma.orderItems.findFirst({
+    where: {
+      id,
+      order: { is: { userId: requireUserId4(userId) } }
+    },
+    include: orderItemInclude
+  });
+  if (!item) throw new appError_default(httpStatus36.NOT_FOUND, "Order item not found.");
+  return item;
+};
+var getOrderItemByIdFromDB = async (id) => {
+  const item = await prisma.orderItems.findUnique({
+    where: { id },
+    include: orderItemInclude
+  });
+  if (!item) throw new appError_default(httpStatus36.NOT_FOUND, "Order item not found.");
+  return item;
+};
+var OrderItemServices = {
+  getMyOrderItemsFromDB,
+  getAllOrderItemsFromDB,
+  getOrderItemsByOrderIdFromDB,
+  getMyOrderItemDetailsFromDB,
+  getOrderItemByIdFromDB
+};
+
+// src/modules/orderItem/orderItem.controller.ts
+var getRouteParam7 = (req, name) => {
+  const value = req.params[name];
+  if (typeof value !== "string") {
+    throw new appError_default(httpStatus37.BAD_REQUEST, `Invalid ${name}.`);
+  }
+  return value;
+};
+var getMyOrderItems = catchAsync_default(async (req, res) => {
+  const result = await OrderItemServices.getMyOrderItemsFromDB(
+    req.user?.id,
+    getRouteParam7(req, "orderId"),
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Your order items retrieved successfully.",
+    statusCode: httpStatus37.OK,
+    data: result
+  });
+});
+var getMyOrderItemDetails = catchAsync_default(
+  async (req, res) => {
+    const result = await OrderItemServices.getMyOrderItemDetailsFromDB(
+      req.user?.id,
+      getRouteParam7(req, "id")
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Order item retrieved successfully.",
+      statusCode: httpStatus37.OK,
+      data: result
+    });
+  }
+);
+var getAllOrderItems = catchAsync_default(async (req, res) => {
+  const result = await OrderItemServices.getAllOrderItemsFromDB(
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order items retrieved successfully.",
+    statusCode: httpStatus37.OK,
+    data: result
+  });
+});
+var getOrderItemsByOrderId = catchAsync_default(
+  async (req, res) => {
+    const orderId = getRouteParam7(req, "orderId");
+    const query = req.query;
+    const result = req.user?.role === "CUSTOMER" ? await OrderItemServices.getMyOrderItemsFromDB(
+      req.user?.id,
+      orderId,
+      query
+    ) : await OrderItemServices.getOrderItemsByOrderIdFromDB(orderId, query);
+    sendResponse(res, {
+      success: true,
+      message: "Order items retrieved successfully.",
+      statusCode: httpStatus37.OK,
+      data: result
+    });
+  }
+);
+var getOrderItemDetails = catchAsync_default(async (req, res) => {
+  const result = await OrderItemServices.getOrderItemByIdFromDB(
+    getRouteParam7(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order item retrieved successfully.",
+    statusCode: httpStatus37.OK,
+    data: result
+  });
+});
+var OrderItemController = {
+  getMyOrderItems,
+  getMyOrderItemDetails,
+  getAllOrderItems,
+  getOrderItemsByOrderId,
+  getOrderItemDetails
+};
+
+// src/modules/orderAddress/orderAddress.controller.ts
+import httpStatus39 from "http-status";
+
+// src/modules/orderAddress/orderAddress.service.ts
+import httpStatus38 from "http-status";
+var orderAddressInclude = {
+  order: {
+    select: {
+      id: true,
+      orderNumber: true,
+      userId: true,
+      status: true,
+      createdAt: true
+    }
+  }
+};
+var requireUserId5 = (userId) => {
+  if (!userId) {
+    throw new appError_default(httpStatus38.UNAUTHORIZED, "Authentication is required.");
+  }
+  return userId;
+};
+var getWhere2 = (query) => ({
+  ...query.orderId && { orderId: query.orderId },
+  ...query.city && {
+    city: { contains: query.city, mode: "insensitive" }
+  },
+  ...query.district && {
+    district: { contains: query.district, mode: "insensitive" }
+  },
+  ...query.country && {
+    country: { contains: query.country, mode: "insensitive" }
+  },
+  ...query.createdAtFrom || query.createdAtTo ? {
+    createdAt: {
+      ...query.createdAtFrom && { gte: new Date(query.createdAtFrom) },
+      ...query.createdAtTo && { lte: new Date(query.createdAtTo) }
+    }
+  } : {},
+  ...query.searchTerm && {
+    OR: [
+      { name: { contains: query.searchTerm, mode: "insensitive" } },
+      { phone: { contains: query.searchTerm, mode: "insensitive" } },
+      { addressLine: { contains: query.searchTerm, mode: "insensitive" } },
+      { city: { contains: query.searchTerm, mode: "insensitive" } },
+      { district: { contains: query.searchTerm, mode: "insensitive" } },
+      {
+        order: {
+          is: {
+            orderNumber: {
+              contains: query.searchTerm,
+              mode: "insensitive"
+            }
+          }
+        }
+      }
+    ]
+  }
+});
+var getAllOrderAddressesFromDB = async (query) => {
+  const where = getWhere2(query);
+  const [result, total] = await Promise.all([
+    prisma.orderAddresses.findMany({
+      where,
+      include: orderAddressInclude,
+      orderBy: { [query.sortBy]: query.sortOrder },
+      skip: (query.page - 1) * query.limit,
+      take: query.limit
+    }),
+    prisma.orderAddresses.count({ where })
+  ]);
+  return {
+    result,
+    meta: {
+      total,
+      page: query.page,
+      limit: query.limit,
+      totalPages: Math.ceil(total / query.limit)
+    }
+  };
+};
+var getMyOrderAddressFromDB = async (userId, orderId) => {
+  const address = await prisma.orderAddresses.findFirst({
+    where: {
+      orderId,
+      order: { is: { userId: requireUserId5(userId) } }
+    },
+    include: orderAddressInclude
+  });
+  if (!address) {
+    throw new appError_default(httpStatus38.NOT_FOUND, "Order address not found.");
+  }
+  return address;
+};
+var getOrderAddressByIdFromDB = async (id) => {
+  const address = await prisma.orderAddresses.findUnique({
+    where: { id },
+    include: orderAddressInclude
+  });
+  if (!address) {
+    throw new appError_default(httpStatus38.NOT_FOUND, "Order address not found.");
+  }
+  return address;
+};
+var getOrderAddressByOrderIdFromDB = async (orderId) => {
+  const address = await prisma.orderAddresses.findUnique({
+    where: { orderId },
+    include: orderAddressInclude
+  });
+  if (!address) {
+    throw new appError_default(httpStatus38.NOT_FOUND, "Order address not found.");
+  }
+  return address;
+};
+var updateOrderAddressOnDB = async (userId, id, payload) => prisma.$transaction(async (tx) => {
+  if (!userId) {
+    throw new appError_default(httpStatus38.UNAUTHORIZED, "Authentication is required.");
+  }
+  const address = await tx.orderAddresses.findUnique({
+    where: { id },
+    include: { order: { select: { id: true, userId: true, status: true } } }
+  });
+  if (!address) throw new appError_default(httpStatus38.NOT_FOUND, "Order address not found.");
+  const actor = await tx.users.findUnique({
+    where: { id: userId },
+    select: { role: true }
+  });
+  const isManager = actor?.role === "ADMIN" || actor?.role === "SUPER_ADMIN";
+  if (!isManager && address.order.userId !== userId) {
+    throw new appError_default(httpStatus38.NOT_FOUND, "Order address not found.");
+  }
+  if (address.order.status !== "PENDING" && address.order.status !== "CONFIRMED") {
+    throw new appError_default(
+      httpStatus38.CONFLICT,
+      "Order address cannot be changed after shipment preparation."
+    );
+  }
+  return tx.orderAddresses.update({
+    where: { id },
+    data: payload
+  });
+});
+var OrderAddressServices = {
+  getAllOrderAddressesFromDB,
+  getMyOrderAddressFromDB,
+  getOrderAddressByIdFromDB,
+  getOrderAddressByOrderIdFromDB,
+  updateOrderAddressOnDB
+};
+
+// src/modules/orderAddress/orderAddress.controller.ts
+var getRouteParam8 = (req, name) => {
+  const value = req.params[name];
+  if (typeof value !== "string") {
+    throw new appError_default(httpStatus39.BAD_REQUEST, `Invalid ${name}.`);
+  }
+  return value;
+};
+var getAllOrderAddresses = catchAsync_default(
+  async (req, res) => {
+    const result = await OrderAddressServices.getAllOrderAddressesFromDB(
+      req.query
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Order addresses retrieved successfully.",
+      statusCode: httpStatus39.OK,
+      data: result
+    });
+  }
+);
+var getMyOrderAddress = catchAsync_default(async (req, res) => {
+  const result = await OrderAddressServices.getMyOrderAddressFromDB(
+    req.user?.id,
+    getRouteParam8(req, "orderId")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order address retrieved successfully.",
+    statusCode: httpStatus39.OK,
+    data: result
+  });
+});
+var getOrderAddressById = catchAsync_default(async (req, res) => {
+  const result = await OrderAddressServices.getOrderAddressByIdFromDB(
+    getRouteParam8(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order address retrieved successfully.",
+    statusCode: httpStatus39.OK,
+    data: result
+  });
+});
+var getOrderAddressByOrderId = catchAsync_default(
+  async (req, res) => {
+    const orderId = getRouteParam8(req, "orderId");
+    const result = req.user?.role === "CUSTOMER" ? await OrderAddressServices.getMyOrderAddressFromDB(
+      req.user?.id,
+      orderId
+    ) : await OrderAddressServices.getOrderAddressByOrderIdFromDB(orderId);
+    sendResponse(res, {
+      success: true,
+      message: "Order address retrieved successfully.",
+      statusCode: httpStatus39.OK,
+      data: result
+    });
+  }
+);
+var updateOrderAddress = catchAsync_default(async (req, res) => {
+  const result = await OrderAddressServices.updateOrderAddressOnDB(
+    req.user?.id,
+    getRouteParam8(req, "id"),
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Order address updated successfully.",
+    statusCode: httpStatus39.OK,
+    data: result
+  });
+});
+var OrderAddressController = {
+  getAllOrderAddresses,
+  getMyOrderAddress,
+  getOrderAddressById,
+  getOrderAddressByOrderId,
+  updateOrderAddress
+};
+
+// src/modules/order/order.validation.ts
+import { z as z19 } from "zod";
+var uuid3 = z19.string().uuid();
+var dateQuery3 = z19.string().datetime({ offset: true });
+var dateRange3 = (shape) => z19.object(shape).strict().refine(
+  (query) => {
+    const values = query;
+    const from = values["createdAtFrom"];
+    const to = values["createdAtTo"];
+    return typeof from !== "string" || typeof to !== "string" || new Date(from).getTime() <= new Date(to).getTime();
+  },
+  {
+    message: "createdAtFrom cannot exceed createdAtTo.",
+    path: ["createdAtTo"]
+  }
+);
+var orderAddressSnapshotSchema = z19.object({
+  name: z19.string().trim().min(1).max(50),
+  phone: z19.string().trim().min(1).max(15),
+  addressLine: z19.string().trim().min(1).max(100),
+  city: z19.string().trim().min(1).max(30),
+  district: z19.string().trim().min(1).max(30),
+  postalCode: z19.string().trim().max(15),
+  country: z19.string().trim().min(1).max(30),
+  landmark: z19.string().trim().max(500),
+  deliveryInstructions: z19.string().trim().max(200).nullable().optional()
+}).strict();
+var createOrderSchema = z19.object({
+  source: z19.enum(["CART", "CHECKOUT"]),
+  paymentMethod: z19.enum(["CASH_ON", "CARD", "MOBILE_BANKING"]).default("CASH_ON"),
+  addressId: uuid3.optional(),
+  shippingAddress: jsonParser(orderAddressSnapshotSchema.optional()),
+  items: jsonParser(
+    z19.array(
+      z19.object({
+        variantId: uuid3,
+        quantity: z19.coerce.number().int().positive().max(1e6)
+      }).strict()
+    ).min(1).max(100).refine(
+      (items) => new Set(items.map((item) => item.variantId)).size === items.length,
+      "A variant can only appear once in a checkout."
+    ).optional()
+  ),
+  couponCode: z19.string().trim().min(1).max(30).optional(),
+  customerNote: z19.string().trim().max(200).nullable().optional()
+}).strict().superRefine((payload, ctx) => {
+  if (Number(payload.addressId !== void 0) + Number(payload.shippingAddress !== void 0) !== 1) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Provide either addressId or shippingAddress, but not both.",
+      path: ["shippingAddress"]
+    });
+  }
+  if (payload.source === "CART" && payload.items !== void 0) {
+    ctx.addIssue({
+      code: "custom",
+      message: "items must not be provided when source is CART.",
+      path: ["items"]
+    });
+  }
+  if (payload.source === "CHECKOUT" && payload.items === void 0) {
+    ctx.addIssue({
+      code: "custom",
+      message: "items are required when source is CHECKOUT.",
+      path: ["items"]
+    });
+  }
+});
+var updateOrderSchema = z19.object({
+  customerName: z19.string().trim().min(1).max(50).optional(),
+  customerEmail: z19.string().trim().email().max(50).optional(),
+  customerPhone: z19.string().trim().min(1).max(15).optional(),
+  customerNote: z19.string().trim().max(200).nullable().optional(),
+  adminNote: z19.string().trim().max(200).nullable().optional()
+}).strict().refine((payload) => Object.keys(payload).length > 0, {
+  message: "Provide at least one permitted order field to update."
+});
+var updateOrderStatusSchema = z19.object({ status: z19.enum(OrderStatus) }).strict();
+var orderIdParamsSchema = z19.object({ id: uuid3 }).strict();
+var orderByIdParamsSchema = z19.object({ orderId: uuid3 }).strict();
+var orderNumberParamsSchema = z19.object({ orderNumber: z19.string().trim().min(1).max(15) }).strict();
+var getOrdersQuerySchema = dateRange3({
+  page: z19.coerce.number().int().min(ORDER_DEFAULT_PAGE).max(1e6).default(ORDER_DEFAULT_PAGE),
+  limit: z19.coerce.number().int().min(1).max(ORDER_MAX_LIMIT).default(ORDER_DEFAULT_LIMIT),
+  sortBy: z19.enum(ORDER_SORTABLE_FIELDS).default("createdAt"),
+  sortOrder: z19.enum(["asc", "desc"]).default("desc"),
+  searchTerm: z19.string().trim().max(100).optional(),
+  status: z19.enum(OrderStatus).optional(),
+  userId: uuid3.optional(),
+  createdAtFrom: dateQuery3.optional(),
+  createdAtTo: dateQuery3.optional()
+});
+var guestOrderSchema = createOrderSchema.extend({
+  customerName: z19.string().trim().min(1).max(50),
+  customerEmail: z19.string().trim().email().max(50),
+  customerPhone: z19.string().trim().min(1).max(15)
+}).superRefine((payload, ctx) => {
+  if (payload.source !== "CHECKOUT") {
+    ctx.addIssue({
+      code: "custom",
+      message: "Guest checkout requires source CHECKOUT.",
+      path: ["source"]
+    });
+  }
+  if (!payload.items?.length) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Guest checkout requires at least one item.",
+      path: ["items"]
+    });
+  }
+  if (payload.addressId !== void 0) {
+    ctx.addIssue({
+      code: "custom",
+      message: "Guest checkout cannot use a saved address.",
+      path: ["addressId"]
+    });
+  }
+  if (payload.shippingAddress === void 0) {
+    ctx.addIssue({
+      code: "custom",
+      message: "shippingAddress is required for guest checkout.",
+      path: ["shippingAddress"]
+    });
+  }
+});
+var guestOrderLookupSchema = z19.object({
+  orderNumber: z19.string().trim().min(1).max(15),
+  customerEmail: z19.string().trim().email().max(50)
+}).strict();
+
+// src/modules/orderItem/orderItem.validation.ts
+import { z as z20 } from "zod";
+
+// src/modules/orderItem/orderItem.consts.ts
+var ORDER_ITEM_DEFAULT_PAGE = 1;
+var ORDER_ITEM_DEFAULT_LIMIT = 10;
+var ORDER_ITEM_MAX_LIMIT = 100;
+var ORDER_ITEM_SORTABLE_FIELDS = [
+  "createdAt",
+  "updatedAt",
+  "productName",
+  "quantity",
+  "unitPrice",
+  "totalPrice"
+];
+
+// src/modules/orderItem/orderItem.validation.ts
+var uuid4 = z20.string().uuid();
+var dateQuery4 = z20.string().datetime({ offset: true });
+var dateRange4 = (shape) => z20.object(shape).strict().refine((query) => {
+  const values = query;
+  const from = values["createdAtFrom"];
+  const to = values["createdAtTo"];
+  return typeof from !== "string" || typeof to !== "string" || new Date(from).getTime() <= new Date(to).getTime();
+}, {
+  message: "createdAtFrom cannot exceed createdAtTo.",
+  path: ["createdAtTo"]
+});
+var orderItemIdParamsSchema = z20.object({ id: uuid4 }).strict();
+var orderItemsByOrderIdParamsSchema = z20.object({ orderId: uuid4 }).strict();
+var getOrderItemsQuerySchema = dateRange4({
+  page: z20.coerce.number().int().min(ORDER_ITEM_DEFAULT_PAGE).max(1e6).default(ORDER_ITEM_DEFAULT_PAGE),
+  limit: z20.coerce.number().int().min(1).max(ORDER_ITEM_MAX_LIMIT).default(ORDER_ITEM_DEFAULT_LIMIT),
+  sortBy: z20.enum(ORDER_ITEM_SORTABLE_FIELDS).default("createdAt"),
+  sortOrder: z20.enum(["asc", "desc"]).default("desc"),
+  searchTerm: z20.string().trim().max(100).optional(),
+  orderId: uuid4.optional(),
+  variantId: uuid4.optional(),
+  orderStatus: z20.enum(OrderStatus).optional(),
+  createdAtFrom: dateQuery4.optional(),
+  createdAtTo: dateQuery4.optional()
+});
+
+// src/modules/order/order.routes.ts
+var router16 = Router16();
+var customerOnly = auth(UserRoles.CUSTOMER);
+var adminOnly3 = auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN);
+var orderAccess = auth(
+  UserRoles.CUSTOMER,
+  UserRoles.ADMIN,
+  UserRoles.SUPER_ADMIN
+);
+router16.post(
+  "/guest-checkout",
+  uploadTextOnly(),
+  validateRequest_default({ body: guestOrderSchema }),
+  OrderController.placeGuestOrder
+);
+router16.post(
+  "/guest/lookup",
+  validateRequest_default({ body: guestOrderLookupSchema }),
+  OrderController.getGuestOrderDetails
+);
+router16.post(
+  "/",
+  customerOnly,
+  uploadTextOnly(),
+  validateRequest_default({ body: createOrderSchema }),
+  OrderController.placeOrder
+);
+router16.get(
+  "/my",
+  customerOnly,
+  validateRequest_default({ query: getOrdersQuerySchema }),
+  OrderController.getMyOrders
+);
+router16.get(
+  "/my/number/:orderNumber",
+  customerOnly,
+  validateRequest_default({ params: orderNumberParamsSchema }),
+  OrderController.getMyOrderByNumber
+);
+router16.get(
+  "/my/:id",
+  customerOnly,
+  validateRequest_default({ params: orderIdParamsSchema }),
+  OrderController.getMyOrderDetails
+);
+router16.patch(
+  "/my/:id/cancel",
+  customerOnly,
+  validateRequest_default({ params: orderIdParamsSchema }),
+  OrderController.cancelMyOrder
+);
+router16.get(
+  "/",
+  orderAccess,
+  validateRequest_default({ query: getOrdersQuerySchema }),
+  OrderController.getOrders
+);
+router16.get(
+  "/number/:orderNumber",
+  orderAccess,
+  validateRequest_default({ params: orderNumberParamsSchema }),
+  OrderController.getOrderByNumber
+);
+router16.get(
+  "/:orderId/items",
+  orderAccess,
+  validateRequest_default({
+    params: orderItemsByOrderIdParamsSchema,
+    query: getOrderItemsQuerySchema
+  }),
+  OrderItemController.getOrderItemsByOrderId
+);
+router16.get(
+  "/:orderId/address",
+  orderAccess,
+  validateRequest_default({ params: orderByIdParamsSchema }),
+  OrderAddressController.getOrderAddressByOrderId
+);
+router16.get(
+  "/:id",
+  orderAccess,
+  validateRequest_default({ params: orderIdParamsSchema }),
+  OrderController.getOrderDetails
+);
+router16.patch(
+  "/:id/update",
+  adminOnly3,
+  uploadTextOnly(),
+  validateRequest_default({
+    params: orderIdParamsSchema,
+    body: updateOrderSchema
+  }),
+  OrderController.updateOrder
+);
+router16.patch(
+  "/:id/status",
+  adminOnly3,
+  uploadTextOnly(),
+  validateRequest_default({
+    params: orderIdParamsSchema,
+    body: updateOrderStatusSchema
+  }),
+  OrderController.updateOrderStatus
+);
+router16.patch(
+  "/:id/confirm",
+  adminOnly3,
+  validateRequest_default({ params: orderIdParamsSchema }),
+  OrderController.confirmOrder
+);
+router16.patch(
+  "/:id/cancel",
+  orderAccess,
+  validateRequest_default({ params: orderIdParamsSchema }),
+  OrderController.cancelOrder
+);
+router16.delete(
+  "/:id",
+  adminOnly3,
+  validateRequest_default({ params: orderIdParamsSchema }),
+  OrderController.deleteOrder
+);
+var orderRoutes = router16;
+
+// src/modules/orderItem/orderItem.routes.ts
+import { Router as Router17 } from "express";
+var router17 = Router17();
+var customerOnly2 = auth(UserRoles.CUSTOMER);
+var adminOnly4 = auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN);
+router17.get(
+  "/my/order/:orderId",
+  customerOnly2,
+  validateRequest_default({
+    params: orderItemsByOrderIdParamsSchema,
+    query: getOrderItemsQuerySchema
+  }),
+  OrderItemController.getMyOrderItems
+);
+router17.get(
+  "/my/:id",
+  customerOnly2,
+  validateRequest_default({ params: orderItemIdParamsSchema }),
+  OrderItemController.getMyOrderItemDetails
+);
+router17.get(
+  "/",
+  adminOnly4,
+  validateRequest_default({ query: getOrderItemsQuerySchema }),
+  OrderItemController.getAllOrderItems
+);
+router17.get(
+  "/order/:orderId",
+  adminOnly4,
+  validateRequest_default({
+    params: orderItemsByOrderIdParamsSchema,
+    query: getOrderItemsQuerySchema
+  }),
+  OrderItemController.getOrderItemsByOrderId
+);
+router17.get(
+  "/:id",
+  adminOnly4,
+  validateRequest_default({ params: orderItemIdParamsSchema }),
+  OrderItemController.getOrderItemDetails
+);
+var orderItemRoutes = router17;
+
+// src/modules/orderAddress/orderAddress.routes.ts
+import { Router as Router18 } from "express";
+
+// src/modules/orderAddress/orderAddress.validation.ts
+import { z as z21 } from "zod";
+
+// src/modules/orderAddress/orderAddress.consts.ts
+var ORDER_ADDRESS_DEFAULT_PAGE = 1;
+var ORDER_ADDRESS_DEFAULT_LIMIT = 10;
+var ORDER_ADDRESS_MAX_LIMIT = 100;
+var ORDER_ADDRESS_SORTABLE_FIELDS = [
+  "createdAt",
+  "updatedAt",
+  "name",
+  "city",
+  "district",
+  "country"
+];
+
+// src/modules/orderAddress/orderAddress.validation.ts
+var uuid5 = z21.string().uuid();
+var dateQuery5 = z21.string().datetime({ offset: true });
+var dateRange5 = (shape) => z21.object(shape).strict().refine((query) => {
+  const values = query;
+  const from = values["createdAtFrom"];
+  const to = values["createdAtTo"];
+  return typeof from !== "string" || typeof to !== "string" || new Date(from).getTime() <= new Date(to).getTime();
+}, {
+  message: "createdAtFrom cannot exceed createdAtTo.",
+  path: ["createdAtTo"]
+});
+var orderAddressIdParamsSchema = z21.object({ id: uuid5 }).strict();
+var orderAddressByOrderIdParamsSchema = z21.object({ orderId: uuid5 }).strict();
+var updateOrderAddressSchema = z21.object({
+  name: z21.string().trim().min(1).max(50).optional(),
+  phone: z21.string().trim().min(1).max(15).optional(),
+  addressLine: z21.string().trim().min(1).max(100).optional(),
+  city: z21.string().trim().min(1).max(30).optional(),
+  district: z21.string().trim().min(1).max(30).optional(),
+  postalCode: z21.string().trim().max(15).optional(),
+  country: z21.string().trim().min(1).max(30).optional(),
+  landmark: z21.string().trim().max(500).optional(),
+  deliveryInstructions: z21.string().trim().max(200).nullable().optional()
+}).strict().refine((payload) => Object.keys(payload).length > 0, {
+  message: "Provide at least one address field."
+});
+var getOrderAddressesQuerySchema = dateRange5({
+  page: z21.coerce.number().int().min(ORDER_ADDRESS_DEFAULT_PAGE).max(1e6).default(ORDER_ADDRESS_DEFAULT_PAGE),
+  limit: z21.coerce.number().int().min(1).max(ORDER_ADDRESS_MAX_LIMIT).default(ORDER_ADDRESS_DEFAULT_LIMIT),
+  sortBy: z21.enum(ORDER_ADDRESS_SORTABLE_FIELDS).default("createdAt"),
+  sortOrder: z21.enum(["asc", "desc"]).default("desc"),
+  searchTerm: z21.string().trim().max(100).optional(),
+  orderId: uuid5.optional(),
+  city: z21.string().trim().max(30).optional(),
+  district: z21.string().trim().max(30).optional(),
+  country: z21.string().trim().max(30).optional(),
+  createdAtFrom: dateQuery5.optional(),
+  createdAtTo: dateQuery5.optional()
+});
+
+// src/modules/orderAddress/orderAddress.routes.ts
+var router18 = Router18();
+var customerOnly3 = auth(UserRoles.CUSTOMER);
+var adminOnly5 = auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN);
+router18.get(
+  "/my/order/:orderId",
+  customerOnly3,
+  validateRequest_default({ params: orderAddressByOrderIdParamsSchema }),
+  OrderAddressController.getMyOrderAddress
+);
+router18.patch(
+  "/:id",
+  auth(UserRoles.CUSTOMER, UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest_default({
+    params: orderAddressIdParamsSchema,
+    body: updateOrderAddressSchema
+  }),
+  OrderAddressController.updateOrderAddress
+);
+router18.get(
+  "/",
+  adminOnly5,
+  validateRequest_default({ query: getOrderAddressesQuerySchema }),
+  OrderAddressController.getAllOrderAddresses
+);
+router18.get(
+  "/order/:orderId",
+  adminOnly5,
+  validateRequest_default({ params: orderAddressByOrderIdParamsSchema }),
+  OrderAddressController.getOrderAddressByOrderId
+);
+router18.get(
+  "/:id",
+  adminOnly5,
+  validateRequest_default({ params: orderAddressIdParamsSchema }),
+  OrderAddressController.getOrderAddressById
+);
+var orderAddressRoutes = router18;
+
+// src/modules/shipping/shipping.routes.ts
+import { Router as Router19 } from "express";
+
+// src/modules/shipping/shipping.controller.ts
+import httpStatus41 from "http-status";
+
+// src/modules/shipping/shipping.service.ts
+import httpStatus40 from "http-status";
+
+// src/modules/shipping/shipping.consts.ts
+var SHIPPING_DEFAULT_PAGE = 1;
+var SHIPPING_DEFAULT_LIMIT = 10;
+var SHIPPING_MAX_LIMIT = 100;
+var SHIPPING_STATUS_TRANSITIONS = {
+  PENDING: ["CONFIRMED", "FAILED"],
+  CONFIRMED: ["PICKED_UP", "FAILED"],
+  PICKED_UP: ["IN_TRANSIT", "FAILED"],
+  IN_TRANSIT: ["OUT_FOR_DELIVERY", "FAILED"],
+  OUT_FOR_DELIVERY: ["DELIVERED", "FAILED"],
+  DELIVERED: ["RETURNED"],
+  FAILED: [],
+  RETURNED: []
+};
+
+// src/modules/shipping/shipping.service.ts
+var requireManager = async (userId) => {
+  if (!userId) {
+    throw new appError_default(httpStatus40.UNAUTHORIZED, "Authentication is required.");
+  }
+  const actor = await prisma.users.findFirst({
+    where: { id: userId, status: "ACTIVE", isDeleted: false },
+    select: { id: true, role: true }
+  });
+  if (!actor || actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN") {
+    throw new appError_default(httpStatus40.FORBIDDEN, "You cannot manage shipments.");
+  }
+  return actor.id;
+};
+var getMyShippingByOrderIdFromDB = async (userId, orderId) => {
+  if (!userId) {
+    throw new appError_default(httpStatus40.UNAUTHORIZED, "Authentication is required.");
+  }
+  const shipping = await prisma.shippings.findFirst({
+    where: { orderId, order: { is: { userId } }, isDeleted: false },
+    include: {
+      order: { select: { id: true, orderNumber: true, status: true } }
+    }
+  });
+  if (!shipping) {
+    throw new appError_default(httpStatus40.NOT_FOUND, "Shipment not found.");
+  }
+  return shipping;
+};
+var getAllShippingsFromDB = async (query) => {
+  const where = {
+    isDeleted: false,
+    ...query.status && { status: query.status },
+    ...query.orderId && { orderId: query.orderId },
+    ...query.trackingNumber && {
+      trackingNumber: {
+        contains: query.trackingNumber,
+        mode: "insensitive"
+      }
+    },
+    ...query.courierName && {
+      courierName: {
+        contains: query.courierName,
+        mode: "insensitive"
+      }
+    },
+    ...query.searchTerm && {
+      OR: [
+        {
+          trackingNumber: {
+            contains: query.searchTerm,
+            mode: "insensitive"
+          }
+        },
+        {
+          consignmentId: {
+            contains: query.searchTerm,
+            mode: "insensitive"
+          }
+        },
+        {
+          courierName: {
+            contains: query.searchTerm,
+            mode: "insensitive"
+          }
+        },
+        {
+          order: {
+            is: {
+              orderNumber: {
+                contains: query.searchTerm,
+                mode: "insensitive"
+              }
+            }
+          }
+        }
+      ]
+    }
+  };
+  const [result, total] = await Promise.all([
+    prisma.shippings.findMany({
+      where,
+      include: {
+        order: {
+          select: {
+            id: true,
+            orderNumber: true,
+            status: true,
+            customerName: true
+          }
+        }
+      },
+      orderBy: { createdAt: "desc" },
+      skip: (query.page - 1) * query.limit,
+      take: query.limit
+    }),
+    prisma.shippings.count({ where })
+  ]);
+  return {
+    result,
+    meta: {
+      total,
+      page: query.page,
+      limit: query.limit,
+      totalPages: Math.ceil(total / query.limit)
+    }
+  };
+};
+var getShippingByIdFromDB = async (id) => {
+  const result = await prisma.shippings.findFirst({
+    where: { id, isDeleted: false },
+    include: {
+      order: { select: { id: true, orderNumber: true, status: true } }
+    }
+  });
+  if (!result) {
+    throw new appError_default(httpStatus40.NOT_FOUND, "Shipment not found.");
+  }
+  return result;
+};
+var getShippingByOrderIdFromDB = async (orderId) => {
+  const result = await prisma.shippings.findFirst({
+    where: { orderId, isDeleted: false },
+    include: {
+      order: { select: { id: true, orderNumber: true, status: true } }
+    }
+  });
+  if (!result) {
+    throw new appError_default(httpStatus40.NOT_FOUND, "Shipment not found.");
+  }
+  return result;
+};
+var trackShipmentFromDB = async (trackingNumber) => {
+  const result = await prisma.shippings.findFirst({
+    where: { trackingNumber, isDeleted: false },
+    select: {
+      courierName: true,
+      courierService: true,
+      trackingNumber: true,
+      status: true,
+      estimatedDelivery: true,
+      shippingAt: true,
+      deliveredAt: true,
+      trackingUrl: true,
+      deliveryNote: true
+    }
+  });
+  if (!result) {
+    throw new appError_default(httpStatus40.NOT_FOUND, "Shipment not found.");
+  }
+  return result;
+};
+var updateShippingOnDB = async (userId, id, payload) => {
+  await requireManager(userId);
+  const shipping = await prisma.shippings.findFirst({
+    where: { id, isDeleted: false },
+    select: { id: true }
+  });
+  if (!shipping) {
+    throw new appError_default(httpStatus40.NOT_FOUND, "Shipment not found.");
+  }
+  return prisma.shippings.update({
+    where: { id },
+    data: {
+      ...payload.courierName !== void 0 && {
+        courierName: payload.courierName
+      },
+      ...payload.courierService !== void 0 && {
+        courierService: payload.courierService
+      },
+      ...payload.trackingNumber !== void 0 && {
+        trackingNumber: payload.trackingNumber
+      },
+      ...payload.consignmentId !== void 0 && {
+        consignmentId: payload.consignmentId
+      },
+      ...payload.trackingUrl !== void 0 && {
+        trackingUrl: payload.trackingUrl
+      },
+      ...payload.estimatedDelivery !== void 0 && {
+        estimatedDelivery: payload.estimatedDelivery ? new Date(payload.estimatedDelivery) : null
+      }
+    }
+  });
+};
+var updateShippingStatusOnDB = async (userId, id, status, deliveryNote) => prisma.$transaction(async (tx) => {
+  await requireManager(userId);
+  const shipping = await tx.shippings.findFirst({
+    where: { id, isDeleted: false }
+  });
+  if (!shipping) {
+    throw new appError_default(httpStatus40.NOT_FOUND, "Shipment not found.");
+  }
+  if (shipping.status !== status) {
+    const allowedTransitions = SHIPPING_STATUS_TRANSITIONS[shipping.status];
+    if (!allowedTransitions.includes(status)) {
+      throw new appError_default(
+        httpStatus40.CONFLICT,
+        `Shipment cannot transition from ${shipping.status} to ${status}.`
+      );
+    }
+  }
+  const order = await tx.orders.findUnique({
+    where: { id: shipping.orderId },
+    select: { status: true }
+  });
+  if (!order) {
+    throw new appError_default(httpStatus40.NOT_FOUND, "Order not found.");
+  }
+  if (status === "PICKED_UP" && order.status !== "READY_TO_SHIP") {
+    throw new appError_default(
+      httpStatus40.CONFLICT,
+      "The order must be ready to ship before courier pickup."
+    );
+  }
+  if (status === "OUT_FOR_DELIVERY" && order.status !== "SHIPPED") {
+    throw new appError_default(
+      httpStatus40.CONFLICT,
+      "The order must be shipped before it is out for delivery."
+    );
+  }
+  if (status === "DELIVERED" && order.status !== "OUT_FOR_DELIVERY") {
+    throw new appError_default(
+      httpStatus40.CONFLICT,
+      "The order must be out for delivery before delivery completion."
+    );
+  }
+  if (status === "FAILED" && order.status !== "FAILED" || status === "RETURNED" && order.status !== "RETURNED") {
+    throw new appError_default(
+      httpStatus40.CONFLICT,
+      "Update the order lifecycle before finalizing this shipment status."
+    );
+  }
+  const updated = await tx.shippings.update({
+    where: { id },
+    data: {
+      status,
+      ...deliveryNote !== void 0 && { deliveryNote },
+      ...status === "IN_TRANSIT" && shipping.shippingAt === null && { shippingAt: /* @__PURE__ */ new Date() },
+      ...status === "DELIVERED" && { deliveredAt: /* @__PURE__ */ new Date() }
+    }
+  });
+  if (status === "DELIVERED") {
+    await tx.orders.update({
+      where: { id: shipping.orderId },
+      data: { status: "DELIVERED" }
+    });
+  } else if (status === "OUT_FOR_DELIVERY") {
+    await tx.orders.update({
+      where: { id: shipping.orderId },
+      data: { status: "OUT_FOR_DELIVERY" }
+    });
+  } else if (status === "IN_TRANSIT") {
+    if (order.status === "READY_TO_SHIP") {
+      await tx.orders.update({
+        where: { id: shipping.orderId },
+        data: { status: "SHIPPED" }
+      });
+    }
+  }
+  if (status === "DELIVERED") {
+    const payment = await tx.payments.findUnique({
+      where: { orderId: shipping.orderId },
+      select: { method: true, status: true }
+    });
+    if (payment?.method === "CASH_ON" && payment.status !== "PAID") {
+      await tx.payments.update({
+        where: { orderId: shipping.orderId },
+        data: { status: "PAID" }
+      });
+    }
+  }
+  return updated;
+});
+var ShippingServices = {
+  getMyShippingByOrderIdFromDB,
+  getAllShippingsFromDB,
+  getShippingByIdFromDB,
+  getShippingByOrderIdFromDB,
+  trackShipmentFromDB,
+  updateShippingOnDB,
+  updateShippingStatusOnDB
+};
+
+// src/modules/shipping/shipping.controller.ts
+var getRouteParam9 = (req, name) => {
+  const value = req.params[name];
+  if (typeof value !== "string") {
+    throw new appError_default(httpStatus41.BAD_REQUEST, `Invalid ${name}.`);
+  }
+  return value;
+};
+var getMyShippingByOrderId = catchAsync_default(
+  async (req, res) => {
+    const data = await ShippingServices.getMyShippingByOrderIdFromDB(
+      req.user?.id,
+      getRouteParam9(req, "orderId")
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Shipment retrieved successfully.",
+      statusCode: httpStatus41.OK,
+      data
+    });
+  }
+);
+var getAllShippings = catchAsync_default(async (req, res) => {
+  const data = await ShippingServices.getAllShippingsFromDB(
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Shipments retrieved successfully.",
+    statusCode: httpStatus41.OK,
+    data
+  });
+});
+var getShippingById = catchAsync_default(async (req, res) => {
+  const data = await ShippingServices.getShippingByIdFromDB(
+    getRouteParam9(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Shipment retrieved successfully.",
+    statusCode: httpStatus41.OK,
+    data
+  });
+});
+var getShippingByOrderId = catchAsync_default(
+  async (req, res) => {
+    const data = await ShippingServices.getShippingByOrderIdFromDB(
+      getRouteParam9(req, "orderId")
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Shipment retrieved successfully.",
+      statusCode: httpStatus41.OK,
+      data
+    });
+  }
+);
+var trackShipment = catchAsync_default(async (req, res) => {
+  const data = await ShippingServices.trackShipmentFromDB(
+    getRouteParam9(req, "trackingNumber")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Shipment tracking retrieved successfully.",
+    statusCode: httpStatus41.OK,
+    data
+  });
+});
+var updateShipping = catchAsync_default(async (req, res) => {
+  const data = await ShippingServices.updateShippingOnDB(
+    req.user?.id,
+    getRouteParam9(req, "id"),
+    req.body
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Shipment updated successfully.",
+    statusCode: httpStatus41.OK,
+    data
+  });
+});
+var updateShippingStatus = catchAsync_default(
+  async (req, res) => {
+    const body = req.body;
+    const data = await ShippingServices.updateShippingStatusOnDB(
+      req.user?.id,
+      getRouteParam9(req, "id"),
+      body.status,
+      body.deliveryNote
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Shipment status updated successfully.",
+      statusCode: httpStatus41.OK,
+      data
+    });
+  }
+);
+var ShippingController = {
+  getMyShippingByOrderId,
+  getAllShippings,
+  getShippingById,
+  getShippingByOrderId,
+  trackShipment,
+  updateShipping,
+  updateShippingStatus
+};
+
+// src/modules/shipping/shipping.validation.ts
+import { z as z22 } from "zod";
+var uuid6 = z22.string().uuid();
+var shippingIdParamsSchema = z22.object({ id: uuid6 }).strict();
+var shippingOrderIdParamsSchema = z22.object({ orderId: uuid6 }).strict();
+var shippingTrackingParamsSchema = z22.object({ trackingNumber: z22.string().trim().min(1).max(500) }).strict();
+var getShippingsQuerySchema = z22.object({
+  page: z22.coerce.number().int().min(SHIPPING_DEFAULT_PAGE).default(SHIPPING_DEFAULT_PAGE),
+  limit: z22.coerce.number().int().min(1).max(SHIPPING_MAX_LIMIT).default(SHIPPING_DEFAULT_LIMIT),
+  status: z22.enum(ShippingStatus).optional(),
+  orderId: uuid6.optional(),
+  trackingNumber: z22.string().trim().max(500).optional(),
+  courierName: z22.string().trim().max(30).optional(),
+  searchTerm: z22.string().trim().max(100).optional()
+});
+var updateShippingSchema = z22.object({
+  courierName: z22.string().trim().max(30).nullable().optional(),
+  courierService: z22.string().trim().max(30).nullable().optional(),
+  trackingNumber: z22.string().trim().max(500).nullable().optional(),
+  consignmentId: z22.string().trim().max(500).nullable().optional(),
+  trackingUrl: z22.string().trim().url().max(500).nullable().optional(),
+  estimatedDelivery: z22.string().datetime({ offset: true }).nullable().optional()
+}).strict().refine((payload) => Object.keys(payload).length > 0, {
+  message: "Provide at least one shipping field."
+});
+var updateShippingStatusSchema = z22.object({
+  status: z22.enum(ShippingStatus),
+  deliveryNote: z22.string().trim().max(200).nullable().optional()
+}).strict();
+
+// src/modules/shipping/shipping.routes.ts
+var router19 = Router19();
+router19.get(
+  "/track/:trackingNumber",
+  validateRequest_default({ params: shippingTrackingParamsSchema }),
+  ShippingController.trackShipment
+);
+router19.get(
+  "/my/order/:orderId",
+  auth(UserRoles.CUSTOMER),
+  validateRequest_default({ params: shippingOrderIdParamsSchema }),
+  ShippingController.getMyShippingByOrderId
+);
+router19.get(
+  "/",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest_default({ query: getShippingsQuerySchema }),
+  ShippingController.getAllShippings
+);
+router19.get(
+  "/order/:orderId",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest_default({ params: shippingOrderIdParamsSchema }),
+  ShippingController.getShippingByOrderId
+);
+router19.get(
+  "/:id",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest_default({ params: shippingIdParamsSchema }),
+  ShippingController.getShippingById
+);
+router19.patch(
+  "/:id",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest_default({
+    params: shippingIdParamsSchema,
+    body: updateShippingSchema
+  }),
+  ShippingController.updateShipping
+);
+router19.patch(
+  "/:id/status",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest_default({
+    params: shippingIdParamsSchema,
+    body: updateShippingStatusSchema
+  }),
+  ShippingController.updateShippingStatus
+);
+var shippingRoutes = router19;
+
+// src/modules/payment/payment.routes.ts
+import { Router as Router20 } from "express";
+
+// src/modules/payment/payment.controller.ts
+import httpStatus43 from "http-status";
+
+// src/modules/payment/payment.service.ts
+import { randomBytes as randomBytes2 } from "crypto";
+import httpStatus42 from "http-status";
+
+// src/modules/payment/payment.consts.ts
+var PAYMENT_DEFAULT_PAGE = 1;
+var PAYMENT_DEFAULT_LIMIT = 10;
+var PAYMENT_MAX_LIMIT = 100;
+var PAYMENT_MAX_AMOUNT = 9999999999e-2;
+var PAYMENT_REFUND_NUMBER_PREFIX = "R";
+var PAYMENT_REFUND_NUMBER_LENGTH = 9;
+var PAYMENT_VERIFICATION_STATUSES = [
+  "PAID",
+  "FAILED",
+  "CANCELLED"
+];
+var REFUND_STATUS_TRANSITIONS = {
+  PENDING: ["APPROVED", "REJECTED", "CANCELLED"],
+  APPROVED: ["PROCESSING", "CANCELLED"],
+  PROCESSING: ["COMPLETED", "FAILED"],
+  COMPLETED: [],
+  REJECTED: [],
+  FAILED: [],
+  CANCELLED: []
+};
+var REFUND_STATUS_UPDATE_VALUES = [
+  "APPROVED",
+  "PROCESSING",
+  "COMPLETED",
+  "REJECTED",
+  "FAILED",
+  "CANCELLED"
+];
+
+// src/modules/payment/payment.service.ts
+var paymentSelect = {
+  id: true,
+  orderId: true,
+  method: true,
+  status: true,
+  description: true,
+  amount: true,
+  currency: true,
+  createdAt: true,
+  updatedAt: true
+};
+var requireManager2 = async (userId, db = prisma) => {
+  if (!userId) {
+    throw new appError_default(
+      httpStatus42.UNAUTHORIZED,
+      "Authentication is required."
+    );
+  }
+  const actor = await db.users.findFirst({
+    where: { id: userId, status: "ACTIVE", isDeleted: false },
+    select: { id: true, role: true }
+  });
+  if (!actor || actor.role !== "ADMIN" && actor.role !== "SUPER_ADMIN") {
+    throw new appError_default(httpStatus42.FORBIDDEN, "You cannot manage payments.");
+  }
+  return actor.id;
+};
+var lockPaymentById = async (tx, id) => {
+  const existing = await tx.payments.findUnique({ where: { id } });
+  if (!existing) {
+    throw new appError_default(httpStatus42.NOT_FOUND, "Payment not found.");
+  }
+  const locked = await tx.payments.updateMany({
+    where: { id, updatedAt: existing.updatedAt },
+    data: { status: existing.status }
+  });
+  if (locked.count !== 1) {
+    throw new appError_default(
+      httpStatus42.CONFLICT,
+      "Payment changed concurrently. Please retry."
+    );
+  }
+  const payment = await tx.payments.findUnique({ where: { id } });
+  if (!payment) {
+    throw new appError_default(httpStatus42.NOT_FOUND, "Payment not found.");
+  }
+  return payment;
+};
+var lockPaymentByOrderId = async (tx, orderId) => {
+  const existing = await tx.payments.findUnique({ where: { orderId } });
+  if (!existing) {
+    throw new appError_default(httpStatus42.NOT_FOUND, "Payment record not found.");
+  }
+  return lockPaymentById(tx, existing.id);
+};
+var getMyPaymentByOrderIdFromDB = async (userId, orderId) => {
+  if (!userId) {
+    throw new appError_default(
+      httpStatus42.UNAUTHORIZED,
+      "Authentication is required."
+    );
+  }
+  const result = await prisma.payments.findFirst({
+    where: { orderId, order: { is: { userId } } },
+    select: paymentSelect
+  });
+  if (!result) {
+    throw new appError_default(httpStatus42.NOT_FOUND, "Payment not found.");
+  }
+  return result;
+};
+var getAllPaymentsFromDB = async (query) => {
+  const where = {
+    ...query.status && { status: query.status },
+    ...query.method && { method: query.method },
+    ...query.orderId && { orderId: query.orderId },
+    ...query.searchTerm && {
+      OR: [
+        {
+          description: {
+            contains: query.searchTerm,
+            mode: "insensitive"
+          }
+        },
+        {
+          order: {
+            is: {
+              orderNumber: {
+                contains: query.searchTerm,
+                mode: "insensitive"
+              }
+            }
+          }
+        }
+      ]
+    }
+  };
+  const [result, total] = await Promise.all([
+    prisma.payments.findMany({
+      where,
+      select: {
+        ...paymentSelect,
+        order: { select: { id: true, orderNumber: true, status: true } }
+      },
+      orderBy: { createdAt: "desc" },
+      skip: (query.page - 1) * query.limit,
+      take: query.limit
+    }),
+    prisma.payments.count({ where })
+  ]);
+  return {
+    result,
+    meta: {
+      total,
+      page: query.page,
+      limit: query.limit,
+      totalPages: Math.ceil(total / query.limit)
+    }
+  };
+};
+var getPaymentByIdFromDB = async (id) => {
+  const result = await prisma.payments.findUnique({
+    where: { id },
+    select: paymentSelect
+  });
+  if (!result) {
+    throw new appError_default(httpStatus42.NOT_FOUND, "Payment not found.");
+  }
+  return result;
+};
+var getPaymentByOrderIdFromDB = async (orderId) => {
+  const result = await prisma.payments.findUnique({
+    where: { orderId },
+    select: paymentSelect
+  });
+  if (!result) {
+    throw new appError_default(httpStatus42.NOT_FOUND, "Payment not found.");
+  }
+  return result;
+};
+var initiatePaymentOnDB = async (userId, orderId) => {
+  if (!userId) {
+    throw new appError_default(
+      httpStatus42.UNAUTHORIZED,
+      "Authentication is required."
+    );
+  }
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.orders.findFirst({
+      where: { id: orderId, userId },
+      select: { id: true, status: true }
+    });
+    if (!order) {
+      throw new appError_default(httpStatus42.NOT_FOUND, "Order not found.");
+    }
+    if (order.status === "CANCELLED" || order.status === "FAILED" || order.status === "DELIVERED") {
+      throw new appError_default(
+        httpStatus42.CONFLICT,
+        "Payment cannot be initiated for this order."
+      );
+    }
+    const payment = await lockPaymentByOrderId(tx, orderId);
+    if (payment.method === "CASH_ON") {
+      throw new appError_default(
+        httpStatus42.CONFLICT,
+        "Cash-on-delivery payments do not require initiation."
+      );
+    }
+    if (payment.status === "PAID" || payment.status === "REFUNDED") {
+      throw new appError_default(
+        httpStatus42.CONFLICT,
+        "Payment is already finalized."
+      );
+    }
+    return tx.payments.update({
+      where: { id: payment.id },
+      data: { status: "PROCESSING" },
+      select: paymentSelect
+    });
+  });
+};
+var verifyPaymentOnDB = async (userId, id, status, transactionReference) => prisma.$transaction(async (tx) => {
+  await requireManager2(userId, tx);
+  const payment = await lockPaymentById(tx, id);
+  if (payment.method === "CASH_ON") {
+    throw new appError_default(
+      httpStatus42.CONFLICT,
+      "Cash-on-delivery payments are marked paid when delivery is completed."
+    );
+  }
+  if (payment.status !== "PROCESSING") {
+    throw new appError_default(
+      httpStatus42.CONFLICT,
+      "Only a processing payment can be verified."
+    );
+  }
+  const gatewayInfo = payment.gatewayInfo && typeof payment.gatewayInfo === "object" && !Array.isArray(payment.gatewayInfo) ? { ...payment.gatewayInfo } : {};
+  if (transactionReference !== void 0) {
+    gatewayInfo["transactionReference"] = transactionReference;
+  }
+  return tx.payments.update({
+    where: { id },
+    data: { status, gatewayInfo },
+    select: paymentSelect
+  });
+});
+var refundPaymentOnDB = async (userId, id, amount, description) => prisma.$transaction(async (tx) => {
+  const managerId = await requireManager2(userId, tx);
+  const lockedPayment = await lockPaymentById(tx, id);
+  const payment = await tx.payments.findUnique({
+    where: { id: lockedPayment.id },
+    include: { refunds: true }
+  });
+  if (!payment) {
+    throw new appError_default(httpStatus42.NOT_FOUND, "Payment not found.");
+  }
+  if (payment.status !== "PAID" && payment.status !== "PARTIALLY_REFUNDED") {
+    throw new appError_default(
+      httpStatus42.CONFLICT,
+      "Only a paid or partially refunded payment can be refunded."
+    );
+  }
+  if (payment.refunds) {
+    throw new appError_default(
+      httpStatus42.CONFLICT,
+      "This payment is already fully refunded."
+    );
+  }
+  const refundAmount = new prismaNamespace_exports.Decimal(amount ?? payment.amount);
+  if (refundAmount.greaterThan(payment.amount)) {
+    throw new appError_default(
+      httpStatus42.BAD_REQUEST,
+      "Refund amount exceeds payment amount."
+    );
+  }
+  const refundNumber = `${PAYMENT_REFUND_NUMBER_PREFIX}${randomBytes2(
+    7
+  ).toString("hex").toUpperCase().slice(0, PAYMENT_REFUND_NUMBER_LENGTH)}`;
+  const refund = await tx.refunds.create({
+    data: {
+      orderId: payment.orderId,
+      paymentId: payment.id,
+      refundNumber,
+      amount: refundAmount,
+      currency: payment.currency,
+      ...description !== void 0 && { description },
+      status: "PENDING",
+      processedBy: managerId
+    }
+  });
+  return refund;
+});
+var updateRefundStatusOnDB = async (userId, refundId, status) => prisma.$transaction(async (tx) => {
+  await requireManager2(userId, tx);
+  const existing = await tx.refunds.findUnique({
+    where: { id: refundId },
+    select: { id: true, status: true, updatedAt: true }
+  });
+  if (!existing) {
+    throw new appError_default(httpStatus42.NOT_FOUND, "Refund not found.");
+  }
+  const locked = await tx.refunds.updateMany({
+    where: { id: refundId, updatedAt: existing.updatedAt },
+    data: { status: existing.status }
+  });
+  if (locked.count !== 1) {
+    throw new appError_default(
+      httpStatus42.CONFLICT,
+      "Refund changed concurrently. Please retry."
+    );
+  }
+  const refund = await tx.refunds.findUnique({
+    where: { id: refundId },
+    include: { payment: true }
+  });
+  if (!refund || refund.isDeleted) {
+    throw new appError_default(httpStatus42.NOT_FOUND, "Refund not found.");
+  }
+  const allowedTransitions = REFUND_STATUS_TRANSITIONS[refund.status];
+  if (!allowedTransitions.includes(status)) {
+    throw new appError_default(
+      httpStatus42.CONFLICT,
+      `Refund cannot transition from ${refund.status} to ${status}.`
+    );
+  }
+  const updatedRefund = await tx.refunds.update({
+    where: { id: refundId },
+    data: {
+      status,
+      ...status === "PROCESSING" && refund.processedAt === null && { processedAt: /* @__PURE__ */ new Date() },
+      ...status === "COMPLETED" && { completedAt: /* @__PURE__ */ new Date() }
+    }
+  });
+  if (status === "COMPLETED") {
+    await tx.payments.update({
+      where: { id: refund.paymentId },
+      data: {
+        status: refund.amount.greaterThanOrEqualTo(refund.payment.amount) ? "REFUNDED" : "PARTIALLY_REFUNDED"
+      }
+    });
+  }
+  return updatedRefund;
+});
+var PaymentServices = {
+  getMyPaymentByOrderIdFromDB,
+  getAllPaymentsFromDB,
+  getPaymentByIdFromDB,
+  getPaymentByOrderIdFromDB,
+  initiatePaymentOnDB,
+  verifyPaymentOnDB,
+  refundPaymentOnDB,
+  updateRefundStatusOnDB
+};
+
+// src/modules/payment/payment.controller.ts
+var getRouteParam10 = (req, name) => {
+  const value = req.params[name];
+  if (typeof value !== "string") {
+    throw new appError_default(httpStatus43.BAD_REQUEST, `Invalid ${name}.`);
+  }
+  return value;
+};
+var getMyPaymentByOrderId = catchAsync_default(
+  async (req, res) => {
+    const data = await PaymentServices.getMyPaymentByOrderIdFromDB(
+      req.user?.id,
+      getRouteParam10(req, "orderId")
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Payment retrieved successfully.",
+      statusCode: httpStatus43.OK,
+      data
+    });
+  }
+);
+var getAllPayments = catchAsync_default(async (req, res) => {
+  const data = await PaymentServices.getAllPaymentsFromDB(
+    req.query
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Payments retrieved successfully.",
+    statusCode: httpStatus43.OK,
+    data
+  });
+});
+var getPaymentById = catchAsync_default(async (req, res) => {
+  const data = await PaymentServices.getPaymentByIdFromDB(
+    getRouteParam10(req, "id")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Payment retrieved successfully.",
+    statusCode: httpStatus43.OK,
+    data
+  });
+});
+var getPaymentByOrderId = catchAsync_default(async (req, res) => {
+  const data = await PaymentServices.getPaymentByOrderIdFromDB(
+    getRouteParam10(req, "orderId")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Payment retrieved successfully.",
+    statusCode: httpStatus43.OK,
+    data
+  });
+});
+var initiatePayment = catchAsync_default(async (req, res) => {
+  const data = await PaymentServices.initiatePaymentOnDB(
+    req.user?.id,
+    getRouteParam10(req, "orderId")
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Payment initiated successfully.",
+    statusCode: httpStatus43.OK,
+    data
+  });
+});
+var verifyPayment = catchAsync_default(async (req, res) => {
+  const body = req.body;
+  const data = await PaymentServices.verifyPaymentOnDB(
+    req.user?.id,
+    getRouteParam10(req, "id"),
+    body.status,
+    body.transactionReference
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Payment verification updated successfully.",
+    statusCode: httpStatus43.OK,
+    data
+  });
+});
+var refundPayment = catchAsync_default(async (req, res) => {
+  const body = req.body;
+  const data = await PaymentServices.refundPaymentOnDB(
+    req.user?.id,
+    getRouteParam10(req, "id"),
+    body.amount,
+    body.description
+  );
+  sendResponse(res, {
+    success: true,
+    message: "Refund initiated successfully.",
+    statusCode: httpStatus43.OK,
+    data
+  });
+});
+var updateRefundStatus = catchAsync_default(
+  async (req, res) => {
+    const body = req.body;
+    const data = await PaymentServices.updateRefundStatusOnDB(
+      req.user?.id,
+      getRouteParam10(req, "id"),
+      body.status
+    );
+    sendResponse(res, {
+      success: true,
+      message: "Refund status updated successfully.",
+      statusCode: httpStatus43.OK,
+      data
+    });
+  }
+);
+var PaymentController = {
+  getMyPaymentByOrderId,
+  getAllPayments,
+  getPaymentById,
+  getPaymentByOrderId,
+  initiatePayment,
+  verifyPayment,
+  refundPayment,
+  updateRefundStatus
+};
+
+// src/modules/payment/payment.validation.ts
+import { z as z23 } from "zod";
+var uuid7 = z23.string().uuid();
+var paymentIdParamsSchema = z23.object({ id: uuid7 }).strict();
+var paymentOrderIdParamsSchema = z23.object({ orderId: uuid7 }).strict();
+var getPaymentsQuerySchema = z23.object({
+  page: z23.coerce.number().int().min(PAYMENT_DEFAULT_PAGE).default(PAYMENT_DEFAULT_PAGE),
+  limit: z23.coerce.number().int().min(1).max(PAYMENT_MAX_LIMIT).default(PAYMENT_DEFAULT_LIMIT),
+  status: z23.enum(PaymentStatus).optional(),
+  method: z23.enum(["CASH_ON", "CARD", "MOBILE_BANKING"]).optional(),
+  orderId: uuid7.optional(),
+  searchTerm: z23.string().trim().max(100).optional()
+});
+var initiatePaymentSchema = z23.object({}).strict();
+var verifyPaymentSchema = z23.object({
+  status: z23.enum(PAYMENT_VERIFICATION_STATUSES),
+  transactionReference: z23.string().trim().min(1).max(200).optional()
+}).strict();
+var refundPaymentSchema = z23.object({
+  amount: z23.coerce.number().positive().max(PAYMENT_MAX_AMOUNT).optional(),
+  description: z23.string().trim().max(255).optional()
+}).strict();
+var updateRefundStatusSchema = z23.object({
+  status: z23.enum(REFUND_STATUS_UPDATE_VALUES)
+}).strict();
+
+// src/modules/payment/payment.routes.ts
+var router20 = Router20();
+router20.get(
+  "/my/order/:orderId",
+  auth(UserRoles.CUSTOMER),
+  validateRequest_default({ params: paymentOrderIdParamsSchema }),
+  PaymentController.getMyPaymentByOrderId
+);
+router20.post(
+  "/initiate/:orderId",
+  auth(UserRoles.CUSTOMER),
+  validateRequest_default({
+    params: paymentOrderIdParamsSchema,
+    body: initiatePaymentSchema
+  }),
+  PaymentController.initiatePayment
+);
+router20.get(
+  "/",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest_default({ query: getPaymentsQuerySchema }),
+  PaymentController.getAllPayments
+);
+router20.get(
+  "/order/:orderId",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest_default({ params: paymentOrderIdParamsSchema }),
+  PaymentController.getPaymentByOrderId
+);
+router20.get(
+  "/:id",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest_default({ params: paymentIdParamsSchema }),
+  PaymentController.getPaymentById
+);
+router20.patch(
+  "/:id/verify",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest_default({
+    params: paymentIdParamsSchema,
+    body: verifyPaymentSchema
+  }),
+  PaymentController.verifyPayment
+);
+router20.patch(
+  "/:id/refund",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest_default({
+    params: paymentIdParamsSchema,
+    body: refundPaymentSchema
+  }),
+  PaymentController.refundPayment
+);
+router20.patch(
+  "/refund/:id/status",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest_default({
+    params: paymentIdParamsSchema,
+    body: updateRefundStatusSchema
+  }),
+  PaymentController.updateRefundStatus
+);
+var paymentRoutes = router20;
 
 // src/routes/index.ts
-var router14 = Router14();
-router14.use("/auth", authRoutes);
-router14.use("/user", userRoutes);
-router14.use("/address", addressRoutes);
-router14.use("/category", categoryRoutes);
-router14.use("/brand", brandRoutes);
-router14.use("/size-chart", sizeChartRoutes);
-router14.use("/size-chart-measurement", sizeChartMeasurementRoutes);
-router14.use("/product", productRoutes);
-router14.use("/product-image", productImageRoutes);
-router14.use("/product-variants", productVariantRoutes);
-router14.use("/product-review", productReviewRoutes);
-router14.use("/cart", cartRoutes);
-router14.use("/cart-item", cartItemRoutes);
-var routes_default = router14;
+var router21 = Router21();
+router21.use("/auth", authRoutes);
+router21.use("/user", userRoutes);
+router21.use("/address", addressRoutes);
+router21.use("/category", categoryRoutes);
+router21.use("/brand", brandRoutes);
+router21.use("/size-chart", sizeChartRoutes);
+router21.use("/size-chart-measurement", sizeChartMeasurementRoutes);
+router21.use("/product", productRoutes);
+router21.use("/product-image", productImageRoutes);
+router21.use("/product-variants", productVariantRoutes);
+router21.use("/product-review", productReviewRoutes);
+router21.use("/cart", cartRoutes);
+router21.use("/cart-item", cartItemRoutes);
+router21.use("/inventory", inventoryRoutes);
+router21.use("/stock", stockManagementRoutes);
+router21.use("/order", orderRoutes);
+router21.use("/orders", orderRoutes);
+router21.use("/order-item", orderItemRoutes);
+router21.use("/order-address", orderAddressRoutes);
+router21.use("/shipping", shippingRoutes);
+router21.use("/payment", paymentRoutes);
+var routes_default = router21;
 
 // src/middlewares/globalErrorHandler.ts
-import httpStatus29 from "http-status";
+import httpStatus44 from "http-status";
 import { ZodError } from "zod";
 var globalErrorHandler = (error, req, res, next) => {
-  let statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
+  let statusCode = httpStatus44.INTERNAL_SERVER_ERROR;
   let message = "Something went wrong!";
   let errorName = "InternalServerError";
   let errors = [];
+  if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError) {
+    console.error("========== PRISMA ERROR ==========");
+    console.error("Code:", error.code);
+    console.error("Message:", error.message);
+    console.error("Meta:", error.meta);
+    console.error("Client Version:", error.clientVersion);
+    console.error("==================================");
+  }
   if (error instanceof appError_default) {
     statusCode = error.statusCode;
     message = error.message;
     errorName = error.name;
   } else if (error instanceof ZodError) {
-    statusCode = httpStatus29.BAD_REQUEST;
+    statusCode = httpStatus44.BAD_REQUEST;
     message = "Validation failed!";
     errorName = "ZodError";
     errors = error.issues.map((issue) => ({
@@ -10218,90 +17410,94 @@ var globalErrorHandler = (error, req, res, next) => {
       message: issue.message
     }));
   } else if (error instanceof prismaNamespace_exports.PrismaClientValidationError) {
-    statusCode = httpStatus29.BAD_REQUEST;
+    statusCode = httpStatus44.BAD_REQUEST;
     message = "Invalid database query. Please check the provided data.";
     errorName = "PrismaValidationError";
   } else if (error instanceof prismaNamespace_exports.PrismaClientKnownRequestError) {
     errorName = "PrismaKnownRequestError";
+    console.error("Prisma request failed:", {
+      code: error.code,
+      meta: error.meta
+    });
     switch (error.code) {
       case "P2000":
-        statusCode = httpStatus29.BAD_REQUEST;
+        statusCode = httpStatus44.BAD_REQUEST;
         message = "The provided value is too long for this database column.";
         break;
       case "P2001":
-        statusCode = httpStatus29.NOT_FOUND;
+        statusCode = httpStatus44.NOT_FOUND;
         message = "The requested record does not exist.";
         break;
       case "P2002":
-        statusCode = httpStatus29.CONFLICT;
+        statusCode = httpStatus44.CONFLICT;
         message = "A record with this value already exists.";
         break;
       case "P2003":
-        statusCode = httpStatus29.BAD_REQUEST;
+        statusCode = httpStatus44.BAD_REQUEST;
         message = "Foreign key constraint failed.";
         break;
       case "P2004":
-        statusCode = httpStatus29.BAD_REQUEST;
+        statusCode = httpStatus44.BAD_REQUEST;
         message = "A database constraint failed.";
         break;
       case "P2011":
-        statusCode = httpStatus29.BAD_REQUEST;
+        statusCode = httpStatus44.BAD_REQUEST;
         message = "A required database field cannot be null.";
         break;
       case "P2012":
-        statusCode = httpStatus29.BAD_REQUEST;
+        statusCode = httpStatus44.BAD_REQUEST;
         message = "A required value is missing.";
         break;
       case "P2014":
-        statusCode = httpStatus29.BAD_REQUEST;
+        statusCode = httpStatus44.BAD_REQUEST;
         message = "The requested change violates a relation constraint.";
         break;
       case "P2015":
       case "P2018":
-        statusCode = httpStatus29.NOT_FOUND;
+        statusCode = httpStatus44.NOT_FOUND;
         message = "A related record could not be found.";
         break;
       case "P2025":
-        statusCode = httpStatus29.NOT_FOUND;
+        statusCode = httpStatus44.NOT_FOUND;
         message = "The requested record was not found.";
         break;
       case "P2023":
-        statusCode = httpStatus29.BAD_REQUEST;
+        statusCode = httpStatus44.BAD_REQUEST;
         message = "Invalid data provided for a database field.";
         break;
       default:
-        statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
+        statusCode = httpStatus44.INTERNAL_SERVER_ERROR;
         message = "A database operation failed.";
     }
   } else if (error instanceof prismaNamespace_exports.PrismaClientInitializationError) {
     errorName = "PrismaInitializationError";
     switch (error.errorCode) {
       case "P1000":
-        statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
+        statusCode = httpStatus44.INTERNAL_SERVER_ERROR;
         message = "Database authentication failed.";
         break;
       case "P1001":
-        statusCode = httpStatus29.SERVICE_UNAVAILABLE;
+        statusCode = httpStatus44.SERVICE_UNAVAILABLE;
         message = "Unable to connect to the database server.";
         break;
       case "P1002":
-        statusCode = httpStatus29.SERVICE_UNAVAILABLE;
+        statusCode = httpStatus44.SERVICE_UNAVAILABLE;
         message = "Database connection timed out.";
         break;
       case "P1003":
-        statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
+        statusCode = httpStatus44.INTERNAL_SERVER_ERROR;
         message = "The requested database does not exist.";
         break;
       default:
-        statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
+        statusCode = httpStatus44.INTERNAL_SERVER_ERROR;
         message = "Database initialization failed.";
     }
   } else if (error instanceof prismaNamespace_exports.PrismaClientUnknownRequestError) {
-    statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
+    statusCode = httpStatus44.INTERNAL_SERVER_ERROR;
     message = "An unknown database query error occurred.";
     errorName = "PrismaUnknownRequestError";
   } else if (error instanceof prismaNamespace_exports.PrismaClientRustPanicError) {
-    statusCode = httpStatus29.INTERNAL_SERVER_ERROR;
+    statusCode = httpStatus44.INTERNAL_SERVER_ERROR;
     message = "A critical database engine error occurred.";
     errorName = "PrismaRustPanicError";
   } else if (error instanceof Error) {

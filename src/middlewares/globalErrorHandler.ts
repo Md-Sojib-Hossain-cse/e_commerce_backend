@@ -16,6 +16,15 @@ const globalErrorHandler = (
 
   let errors: { field: string; message: string }[] = [];
 
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    console.error("========== PRISMA ERROR ==========");
+    console.error("Code:", error.code);
+    console.error("Message:", error.message);
+    console.error("Meta:", error.meta);
+    console.error("Client Version:", error.clientVersion);
+    console.error("==================================");
+  }
+
   // 1. Custom Application Error
   if (error instanceof AppError) {
     statusCode = error.statusCode;
@@ -45,6 +54,10 @@ const globalErrorHandler = (
   // 4. Prisma Known Request Error
   else if (error instanceof Prisma.PrismaClientKnownRequestError) {
     errorName = "PrismaKnownRequestError";
+    console.error("Prisma request failed:", {
+      code: error.code,
+      meta: error.meta,
+    });
 
     switch (error.code) {
       case "P2000":

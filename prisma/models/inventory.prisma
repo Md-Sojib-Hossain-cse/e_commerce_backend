@@ -20,4 +20,3 @@ model Inventories {
   @@index([warehouseId])
   @@index([quantityOnHand, quantityReserved])
 }
-

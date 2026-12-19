@@ -8,7 +8,7 @@ type Tx = Prisma.TransactionClient;
 export const lockDefaultWarehouse = async (tx: Tx) => {
   const warehouse = await tx.warehouses.findFirst({
     where: { isDefault: true, isDeleted: false },
-    select: { id: true },
+    select: { id: true, updatedAt: true },
   });
   if (!warehouse) {
     throw new AppError(
@@ -16,13 +16,19 @@ export const lockDefaultWarehouse = async (tx: Tx) => {
       "The default warehouse is missing. Apply the inventory migration.",
     );
   }
-  const rows = await tx.$queryRaw<{ id: string }[]>`
-    SELECT "id" FROM "Warehouses"
-    WHERE "id" = ${warehouse.id}::uuid AND "isDeleted" = false
-    FOR SHARE
-  `;
-  if (!rows[0]) {
-    throw new AppError(httpStatus.NOT_FOUND, "Default warehouse not found.");
+  const locked = await tx.warehouses.updateMany({
+    where: {
+      id: warehouse.id,
+      updatedAt: warehouse.updatedAt,
+      isDeleted: false,
+    },
+    data: { isDeleted: false },
+  });
+  if (locked.count !== 1) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Default warehouse changed concurrently. Please retry.",
+    );
   }
   return warehouse.id;
 };
@@ -39,17 +45,33 @@ export const syncLegacyVariantInventory = async (
 ) => {
   const defaultWarehouseId = await lockDefaultWarehouse(tx);
 
-  const variantRows = await tx.$queryRaw<
-    { id: string; stock: number; reservedStock: number; lowStockThreshold: number }[]
-  >`
-    SELECT "id", "stock", "reservedStock", "lowStockThreshold"
-    FROM "ProductVariants"
-    WHERE "id" = ${input.variantId}::uuid AND "isDeleted" = false
-    FOR UPDATE
-  `;
-  const variant = variantRows[0];
+  const variant = await tx.productVariants.findFirst({
+    where: { id: input.variantId, isDeleted: false },
+    select: {
+      id: true,
+      stock: true,
+      reservedStock: true,
+      lowStockThreshold: true,
+      status: true,
+      updatedAt: true,
+    },
+  });
   if (!variant) {
     throw new AppError(httpStatus.NOT_FOUND, "Product variant not found.");
+  }
+  const variantLock = await tx.productVariants.updateMany({
+    where: {
+      id: variant.id,
+      isDeleted: false,
+      updatedAt: variant.updatedAt,
+    },
+    data: { status: variant.status },
+  });
+  if (variantLock.count !== 1) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Product variant changed concurrently. Please retry.",
+    );
   }
 
   let inventories = await tx.inventories.findMany({
@@ -75,11 +97,23 @@ export const syncLegacyVariantInventory = async (
   }
 
   for (const inventory of inventories) {
-    await tx.$queryRaw<{ id: string }[]>`
-      SELECT "id" FROM "Inventories"
-      WHERE "id" = ${inventory.id}::uuid AND "isDeleted" = false
-      FOR UPDATE
-    `;
+    const locked = await tx.inventories.updateMany({
+      where: {
+        id: inventory.id,
+        isDeleted: false,
+        updatedAt: inventory.updatedAt,
+      },
+      data: {
+        quantityOnHand: inventory.quantityOnHand,
+        quantityReserved: inventory.quantityReserved,
+      },
+    });
+    if (locked.count !== 1) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "Inventory changed concurrently. Please retry.",
+      );
+    }
   }
 
   const initial = new Map(

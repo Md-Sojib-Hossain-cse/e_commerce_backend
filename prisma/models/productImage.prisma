@@ -1,15 +1,15 @@
 model ProductImages {
-  id        String   @id @default(uuid()) @db.Uuid
-  productId String   @db.Uuid
-  url       String   @db.Text()
-  imagePublicId String @db.Text()
-  alt       String?  @db.Text()
-  logo      String?  @db.Text()
-  isPrimary Boolean  @default(false)
-  sortOrder Int      @db.SmallInt
-  isDeleted Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt()
+  id            String   @id @default(uuid()) @db.Uuid
+  productId     String   @db.Uuid
+  url           String   @db.Text()
+  imagePublicId String   @db.Text()
+  alt           String?  @db.Text()
+  logo          String?  @db.Text()
+  isPrimary     Boolean  @default(false)
+  sortOrder     Int      @db.SmallInt
+  isDeleted     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt()
 
   product Products @relation(fields: productId, references: [id], onDelete: Cascade)
 

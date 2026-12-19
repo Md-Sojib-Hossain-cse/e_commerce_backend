@@ -5,6 +5,7 @@ import { prisma } from "../../lib/prisma";
 import {
   assertCartUuid,
   calculateCartItemSubtotal,
+  lockCartForUser,
   recalculateCartTotal,
 } from "../cart/cart.service";
 import { cartItemSelect } from "./cartItems.consts";
@@ -87,6 +88,10 @@ const createCartItemOnDB = async (
       },
       select: { id: true },
     });
+    const lockedCartId = await lockCartForUser(tx, ownerId);
+    if (lockedCartId !== cart.id) {
+      throw new AppError(httpStatus.NOT_FOUND, "Cart not found.");
+    }
 
     const existing = await tx.cartItems.findFirst({
       where: { cartId: cart.id, variantId: payload.variantId },
@@ -201,9 +206,30 @@ const updateCartItemOnDB = async (
   assertCartUuid(itemId, "cart item ID");
 
   return prisma.$transaction(async (tx) => {
+    const initialItem = await tx.cartItems.findFirst({
+      where: {
+        id: itemId,
+        cart: { userId: ownerId },
+      },
+      select: {
+        id: true,
+        cartId: true,
+        variantId: true,
+        quantity: true,
+      },
+    });
+    if (!initialItem) {
+      throw new AppError(httpStatus.NOT_FOUND, "Cart item not found.");
+    }
+
+    const lockedCartId = await lockCartForUser(tx, ownerId);
+    if (lockedCartId !== initialItem.cartId) {
+      throw new AppError(httpStatus.NOT_FOUND, "Cart item not found.");
+    }
     const currentItem = await tx.cartItems.findFirst({
       where: {
         id: itemId,
+        cartId: lockedCartId,
         cart: { userId: ownerId },
       },
       select: {
@@ -253,11 +279,23 @@ const deleteCartItemFromDB = async (
   assertCartUuid(itemId, "cart item ID");
 
   return prisma.$transaction(async (tx) => {
-    const item = await tx.cartItems.findFirst({
+    const initialItem = await tx.cartItems.findFirst({
       where: {
         id: itemId,
         cart: { userId: ownerId },
       },
+      select: { id: true, cartId: true },
+    });
+    if (!initialItem) {
+      throw new AppError(httpStatus.NOT_FOUND, "Cart item not found.");
+    }
+
+    const lockedCartId = await lockCartForUser(tx, ownerId);
+    if (lockedCartId !== initialItem.cartId) {
+      throw new AppError(httpStatus.NOT_FOUND, "Cart item not found.");
+    }
+    const item = await tx.cartItems.findFirst({
+      where: { id: itemId, cartId: lockedCartId },
       select: { id: true, cartId: true },
     });
     if (!item) {

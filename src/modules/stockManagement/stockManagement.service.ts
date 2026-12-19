@@ -7,6 +7,10 @@ import type {
 } from "../../../generated/prisma/enums";
 import AppError from "../../errors/appError";
 import { prisma } from "../../lib/prisma";
+import {
+  STOCK_TRANSACTION_MAX_WAIT_MS,
+  STOCK_TRANSACTION_TIMEOUT_MS,
+} from "./stockManagement.consts";
 import type {
   TStockMovementQuery,
   TStockOperationQuery,
@@ -86,23 +90,31 @@ const verifyOrderItems = async (
   orderId: string,
   items: readonly { variantId: string; quantity: number }[],
 ) => {
-  const orderRows = await tx.$queryRaw<{ id: string }[]>`
-    SELECT "id" FROM "Orders"
-    WHERE "id" = ${orderId}::uuid
-    FOR UPDATE
-  `;
-  if (!orderRows[0])
-    throw new AppError(httpStatus.NOT_FOUND, "Order not found.");
-  const order = await tx.orders.findUnique({
+  const existingOrder = await tx.orders.findUnique({
     where: { id: orderId },
     select: {
       id: true,
       status: true,
+      updatedAt: true,
       items: { select: { variantId: true, quantity: true } },
     },
   });
-  if (!order) throw new AppError(httpStatus.NOT_FOUND, "Order not found.");
-  if (order.status === "CANCELLED" || order.status === "FAILED") {
+  if (!existingOrder)
+    throw new AppError(httpStatus.NOT_FOUND, "Order not found.");
+  const lockedOrder = await tx.orders.updateMany({
+    where: { id: orderId, updatedAt: existingOrder.updatedAt },
+    data: { status: existingOrder.status },
+  });
+  if (lockedOrder.count !== 1) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Order changed concurrently. Please retry.",
+    );
+  }
+  if (
+    existingOrder.status === "CANCELLED" ||
+    existingOrder.status === "FAILED"
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Stock cannot be processed for a cancelled or failed order.",
@@ -110,7 +122,7 @@ const verifyOrderItems = async (
   }
   const orderQuantities = new Map<string, number>();
   const requestedQuantities = new Map<string, number>();
-  for (const item of order.items) {
+  for (const item of existingOrder.items) {
     orderQuantities.set(
       item.variantId,
       (orderQuantities.get(item.variantId) ?? 0) + item.quantity,
@@ -142,12 +154,21 @@ const lockOrderForOperation = async (tx: Tx, operationId: string) => {
     select: { orderId: true },
   });
   if (operationRef?.orderId) {
-    const rows = await tx.$queryRaw<{ id: string }[]>`
-      SELECT "id" FROM "Orders"
-      WHERE "id" = ${operationRef.orderId}::uuid
-      FOR UPDATE
-    `;
-    if (!rows[0]) throw new AppError(httpStatus.NOT_FOUND, "Order not found.");
+    const order = await tx.orders.findUnique({
+      where: { id: operationRef.orderId },
+      select: { id: true, status: true, updatedAt: true },
+    });
+    if (!order) throw new AppError(httpStatus.NOT_FOUND, "Order not found.");
+    const locked = await tx.orders.updateMany({
+      where: { id: order.id, updatedAt: order.updatedAt },
+      data: { status: order.status },
+    });
+    if (locked.count !== 1) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "Order changed concurrently. Please retry.",
+      );
+    }
   }
 };
 
@@ -157,7 +178,7 @@ const getWarehouseId = async (tx: Tx, requestedId?: string) => {
       isDeleted: false,
       ...(requestedId ? { id: requestedId } : { isDefault: true }),
     },
-    select: { id: true },
+    select: { id: true, updatedAt: true },
   });
   if (!warehouse) {
     throw new AppError(
@@ -167,26 +188,44 @@ const getWarehouseId = async (tx: Tx, requestedId?: string) => {
         : "The default warehouse is missing. Apply the inventory migration.",
     );
   }
-  const rows = await tx.$queryRaw<{ id: string }[]>`
-    SELECT "id" FROM "Warehouses"
-    WHERE "id" = ${warehouse.id}::uuid AND "isDeleted" = false
-    FOR SHARE
-  `;
-  if (!rows[0])
-    throw new AppError(httpStatus.NOT_FOUND, "Warehouse not found.");
+  const locked = await tx.warehouses.updateMany({
+    where: {
+      id: warehouse.id,
+      updatedAt: warehouse.updatedAt,
+      isDeleted: false,
+    },
+    data: { isDeleted: false },
+  });
+  if (locked.count !== 1) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Warehouse changed concurrently. Please retry.",
+    );
+  }
   return warehouse.id;
 };
 
 const lockVariant = async (tx: Tx, variantId: string) => {
-  const rows = await tx.$queryRaw<{ id: string; productId: string }[]>`
-    SELECT "id", "productId"
-    FROM "ProductVariants"
-    WHERE "id" = ${variantId}::uuid AND "isDeleted" = false
-    FOR UPDATE
-  `;
-  const row = rows[0];
+  const row = await tx.productVariants.findFirst({
+    where: { id: variantId, isDeleted: false },
+    select: { id: true, productId: true, status: true, updatedAt: true },
+  });
   if (!row)
     throw new AppError(httpStatus.NOT_FOUND, "Product variant not found.");
+  const locked = await tx.productVariants.updateMany({
+    where: {
+      id: row.id,
+      isDeleted: false,
+      updatedAt: row.updatedAt,
+    },
+    data: { status: row.status },
+  });
+  if (locked.count !== 1) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Product variant changed concurrently. Please retry.",
+    );
+  }
   const product = await tx.products.findFirst({
     where: { id: row.productId, isDeleted: false },
     select: { id: true },
@@ -256,13 +295,27 @@ const ensureInventory = async (
 };
 
 const lockInventory = async (tx: Tx, inventoryId: string) => {
-  const rows = await tx.$queryRaw<{ id: string }[]>`
-    SELECT "id" FROM "Inventories"
-    WHERE "id" = ${inventoryId}::uuid AND "isDeleted" = false
-    FOR UPDATE
-  `;
-  if (!rows[0])
+  const existing = await tx.inventories.findFirst({
+    where: { id: inventoryId, isDeleted: false },
+    select: { id: true, updatedAt: true },
+  });
+  if (!existing) {
     throw new AppError(httpStatus.NOT_FOUND, "Inventory not found.");
+  }
+  const locked = await tx.inventories.updateMany({
+    where: {
+      id: inventoryId,
+      isDeleted: false,
+      updatedAt: existing.updatedAt,
+    },
+    data: { isDeleted: false },
+  });
+  if (locked.count !== 1) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Inventory changed concurrently. Please retry.",
+    );
+  }
   const row = await tx.inventories.findUnique({ where: { id: inventoryId } });
   if (!row || row.isDeleted)
     throw new AppError(httpStatus.NOT_FOUND, "Inventory not found.");
@@ -270,13 +323,27 @@ const lockInventory = async (tx: Tx, inventoryId: string) => {
 };
 
 const lockOperation = async (tx: Tx, operationId: string) => {
-  const rows = await tx.$queryRaw<{ id: string }[]>`
-    SELECT "id" FROM "StockOperations"
-    WHERE "id" = ${operationId}::uuid
-    FOR UPDATE
-  `;
-  if (!rows[0])
+  const existing = await tx.stockOperations.findFirst({
+    where: { id: operationId, isDeleted: false },
+    select: { id: true, status: true, updatedAt: true },
+  });
+  if (!existing) {
     throw new AppError(httpStatus.NOT_FOUND, "Stock operation not found.");
+  }
+  const locked = await tx.stockOperations.updateMany({
+    where: {
+      id: operationId,
+      isDeleted: false,
+      updatedAt: existing.updatedAt,
+    },
+    data: { status: existing.status },
+  });
+  if (locked.count !== 1) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Stock operation changed concurrently. Please retry.",
+    );
+  }
   const operation = await tx.stockOperations.findUnique({
     where: { id: operationId },
     include: { items: { orderBy: { variantId: "asc" } } },
@@ -305,7 +372,7 @@ const applyInventoryChange = async (
   tx: Tx,
   input: {
     inventoryId: string;
-    performedById: string;
+    performedById?: string;
     operationId: string;
     orderId?: string;
     quantity: number;
@@ -374,20 +441,31 @@ const applyInventoryChange = async (
     );
   }
 
-  await tx.inventories.update({
-    where: { id: inventory.id },
+  const inventoryUpdate = await tx.inventories.updateMany({
+    where: {
+      id: inventory.id,
+      isDeleted: false,
+      quantityOnHand: previousQuantity,
+      quantityReserved: previousReserved,
+    },
     data: {
       quantityOnHand: newQuantity,
       quantityReserved: newReserved,
     },
   });
+  if (inventoryUpdate.count !== 1) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Inventory changed concurrently. Please retry the order.",
+    );
+  }
 
   await tx.stockManagements.create({
     data: {
       inventoryId: inventory.id,
       operationId: input.operationId,
       ...(input.orderId && { orderId: input.orderId }),
-      performedById: input.performedById,
+      ...(input.performedById && { performedById: input.performedById }),
       type: input.movementType as StockManagementType,
       quantity: input.quantity,
       stockBefore: previousQuantity,
@@ -424,7 +502,7 @@ const createOperation = async (
     reason?: string;
     note?: string;
     idempotencyKey?: string;
-    createdById: string;
+    createdById?: string;
   },
 ) =>
   tx.stockOperations.create({
@@ -441,8 +519,261 @@ const createOperation = async (
       ...(input.reason !== undefined && { reason: input.reason }),
       ...(input.note !== undefined && { note: input.note }),
       ...(input.idempotencyKey && { idempotencyKey: input.idempotencyKey }),
-      createdById: input.createdById,
+      ...(input.createdById && { createdById: input.createdById }),
     },
+  });
+
+const createReservationInTransaction = async (
+  tx: Tx,
+  input: {
+    createdById?: string;
+    items: readonly { variantId: string; quantity: number }[];
+    idempotencyKey: string;
+    orderId?: string;
+    warehouseId?: string;
+    note?: string;
+  },
+) => {
+  if (input.orderId) {
+    await verifyOrderItems(tx, input.orderId, input.items);
+    const orderOperations = await tx.stockOperations.findMany({
+      where: {
+        orderId: input.orderId,
+        type: { in: ["RESERVATION", "STOCK_OUT"] },
+      },
+      select: { id: true, type: true, status: true },
+    });
+    const existing = orderOperations.find(
+      (operation) => operation.type === "RESERVATION",
+    );
+    if (existing) {
+      if (existing.status === "RESERVED") return existing.id;
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "This order already has a processed reservation.",
+      );
+    }
+
+    const completedStockOut = orderOperations.find(
+      (operation) =>
+        operation.type === "STOCK_OUT" && operation.status === "COMPLETED",
+    );
+    if (completedStockOut) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "This order already has a completed stock-out operation.",
+      );
+    }
+  }
+
+  const warehouseId = await getWarehouseId(tx, input.warehouseId);
+  const operation = await createOperation(tx, {
+    type: "RESERVATION",
+    status: "RESERVED",
+    warehouseId,
+    ...(input.orderId && { orderId: input.orderId }),
+    idempotencyKey: input.idempotencyKey,
+    reason: "Order stock reservation",
+    ...(input.note !== undefined && { note: input.note }),
+    ...(input.createdById && { createdById: input.createdById }),
+  });
+
+  const sortedItems = [...input.items].sort((a, b) =>
+    a.variantId.localeCompare(b.variantId),
+  );
+  const variantIds = sortedItems.map((item) => item.variantId);
+  const variantLocks = await tx.productVariants.updateMany({
+    where: { id: { in: variantIds }, isDeleted: false },
+    data: { updatedAt: new Date() },
+  });
+  if (variantLocks.count !== variantIds.length) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "One or more product variants were not found.",
+    );
+  }
+  const variants = await tx.productVariants.findMany({
+    where: { id: { in: variantIds }, isDeleted: false },
+    select: {
+      id: true,
+      lowStockThreshold: true,
+      product: { select: { isDeleted: true } },
+    },
+  });
+  if (
+    variants.length !== variantIds.length ||
+    variants.some((variant) => variant.product.isDeleted)
+  ) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "One or more products or variants were not found.",
+    );
+  }
+  const inventoryRows = await tx.inventories.findMany({
+    where: { variantId: { in: variantIds }, warehouseId },
+    select: {
+      id: true,
+      variantId: true,
+      warehouseId: true,
+      quantityOnHand: true,
+      quantityReserved: true,
+      reOrderLevel: true,
+      isDeleted: true,
+    },
+  });
+  if (inventoryRows.some((inventory) => inventory.isDeleted)) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Inventory for a requested variant and warehouse was deleted.",
+    );
+  }
+  const inventoryByVariant = new Map(
+    inventoryRows.map((inventory) => [inventory.variantId, inventory]),
+  );
+  const variantById = new Map(variants.map((variant) => [variant.id, variant]));
+  const missingVariants = variantIds.filter(
+    (variantId) => !inventoryByVariant.has(variantId),
+  );
+  if (missingVariants.length) {
+    await tx.inventories.createMany({
+      data: missingVariants.map((variantId) => {
+        const variant = variantById.get(variantId);
+        if (!variant) {
+          throw new AppError(
+            httpStatus.NOT_FOUND,
+            "Product variant was not found.",
+          );
+        }
+        return {
+          variantId,
+          warehouseId,
+          quantityOnHand: 0,
+          quantityReserved: 0,
+          reOrderLevel: variant.lowStockThreshold,
+        };
+      }),
+      skipDuplicates: true,
+    });
+  }
+  const inventories = await tx.inventories.findMany({
+    where: {
+      variantId: { in: variantIds },
+      warehouseId,
+      isDeleted: false,
+    },
+    select: {
+      id: true,
+      variantId: true,
+      warehouseId: true,
+      quantityOnHand: true,
+      quantityReserved: true,
+      reOrderLevel: true,
+      isDeleted: true,
+    },
+  });
+  if (inventories.length !== variantIds.length) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Inventory could not be initialized for every variant.",
+    );
+  }
+  const inventoryByVariantId = new Map(
+    inventories.map((inventory) => [inventory.variantId, inventory]),
+  );
+  const reservationRows = sortedItems.map((item) => {
+    const inventory = inventoryByVariantId.get(item.variantId);
+    if (!inventory) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "Inventory could not be initialized for a product variant.",
+      );
+    }
+    if (
+      inventory.quantityOnHand - inventory.quantityReserved <
+      item.quantity
+    ) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        `Insufficient available stock. Available: ${inventory.quantityOnHand - inventory.quantityReserved}.`,
+      );
+    }
+    return { item, inventory };
+  });
+  await tx.stockOperationItems.createMany({
+    data: reservationRows.map(({ item, inventory }) => ({
+      operationId: operation.id,
+      inventoryId: inventory.id,
+      variantId: item.variantId,
+      quantity: item.quantity,
+    })),
+  });
+  for (const { item, inventory } of reservationRows) {
+    const updated = await tx.inventories.updateMany({
+      where: {
+        id: inventory.id,
+        isDeleted: false,
+        quantityOnHand: inventory.quantityOnHand,
+        quantityReserved: inventory.quantityReserved,
+      },
+      data: { quantityReserved: { increment: item.quantity } },
+    });
+    if (updated.count !== 1) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "Inventory changed concurrently. Please retry the order.",
+      );
+    }
+  }
+  await tx.stockManagements.createMany({
+    data: reservationRows.map(({ item, inventory }) => ({
+      inventoryId: inventory.id,
+      operationId: operation.id,
+      ...(input.orderId && { orderId: input.orderId }),
+      ...(input.createdById && { performedById: input.createdById }),
+      type: "RESERVATION" as StockManagementType,
+      quantity: item.quantity,
+      stockBefore: inventory.quantityOnHand,
+      stockAfter: inventory.quantityOnHand,
+      reservedBefore: inventory.quantityReserved,
+      reservedAfter: inventory.quantityReserved + item.quantity,
+      note: "Order stock reservation",
+      reason: "Order stock reservation",
+      referenceId: operation.id,
+      referenceType: "StockOperation",
+      idempotencyKey: `${operation.id}:${item.variantId}:reservation`,
+    })),
+  });
+  const inventoryTotals = await tx.inventories.groupBy({
+    by: ["variantId"],
+    where: { variantId: { in: variantIds }, isDeleted: false },
+    _sum: { quantityOnHand: true, quantityReserved: true },
+  });
+  for (const total of inventoryTotals) {
+    await tx.productVariants.update({
+      where: { id: total.variantId },
+      data: {
+        stock: total._sum.quantityOnHand ?? 0,
+        reservedStock: total._sum.quantityReserved ?? 0,
+      },
+    });
+  }
+
+  return operation.id;
+};
+
+export const reserveOrderStockInTransaction = async (
+  tx: Tx,
+  input: {
+    orderId: string;
+    performedById?: string;
+    items: readonly { variantId: string; quantity: number }[];
+  },
+) =>
+  createReservationInTransaction(tx, {
+    orderId: input.orderId,
+    ...(input.performedById && { createdById: input.performedById }),
+    items: input.items,
+    idempotencyKey: `order-reservation:${input.orderId}`,
   });
 
 const getOperationById = async (
@@ -1042,63 +1373,17 @@ const createReservationOnDB = async (
   try {
     const result = await prisma.$transaction(async (tx) => {
       const createdById = await ensureManager(tx, userId);
-      const warehouseId = await getWarehouseId(tx, payload.warehouseId);
-      if (payload.orderId) {
-        await verifyOrderItems(tx, payload.orderId, payload.items);
-        const completedStockOut = await tx.stockOperations.findFirst({
-          where: {
-            orderId: payload.orderId,
-            type: "STOCK_OUT",
-            status: "COMPLETED",
-          },
-          select: { id: true },
-        });
-        if (completedStockOut) {
-          throw new AppError(
-            httpStatus.CONFLICT,
-            "This order already has a completed stock-out operation.",
-          );
-        }
-      }
-      const operation = await createOperation(tx, {
-        type: "RESERVATION",
-        status: "RESERVED",
-        warehouseId,
-        ...(payload.orderId && { orderId: payload.orderId }),
-        idempotencyKey,
-        reason: "Order stock reservation",
-        ...(payload.note !== undefined && { note: payload.note }),
+      return createReservationInTransaction(tx, {
         createdById,
+        items: payload.items,
+        idempotencyKey,
+        ...(payload.orderId && { orderId: payload.orderId }),
+        ...(payload.warehouseId && { warehouseId: payload.warehouseId }),
+        ...(payload.note !== undefined && { note: payload.note }),
       });
-      for (const item of [...payload.items].sort((a, b) =>
-        a.variantId.localeCompare(b.variantId),
-      )) {
-        await lockVariant(tx, item.variantId);
-        const inventory = await ensureInventory(
-          tx,
-          item.variantId,
-          warehouseId,
-        );
-        await tx.stockOperationItems.create({
-          data: {
-            operationId: operation.id,
-            inventoryId: inventory.id,
-            variantId: item.variantId,
-            quantity: item.quantity,
-          },
-        });
-        await applyInventoryChange(tx, {
-          inventoryId: inventory.id,
-          performedById: createdById,
-          operationId: operation.id,
-          quantity: item.quantity,
-          movementType: "RESERVATION",
-          reason: "Order stock reservation",
-          idempotencySuffix: `${item.variantId}:reservation`,
-          mode: "reserve",
-        });
-      }
-      return operation.id;
+    }, {
+      maxWait: STOCK_TRANSACTION_MAX_WAIT_MS,
+      timeout: STOCK_TRANSACTION_TIMEOUT_MS,
     });
     return getOperationById(result, "RESERVATION");
   } catch (error) {
@@ -1123,6 +1408,216 @@ const createReservationOnDB = async (
   }
 };
 
+const transitionReservationInTransaction = async (
+  tx: Tx,
+  id: string,
+  performedById: string,
+  transition: "RELEASED" | "COMPLETED",
+) => {
+  await lockOrderForOperation(tx, id);
+  const operation = await lockOperation(tx, id);
+  if (operation.type !== "RESERVATION") {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "This record is not a reservation.",
+    );
+  }
+  if (operation.status === transition) return;
+  if (operation.status !== "RESERVED") {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      `Cannot ${transition === "RELEASED" ? "release" : "confirm"} a ${operation.status.toLowerCase()} reservation.`,
+    );
+  }
+  const variantIds = [
+    ...new Set(operation.items.map((item) => item.variantId)),
+  ].sort();
+  const variantLocks = await tx.productVariants.updateMany({
+    where: { id: { in: variantIds }, isDeleted: false },
+    data: { updatedAt: new Date() },
+  });
+  if (variantLocks.count !== variantIds.length) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "One or more product variants were not found.",
+    );
+  }
+  const variants = await tx.productVariants.findMany({
+    where: { id: { in: variantIds }, isDeleted: false },
+    select: {
+      id: true,
+      product: { select: { isDeleted: true } },
+    },
+  });
+  if (
+    variants.length !== variantIds.length ||
+    variants.some((variant) => variant.product.isDeleted)
+  ) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "One or more products or variants were not found.",
+    );
+  }
+  const inventoryIds = [
+    ...new Set(operation.items.map((item) => item.inventoryId)),
+  ];
+  const inventories = await tx.inventories.findMany({
+    where: { id: { in: inventoryIds }, isDeleted: false },
+    select: {
+      id: true,
+      variantId: true,
+      quantityOnHand: true,
+      quantityReserved: true,
+    },
+  });
+  if (inventories.length !== inventoryIds.length) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "One or more reservation inventories were not found.",
+    );
+  }
+  const inventoryById = new Map(
+    inventories.map((inventory) => [inventory.id, inventory]),
+  );
+  const movements: Prisma.StockManagementsCreateManyInput[] = [];
+  for (const item of operation.items) {
+    const inventory = inventoryById.get(item.inventoryId);
+    if (!inventory) {
+      throw new AppError(
+        httpStatus.NOT_FOUND,
+        "Reservation inventory was not found.",
+      );
+    }
+    if (
+      inventory.variantId !== item.variantId ||
+      inventory.quantityReserved < item.quantity ||
+      (transition === "COMPLETED" &&
+        inventory.quantityOnHand < item.quantity)
+    ) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "Reserved inventory is inconsistent.",
+      );
+    }
+    const updated =
+      transition === "RELEASED"
+        ? await tx.inventories.updateMany({
+            where: {
+              id: inventory.id,
+              isDeleted: false,
+              quantityOnHand: inventory.quantityOnHand,
+              quantityReserved: {
+                equals: inventory.quantityReserved,
+                gte: item.quantity,
+              },
+            },
+            data: { quantityReserved: { decrement: item.quantity } },
+          })
+        : await tx.inventories.updateMany({
+            where: {
+              id: inventory.id,
+              isDeleted: false,
+              quantityOnHand: {
+                equals: inventory.quantityOnHand,
+                gte: item.quantity,
+              },
+              quantityReserved: {
+                equals: inventory.quantityReserved,
+                gte: item.quantity,
+              },
+            },
+            data: {
+              quantityOnHand: { decrement: item.quantity },
+              quantityReserved: { decrement: item.quantity },
+            },
+          });
+    if (updated.count !== 1) {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "Inventory changed concurrently. Please retry the order transition.",
+      );
+    }
+    const newQuantity =
+      transition === "COMPLETED"
+        ? inventory.quantityOnHand - item.quantity
+        : inventory.quantityOnHand;
+    const newReserved = inventory.quantityReserved - item.quantity;
+    movements.push({
+      inventoryId: inventory.id,
+      operationId: operation.id,
+      ...(operation.orderId && { orderId: operation.orderId }),
+      performedById,
+      type:
+        transition === "RELEASED"
+          ? "RESERVATION_RELEASE"
+          : "ORDER_DEDUCTION",
+      quantity: item.quantity,
+      stockBefore: inventory.quantityOnHand,
+      stockAfter: newQuantity,
+      reservedBefore: inventory.quantityReserved,
+      reservedAfter: newReserved,
+      note:
+        transition === "RELEASED"
+          ? "Reservation released"
+          : "Order confirmed for fulfillment",
+      reason:
+        transition === "RELEASED"
+          ? "Reservation released"
+          : "Order confirmed for fulfillment",
+      referenceId: operation.id,
+      referenceType: "StockOperation",
+      idempotencyKey: `${operation.id}:${item.variantId}:reservation:${transition.toLowerCase()}`,
+    });
+  }
+  if (movements.length) {
+    await tx.stockManagements.createMany({ data: movements });
+  }
+  const inventoryTotals = await tx.inventories.groupBy({
+    by: ["variantId"],
+    where: { variantId: { in: variantIds }, isDeleted: false },
+    _sum: { quantityOnHand: true, quantityReserved: true },
+  });
+  for (const total of inventoryTotals) {
+    await tx.productVariants.update({
+      where: { id: total.variantId },
+      data: {
+        stock: total._sum.quantityOnHand ?? 0,
+        reservedStock: total._sum.quantityReserved ?? 0,
+      },
+    });
+  }
+  await tx.stockOperations.update({
+    where: { id: operation.id },
+    data: { status: transition },
+  });
+};
+
+export const transitionOrderReservationInTransaction = async (
+  tx: Tx,
+  input: {
+    orderId: string;
+    performedById: string;
+    transition: "RELEASED" | "COMPLETED";
+  },
+) => {
+  const operation = await tx.stockOperations.findFirst({
+    where: { orderId: input.orderId, type: "RESERVATION" },
+    select: { id: true },
+  });
+  if (!operation) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "The order does not have a stock reservation.",
+    );
+  }
+  await transitionReservationInTransaction(
+    tx,
+    operation.id,
+    input.performedById,
+    input.transition,
+  );
+};
+
 const transitionReservation = async (
   userId: string | undefined,
   id: string,
@@ -1130,43 +1625,10 @@ const transitionReservation = async (
 ) => {
   await prisma.$transaction(async (tx) => {
     const performedById = await ensureManager(tx, userId);
-    await lockOrderForOperation(tx, id);
-    const operation = await lockOperation(tx, id);
-    if (operation.type !== "RESERVATION") {
-      throw new AppError(
-        httpStatus.BAD_REQUEST,
-        "This record is not a reservation.",
-      );
-    }
-    if (operation.status === transition) return;
-    if (operation.status !== "RESERVED") {
-      throw new AppError(
-        httpStatus.CONFLICT,
-        `Cannot ${transition === "RELEASED" ? "release" : "confirm"} a ${operation.status.toLowerCase()} reservation.`,
-      );
-    }
-    for (const item of operation.items) {
-      await lockVariant(tx, item.variantId);
-      await applyInventoryChange(tx, {
-        inventoryId: item.inventoryId,
-        performedById,
-        operationId: operation.id,
-        ...(operation.orderId && { orderId: operation.orderId }),
-        quantity: item.quantity,
-        movementType:
-          transition === "RELEASED" ? "RESERVATION_RELEASE" : "ORDER_DEDUCTION",
-        reason:
-          transition === "RELEASED"
-            ? "Reservation released"
-            : "Order confirmed for fulfillment",
-        idempotencySuffix: `${item.variantId}:reservation:${transition.toLowerCase()}`,
-        mode: transition === "RELEASED" ? "release" : "deductReserved",
-      });
-    }
-    await tx.stockOperations.update({
-      where: { id: operation.id },
-      data: { status: transition },
-    });
+    await transitionReservationInTransaction(tx, id, performedById, transition);
+  }, {
+    maxWait: STOCK_TRANSACTION_MAX_WAIT_MS,
+    timeout: STOCK_TRANSACTION_TIMEOUT_MS,
   });
   return getOperationById(id, "RESERVATION");
 };

@@ -3,7 +3,7 @@ model StockManagements {
   inventoryId    String              @db.Uuid
   orderId        String?             @db.Uuid
   orderItemId    String?             @db.Uuid
-  performedById  String              @db.Uuid
+  performedById  String?             @db.Uuid
   type           StockManagementType
   quantity       Int
   stockBefore    Int
@@ -23,7 +23,7 @@ model StockManagements {
   inventory   Inventories      @relation(fields: [inventoryId], references: [id], onDelete: Restrict)
   order       Orders?          @relation(fields: [orderId], references: [id], onDelete: SetNull)
   orderItem   OrderItems?      @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
-  performedBy Users            @relation(fields: [performedById], references: [id], onDelete: Restrict)
+  performedBy Users?           @relation(fields: [performedById], references: [id], onDelete: Restrict)
   operation   StockOperations? @relation(fields: [operationId], references: [id], onDelete: Restrict)
 
   @@index([inventoryId, createdAt])

@@ -11,6 +11,7 @@ model Shippings {
   deliveredAt       DateTime?
   trackingUrl       String?        @db.Text()
   deliveryNote      String?        @db.VarChar(200)
+  isDeleted         Boolean        @default(false)
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt()
 

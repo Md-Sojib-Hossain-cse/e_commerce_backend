@@ -21,6 +21,29 @@ export const assertCartUuid = (id: string, label: string) => {
   }
 };
 
+export const lockCartForUser = async (
+  tx: Prisma.TransactionClient,
+  userId: string,
+) => {
+  const cart = await tx.carts.findUnique({
+    where: { userId },
+    select: { id: true, totalAmount: true, updatedAt: true },
+  });
+  if (!cart) return null;
+
+  const locked = await tx.carts.updateMany({
+    where: { id: cart.id, updatedAt: cart.updatedAt },
+    data: { totalAmount: cart.totalAmount },
+  });
+  if (locked.count !== 1) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Cart changed concurrently. Please retry checkout.",
+    );
+  }
+  return cart.id;
+};
+
 export const calculateCartItemSubtotal = (item: {
   quantity: number;
   variant: { price: Prisma.Decimal; salePrice: Prisma.Decimal | null };
@@ -206,16 +229,13 @@ const clearCartItemsFromDB = async (
   assertCartUuid(cartId, "cart ID");
 
   return prisma.$transaction(async (tx) => {
-    const cart = await tx.carts.findFirst({
-      where: { id: cartId, userId: ownerId },
-      select: { id: true },
-    });
-    if (!cart) {
+    const lockedCartId = await lockCartForUser(tx, ownerId);
+    if (!lockedCartId || lockedCartId.toLowerCase() !== cartId.toLowerCase()) {
       throw new AppError(httpStatus.NOT_FOUND, "Cart not found.");
     }
 
-    await tx.cartItems.deleteMany({ where: { cartId: cart.id } });
-    return readCartByIdInTransaction(tx, cart.id);
+    await tx.cartItems.deleteMany({ where: { cartId: lockedCartId } });
+    return readCartByIdInTransaction(tx, lockedCartId);
   });
 };
 

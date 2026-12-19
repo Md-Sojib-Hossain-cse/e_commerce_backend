@@ -14,6 +14,11 @@ import { cartItemRoutes } from "../modules/cartItems/cartItems.routes";
 import { inventoryRoutes } from "../modules/inventory/inventory.routes";
 import { stockManagementRoutes } from "../modules/stockManagement/stockManagement.routes";
 import { cartRoutes } from "../modules/cart/cart.routes";
+import { orderRoutes } from "../modules/order/order.routes";
+import { orderItemRoutes } from "../modules/orderItem/orderItem.routes";
+import { orderAddressRoutes } from "../modules/orderAddress/orderAddress.routes";
+import { shippingRoutes } from "../modules/shipping/shipping.routes";
+import { paymentRoutes } from "../modules/payment/payment.routes";
 
 const router = Router();
 
@@ -46,5 +51,17 @@ router.use("/cart-item", cartItemRoutes);
 router.use("/inventory", inventoryRoutes);
 
 router.use("/stock", stockManagementRoutes);
+
+router.use("/order", orderRoutes);
+
+router.use("/orders", orderRoutes);
+
+router.use("/order-item", orderItemRoutes);
+
+router.use("/order-address", orderAddressRoutes);
+
+router.use("/shipping", shippingRoutes);
+
+router.use("/payment", paymentRoutes);
 
 export default router;
