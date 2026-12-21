@@ -5,6 +5,7 @@ import type { OrderStatus } from "../../../generated/prisma/enums";
 import AppError from "../../errors/appError";
 import { lockCartForUser, recalculateCartTotal } from "../cart/cart.service";
 import { prisma } from "../../lib/prisma";
+import { calculateCouponDiscount as getCouponDiscount } from "../coupon/coupon.rules";
 import {
   reserveOrderStockInTransaction,
   transitionOrderReservationInTransaction,
@@ -224,7 +225,10 @@ const makeAddressSnapshot = async (
 
 const lockAndGetCoupon = async (tx: Tx, code: string) => {
   const existing = await tx.coupons.findFirst({
-    where: { code: { equals: code, mode: "insensitive" } },
+    where: {
+      code: { equals: code, mode: "insensitive" },
+      isDeleted: false,
+    },
   });
   if (!existing) {
     throw new AppError(httpStatus.BAD_REQUEST, "Coupon code is not valid.");
@@ -245,17 +249,6 @@ const lockAndGetCoupon = async (tx: Tx, code: string) => {
   if (!coupon) {
     throw new AppError(httpStatus.BAD_REQUEST, "Coupon code is not valid.");
   }
-  const now = new Date();
-  if (
-    coupon.status !== "ACTIVE" ||
-    (coupon.startsAt && coupon.startsAt > now) ||
-    (coupon.expiresAt && coupon.expiresAt < now)
-  ) {
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      "This coupon is not currently available.",
-    );
-  }
   return coupon;
 };
 
@@ -274,62 +267,15 @@ const calculateCouponDiscount = async (
   }
 
   const coupon = await lockAndGetCoupon(tx, code);
-  if (coupon.minOrderAmount && subtotal.lessThan(coupon.minOrderAmount)) {
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      "The order does not meet this coupon's minimum amount.",
-    );
-  }
-  const recordedUsageCount = await tx.couponUsages.count({
-    where: { couponId: coupon.id },
-  });
-  const currentUsageCount = Math.max(coupon.usedCount ?? 0, recordedUsageCount);
-  if (coupon.usageLimit !== null && currentUsageCount >= coupon.usageLimit) {
-    throw new AppError(
-      httpStatus.CONFLICT,
-      "This coupon has reached its limit.",
-    );
-  }
-  if (userId && coupon.usagePerUser !== null) {
-    const usedByCustomer = await tx.couponUsages.count({
-      where: { couponId: coupon.id, userId },
-    });
-    if (usedByCustomer >= coupon.usagePerUser) {
-      throw new AppError(
-        httpStatus.CONFLICT,
-        "You have already reached this coupon's usage limit.",
-      );
-    }
-  }
-  if (userId && coupon.firstOrderOnly) {
-    const previousOrder = await tx.orders.findFirst({
-      where: {
-        userId,
-        status: { notIn: ["CANCELLED", "FAILED"] },
-      },
-      select: { id: true },
-    });
-    if (previousOrder) {
-      throw new AppError(
-        httpStatus.BAD_REQUEST,
-        "This coupon is only valid for a customer's first order.",
-      );
-    }
-  }
-
-  let discount =
-    coupon.type === "PERCENTAGE" && subtotal.greaterThan(0)
-      ? subtotal.mul(coupon.value).div(100)
-      : coupon.type === "PERCENTAGE"
-        ? new Prisma.Decimal(0)
-        : new Prisma.Decimal(coupon.value);
-  if (coupon.maxDiscount && discount.greaterThan(coupon.maxDiscount)) {
-    discount = new Prisma.Decimal(coupon.maxDiscount);
-  }
-  if (discount.greaterThan(subtotal)) discount = subtotal;
+  const { discountAmount, currentUsageCount } = await getCouponDiscount(
+    tx,
+    coupon,
+    userId,
+    subtotal,
+  );
   return {
     coupon,
-    discount: discount.toDecimalPlaces(2),
+    discount: discountAmount,
     nextUsedCount: currentUsageCount + 1,
   };
 };

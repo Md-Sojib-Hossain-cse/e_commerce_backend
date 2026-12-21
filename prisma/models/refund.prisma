@@ -9,18 +9,21 @@ model Refunds {
   status               RefundStatus @default(PENDING)
   gatewayRefundId      String?      @db.Text()
   transactionReference String?      @db.Text()
-  processedBy          String
+  processedBy          String?
+  requestedBy          String?      @db.Uuid
   processedAt          DateTime?
   completedAt          DateTime?
   isDeleted            Boolean      @default(false)
   createdAt            DateTime     @default(now())
   updatedAt            DateTime     @updatedAt()
 
-  order   Orders   @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  payment Payments @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  order         Orders   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  payment       Payments @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  requestedUser Users?   @relation("RefundRequester", fields: [requestedBy], references: [id], onDelete: SetNull)
 
   @@index([orderId])
   @@index([paymentId])
+  @@index([requestedBy])
   @@index([status])
   @@index([createdAt])
 }

@@ -1,0 +1,16 @@
+export const REFUND_DEFAULT_PAGE = 1;
+export const REFUND_DEFAULT_LIMIT = 10;
+export const REFUND_MAX_LIMIT = 100;
+export const REFUND_MAX_AMOUNT = 99_999_999.99;
+export const REFUND_NUMBER_PREFIX = "R";
+export const REFUND_NUMBER_LENGTH = 9;
+
+export const REFUND_TRANSITIONS = {
+  PENDING: ["APPROVED", "REJECTED", "CANCELLED"],
+  APPROVED: ["PROCESSING", "CANCELLED"],
+  PROCESSING: ["FAILED"],
+  COMPLETED: [],
+  REJECTED: [],
+  FAILED: [],
+  CANCELLED: [],
+} as const;

@@ -28,6 +28,7 @@ model Users {
   productReviews   ProductReviews[]
   notifications    Notifications[]
   orders           Orders[]
+  refundRequests   Refunds[]          @relation("RefundRequester")
   passwordReset    PasswordReset[]
   categories       Categories[]
 

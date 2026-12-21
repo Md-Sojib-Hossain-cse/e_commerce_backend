@@ -252,7 +252,7 @@ const refundPaymentOnDB = async (
   description?: string,
 ) =>
   prisma.$transaction(async (tx) => {
-    const managerId = await requireManager(userId, tx);
+    await requireManager(userId, tx);
     const lockedPayment = await lockPaymentById(tx, id);
     const payment = await tx.payments.findUnique({
       where: { id: lockedPayment.id },
@@ -261,10 +261,10 @@ const refundPaymentOnDB = async (
     if (!payment) {
       throw new AppError(httpStatus.NOT_FOUND, "Payment not found.");
     }
-    if (payment.status !== "PAID" && payment.status !== "PARTIALLY_REFUNDED") {
+    if (payment.status !== "PAID") {
       throw new AppError(
         httpStatus.CONFLICT,
-        "Only a paid or partially refunded payment can be refunded.",
+        "Only a fully paid payment with no prior refund can be refunded.",
       );
     }
     if (payment.refunds) {
@@ -293,7 +293,7 @@ const refundPaymentOnDB = async (
         currency: payment.currency,
         ...(description !== undefined && { description }),
         status: "PENDING",
-        processedBy: managerId,
+        processedBy: null,
       },
     });
     return refund;
@@ -305,7 +305,13 @@ const updateRefundStatusOnDB = async (
   status: TUpdateRefundStatusRequest["status"],
 ) =>
   prisma.$transaction(async (tx) => {
-    await requireManager(userId, tx);
+    const managerId = await requireManager(userId, tx);
+    if (status === "COMPLETED") {
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "Refund completion requires a confirmed payment gateway result.",
+      );
+    }
     const existing = await tx.refunds.findUnique({
       where: { id: refundId },
       select: { id: true, status: true, updatedAt: true },
@@ -325,7 +331,12 @@ const updateRefundStatusOnDB = async (
     }
     const refund = await tx.refunds.findUnique({
       where: { id: refundId },
-      include: { payment: true },
+      select: {
+        id: true,
+        status: true,
+        processedAt: true,
+        isDeleted: true,
+      },
     });
     if (!refund || refund.isDeleted) {
       throw new AppError(httpStatus.NOT_FOUND, "Refund not found.");
@@ -343,20 +354,12 @@ const updateRefundStatusOnDB = async (
       data: {
         status,
         ...(status === "PROCESSING" &&
-          refund.processedAt === null && { processedAt: new Date() }),
-        ...(status === "COMPLETED" && { completedAt: new Date() }),
+          refund.processedAt === null && {
+            processedBy: managerId,
+            processedAt: new Date(),
+          }),
       },
     });
-    if (status === "COMPLETED") {
-      await tx.payments.update({
-        where: { id: refund.paymentId },
-        data: {
-          status: refund.amount.greaterThanOrEqualTo(refund.payment.amount)
-            ? "REFUNDED"
-            : "PARTIALLY_REFUNDED",
-        },
-      });
-    }
     return updatedRefund;
   });
 

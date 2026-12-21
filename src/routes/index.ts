@@ -19,6 +19,9 @@ import { orderItemRoutes } from "../modules/orderItem/orderItem.routes";
 import { orderAddressRoutes } from "../modules/orderAddress/orderAddress.routes";
 import { shippingRoutes } from "../modules/shipping/shipping.routes";
 import { paymentRoutes } from "../modules/payment/payment.routes";
+import { refundRoutes } from "../modules/refund/refund.routes";
+import { couponRoutes } from "../modules/coupon/coupon.routes";
+import { couponUsageRoutes } from "../modules/couponUsage/couponUsage.routes";
 
 const router = Router();
 
@@ -63,5 +66,11 @@ router.use("/order-address", orderAddressRoutes);
 router.use("/shipping", shippingRoutes);
 
 router.use("/payment", paymentRoutes);
+
+router.use("/refunds", refundRoutes);
+
+router.use("/coupons", couponRoutes);
+
+router.use("/coupon-usages", couponUsageRoutes);
 
 export default router;
