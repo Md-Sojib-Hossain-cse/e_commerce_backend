@@ -1,5 +1,7 @@
+import type { Prisma } from "../../../generated/prisma/client";
 import type { ContactMessagesCreateInput } from "../../../generated/prisma/models";
 import AppError from "../../errors/appError";
+import { toBoolean } from "../../helper";
 import { prisma } from "../../lib/prisma";
 import type {
   TCreateContactMessagePayload,
@@ -44,10 +46,10 @@ const SubmitAMessageOnDB = async (
   }
 
   // 4. Role authorization
-  if (performer.role !== "ADMIN" && performer.role !== "SUPER_ADMIN") {
+  if (performer.role !== "CUSTOMER") {
     throw new AppError(
       httpStatus.FORBIDDEN,
-      "Only admins and super admins can submit contact messages.",
+      "Only customers can submit contact messages.",
     );
   }
 
@@ -89,10 +91,103 @@ const SubmitAMessageOnDB = async (
 };
 
 const GetAllContactMessagesFromDB = async (
-  userId: string,
+  performerId: string,
   query: TGetAllContactMessagesQuery,
 ) => {
-  
+  const {
+    page,
+    limit,
+    sortBy,
+    sortOrder,
+    status,
+    category,
+    userId,
+    searchTerm,
+    isDeleted,
+    createdAtFrom,
+    createdAtTo,
+  } = query;
+  // 1. Authentication check
+  if (!performerId) {
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "Authentication required to submit a contact message.",
+    );
+  }
+
+  // 2. Find performer
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      role: true,
+      status: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found.");
+  }
+
+  // 3. Account status verification
+  if (performer.status !== "ACTIVE") {
+    throw new AppError(httpStatus.FORBIDDEN, "Your account is not active.");
+  }
+
+  // 4. Role authorization
+  if (performer.role !== "ADMIN" && performer.role !== "SUPER_ADMIN") {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Only Admin can submit contact messages.",
+    );
+  }
+
+  const andConditions: Prisma.ContactMessagesWhereInput[] = [
+    { isDeleted: toBoolean(isDeleted) ?? false },
+  ];
+  if (status) andConditions.push({ status });
+  if (category) andConditions.push({ category });
+  if (searchTerm) {
+    andConditions.push({
+      OR: [
+        { email: { contains: searchTerm, mode: "insensitive" } },
+        { name: { contains: searchTerm, mode: "insensitive" } },
+        { message: { contains: searchTerm, mode: "insensitive" } },
+      ],
+    });
+  }
+  if (userId) andConditions.push({ userId });
+
+  if (createdAtFrom || createdAtTo) {
+    andConditions.push({
+      createdAt: {
+        ...(createdAtFrom && { gte: new Date(createdAtFrom) }),
+        ...(createdAtTo && { lte: new Date(createdAtTo) }),
+      },
+    });
+  }
+
+  const where: Prisma.ContactMessagesWhereInput = { AND: andConditions };
+  const [result, total] = await Promise.all([
+    prisma.contactMessages.findMany({
+      where,
+      orderBy: { [sortBy || "createdAt"]: sortOrder || "desc" },
+      skip: (Number(page) - 1) * Number(limit),
+      take: Number(limit),
+    }),
+    prisma.contactMessages.count({ where }),
+  ]);
+  return {
+    result,
+    meta: {
+      total,
+      page: Number(page),
+      limit: Number(limit),
+      totalPages: Math.ceil(total / Number(limit)),
+    },
+  };
 };
 
 const GetSpecificContactMessageFromDB = async (

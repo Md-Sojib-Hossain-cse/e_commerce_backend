@@ -65,21 +65,12 @@ export type TCreateContactMessagePayload = z.infer<
 export const getAllContactMessagesQueryValidationSchema = z
   .object({
     // Search
-    searchTerm: z.string().trim().optional(),
-
-    name: z.string().trim().optional(),
-
-    email: z.string().trim().optional(),
-
+    searchTerm: z.string().trim().max(100).optional(),
     // Pagination
-    page: z.coerce.number().int().min(1).default(CONTACT_MESSAGE_DEFAULT_PAGE),
 
-    limit: z.coerce
-      .number()
-      .int()
-      .min(1)
-      .max(CONTACT_MESSAGE_MAX_LIMIT)
-      .default(CONTACT_MESSAGE_DEFAULT_LIMIT),
+    page: z.coerce.number().int().min(1).max(1_000_000).optional().default(1),
+
+    limit: z.coerce.number().int().positive().max(100).optional().default(10),
 
     // Sorting
     sortBy: z.enum(allowedContactMessageSortableFields).default("createdAt"),

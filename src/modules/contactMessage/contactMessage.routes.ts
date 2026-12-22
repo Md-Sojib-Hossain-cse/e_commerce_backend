@@ -3,6 +3,11 @@ import { uploadTextOnly } from "../../middlewares/multer";
 import { auth } from "../../middlewares/auth";
 import { UserRoles } from "../../../generated/prisma/enums";
 import { ContactMessageController } from "./contactMessage.controller";
+import validateRequest from "../../middlewares/validateRequest";
+import {
+  createContactMessageValidationSchema,
+  getAllContactMessagesQueryValidationSchema,
+} from "./contactMessage.validation";
 
 const router = Router();
 
@@ -10,12 +15,18 @@ router.post(
   "/",
   auth(UserRoles.CUSTOMER),
   uploadTextOnly(),
+  validateRequest({
+    body: createContactMessageValidationSchema,
+  }),
   ContactMessageController.SubmitContactMessage,
 );
 
 router.get(
   "/",
   auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  validateRequest({
+    params: getAllContactMessagesQueryValidationSchema,
+  }),
   ContactMessageController.GetAllContactMessages,
 );
 
@@ -42,7 +53,5 @@ router.delete(
   auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
   ContactMessageController.DeleteContactMessage,
 );
-
-
 
 export const contactMessageRoutes = router;

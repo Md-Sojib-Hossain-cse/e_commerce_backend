@@ -309,8 +309,12 @@ const ensureCouponAvailable = async (
   if (!coupon) {
     throw new AppError(httpStatus.BAD_REQUEST, "Coupon code is not valid.");
   }
-  const { discountAmount, currentUsageCount } =
-    await calculateCouponDiscount(prisma, coupon, userId, orderAmount);
+  const { discountAmount, currentUsageCount } = await calculateCouponDiscount(
+    prisma,
+    coupon,
+    userId,
+    orderAmount,
+  );
   return {
     coupon,
     discountAmount,
@@ -322,20 +326,20 @@ const validateCouponOnDB = async (
   userId: string | undefined,
   payload: TValidateCouponRequest,
 ) => {
-  const customerId = userId ? (await prisma.users.findFirst({
-    where: { id: userId, status: "ACTIVE", isDeleted: false },
-    select: { id: true },
-  }))?.id : undefined;
+  const customerId = userId
+    ? (
+        await prisma.users.findFirst({
+          where: { id: userId, status: "ACTIVE", isDeleted: false },
+          select: { id: true },
+        })
+      )?.id
+    : undefined;
   if (userId && !customerId) {
     throw new AppError(httpStatus.UNAUTHORIZED, "Active user not found.");
   }
   const orderAmount = new Prisma.Decimal(payload.orderAmount);
   const { coupon, discountAmount, currentUsageCount } =
-    await ensureCouponAvailable(
-      payload.code,
-      orderAmount,
-      customerId,
-    );
+    await ensureCouponAvailable(payload.code, orderAmount, customerId);
   return {
     valid: true,
     couponId: coupon.id,
