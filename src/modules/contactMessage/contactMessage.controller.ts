@@ -45,7 +45,7 @@ const GetAllContactMessages = catchAsync(
 const GetSpecificContactMessage = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const id = req.user?.id;
-    const messageId = req.params.messageId;
+    const messageId = req.params.id;
 
     const result = await ContactMessageServices.GetSpecificContactMessageFromDB(
       id as string,
