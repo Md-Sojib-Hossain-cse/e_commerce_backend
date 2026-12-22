@@ -1,5 +1,8 @@
 import type { Prisma } from "../../../generated/prisma/client";
-import type { ContactMessagesCreateInput } from "../../../generated/prisma/models";
+import type {
+  ContactMessagesCreateInput,
+  ContactMessagesUpdateInput,
+} from "../../../generated/prisma/models";
 import AppError from "../../errors/appError";
 import { toBoolean } from "../../helper";
 import { prisma } from "../../lib/prisma";
@@ -269,13 +272,106 @@ const GetSpecificContactMessageFromDB = async (
 };
 
 const UpdateSpecificContactMessageInDB = async (
-  userId: string,
+  performerId: string,
   messageId: string,
   updateData: TUpdateContactMessagePayload,
-) => {};
+) => {
+  // 1. Authentication check
+  if (!performerId) {
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "Authentication required to submit a contact message.",
+    );
+  }
+
+  if (!messageId || !Object.keys(updateData).length) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Message ID and update data are required.",
+    );
+  }
+
+  // 2. Find performer
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      role: true,
+      status: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found.");
+  }
+
+  // 3. Account status verification
+  if (performer.status !== "ACTIVE") {
+    throw new AppError(httpStatus.FORBIDDEN, "Your account is not active.");
+  }
+
+  // 4. Role authorization
+  if (performer.role !== "ADMIN" && performer.role !== "SUPER_ADMIN") {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Only Admin can submit contact messages.",
+    );
+  }
+
+  const safePayload: ContactMessagesUpdateInput = {
+    ...(updateData.name !== undefined && {
+      name: updateData.name,
+    }),
+
+    ...(updateData.email !== undefined && {
+      email: updateData.email,
+    }),
+
+    ...(updateData.phone !== undefined && {
+      phone: updateData.phone,
+    }),
+
+    ...(updateData.subject !== undefined && {
+      subject: updateData.subject,
+    }),
+
+    ...(updateData.message !== undefined && {
+      message: updateData.message,
+    }),
+
+    ...(updateData.category !== undefined && {
+      category: updateData.category,
+    }),
+
+    ...(updateData.adminNote !== undefined && {
+      adminNote: updateData.adminNote,
+    }),
+
+    ...(updateData.repliedAt !== undefined && {
+      repliedAt: updateData.repliedAt,
+    }),
+  };
+
+  // Use safePayload in your Prisma update query.
+
+  const result = await prisma.contactMessages.update({
+    where: {
+      id: messageId,
+    },
+    data: safePayload,
+  });
+
+  if (!result) {
+    throw new AppError(httpStatus.NOT_FOUND, "Contact message not found.");
+  }
+
+  return result;
+};
 
 const ChangeContactMessageStatusInDB = async (
-  userId: string,
+  performerId: string,
   messageId: string,
   status: TUpdateContactMessageStatusPayload,
 ) => {};

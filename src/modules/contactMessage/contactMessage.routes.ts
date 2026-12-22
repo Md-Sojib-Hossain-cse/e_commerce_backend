@@ -7,6 +7,7 @@ import validateRequest from "../../middlewares/validateRequest";
 import {
   createContactMessageValidationSchema,
   getAllContactMessagesQueryValidationSchema,
+  updateContactMessageValidationSchema,
 } from "./contactMessage.validation";
 
 const router = Router();
@@ -37,7 +38,11 @@ router.get(
 );
 
 router.patch(
-  "/",
+  "/:id",
+  uploadTextOnly(),
+  validateRequest({
+    body: updateContactMessageValidationSchema,
+  }),
   auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
   ContactMessageController.UpdateSpecificContactMessage,
 );
