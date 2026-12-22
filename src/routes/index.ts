@@ -22,6 +22,7 @@ import { paymentRoutes } from "../modules/payment/payment.routes";
 import { refundRoutes } from "../modules/refund/refund.routes";
 import { couponRoutes } from "../modules/coupon/coupon.routes";
 import { couponUsageRoutes } from "../modules/couponUsage/couponUsage.routes";
+import { contactMessageRoutes } from "../modules/contactMessage/contactMessage.routes";
 
 const router = Router();
 
@@ -72,5 +73,7 @@ router.use("/refunds", refundRoutes);
 router.use("/coupons", couponRoutes);
 
 router.use("/coupon-usages", couponUsageRoutes);
+
+router.use("/contact-message", contactMessageRoutes);
 
 export default router;
