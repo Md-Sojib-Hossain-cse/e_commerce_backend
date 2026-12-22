@@ -7,6 +7,7 @@ import validateRequest from "../../middlewares/validateRequest";
 import {
   createContactMessageValidationSchema,
   getAllContactMessagesQueryValidationSchema,
+  updateContactMessageStatusValidationSchema,
   updateContactMessageValidationSchema,
 } from "./contactMessage.validation";
 
@@ -38,7 +39,7 @@ router.get(
 );
 
 router.patch(
-  "/:id",
+  "/:id/update",
   uploadTextOnly(),
   validateRequest({
     body: updateContactMessageValidationSchema,
@@ -48,8 +49,12 @@ router.patch(
 );
 
 router.patch(
-  "/change-status",
+  "/:id/change-status",
   auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  uploadTextOnly(),
+  validateRequest({
+    body: updateContactMessageStatusValidationSchema,
+  }),
   ContactMessageController.ChangeContactMessageStatus,
 );
 

@@ -361,6 +361,20 @@ const UpdateSpecificContactMessageInDB = async (
       id: messageId,
     },
     data: safePayload,
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+      subject: true,
+      message: true,
+      category: true,
+      adminNote: true,
+      repliedAt: true,
+      isDeleted: true,
+      createdAt: true,
+      updatedAt: true,
+    },
   });
 
   if (!result) {
@@ -373,8 +387,90 @@ const UpdateSpecificContactMessageInDB = async (
 const ChangeContactMessageStatusInDB = async (
   performerId: string,
   messageId: string,
-  status: TUpdateContactMessageStatusPayload,
-) => {};
+  payload: TUpdateContactMessageStatusPayload,
+) => {
+  // 1. Authentication check
+  if (!performerId) {
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "Authentication required to submit a contact message.",
+    );
+  }
+
+  if (!messageId || !payload.status) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Message ID and status are required.",
+    );
+  }
+
+  // 2. Find performer
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      role: true,
+      status: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found.");
+  }
+
+  // 3. Account status verification
+  if (performer.status !== "ACTIVE") {
+    throw new AppError(httpStatus.FORBIDDEN, "Your account is not active.");
+  }
+
+  // 4. Role authorization
+  if (performer.role !== "ADMIN" && performer.role !== "SUPER_ADMIN") {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Only Admin can submit contact messages.",
+    );
+  }
+
+  const isMessageExists = await prisma.contactMessages.findUnique({
+    where: {
+      id: messageId,
+    },
+    select: {
+      status: true,
+    },
+  });
+
+  if (!isMessageExists) {
+    throw new AppError(httpStatus.NOT_FOUND, "Contact message not found.");
+  }
+
+  if (isMessageExists.status === payload.status) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Contact message status is already set to the requested value.",
+    );
+  }
+
+  const result = await prisma.contactMessages.update({
+    where: {
+      id: messageId,
+    },
+    data: { status: payload.status },
+    select: {
+      id: true,
+      status: true,
+      updatedAt: true,
+    },
+  });
+
+  if (!result) {
+    throw new AppError(httpStatus.NOT_FOUND, "Contact message not found.");
+  }
+
+  return result;
+};
 
 const MarkMessageAsSpamInDB = async (userId: string, messageId: string) => {};
 
