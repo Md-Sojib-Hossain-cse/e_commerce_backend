@@ -472,17 +472,220 @@ const ChangeContactMessageStatusInDB = async (
   return result;
 };
 
-const MarkMessageAsSpamInDB = async (userId: string, messageId: string) => {};
+const MarkMessageAsReadInDB = async (
+  performerId: string,
+  messageId: string,
+) => {
+  // 1. Authentication check
+  if (!performerId) {
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "Authentication required to submit a contact message.",
+    );
+  }
+
+  if (!messageId) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Message ID is required.");
+  }
+
+  // 2. Find performer
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      role: true,
+      status: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found.");
+  }
+
+  // 3. Account status verification
+  if (performer.status !== "ACTIVE") {
+    throw new AppError(httpStatus.FORBIDDEN, "Your account is not active.");
+  }
+
+  // 4. Role authorization
+  if (performer.role !== "ADMIN" && performer.role !== "SUPER_ADMIN") {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Only Admin can submit contact messages.",
+    );
+  }
+
+  const isMessageExists = await prisma.contactMessages.findUnique({
+    where: {
+      id: messageId,
+    },
+    select: {
+      status: true,
+    },
+  });
+
+  if (!isMessageExists) {
+    throw new AppError(httpStatus.NOT_FOUND, "Contact message not found.");
+  }
+};
 
 const DeleteContactMessageFromDB = async (
-  userId: string,
+  performerId: string,
   messageId: string,
-) => {};
+) => {
+  // 1. Authentication check
+  if (!performerId) {
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "Authentication required to submit a contact message.",
+    );
+  }
+
+  if (!messageId) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Message ID is required.");
+  }
+
+  // 2. Find performer
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      role: true,
+      status: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found.");
+  }
+
+  // 3. Account status verification
+  if (performer.status !== "ACTIVE") {
+    throw new AppError(httpStatus.FORBIDDEN, "Your account is not active.");
+  }
+
+  // 4. Role authorization
+  if (performer.role !== "ADMIN" && performer.role !== "SUPER_ADMIN") {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Only Admin can submit contact messages.",
+    );
+  }
+
+  const isMessageExists = await prisma.contactMessages.findUnique({
+    where: {
+      id: messageId,
+      isDeleted: false,
+    },
+  });
+
+  if (!isMessageExists) {
+    throw new AppError(httpStatus.NOT_FOUND, "Contact message not found.");
+  }
+
+  const result = await prisma.contactMessages.update({
+    where: {
+      id: messageId,
+    },
+    data: {
+      isDeleted: true,
+    },
+    select: {
+      isDeleted: true,
+    },
+  });
+
+  if (!result.isDeleted) {
+    throw new AppError(
+      httpStatus.INTERNAL_SERVER_ERROR,
+      "Failed to delete contact message.",
+    );
+  }
+
+  return result;
+};
 
 const RestoreContactMessageInDB = async (
-  userId: string,
+  performerId: string,
   messageId: string,
-) => {};
+) => {
+  // 1. Authentication check
+  if (!performerId) {
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "Authentication required to submit a contact message.",
+    );
+  }
+
+  if (!messageId) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Message ID is required.");
+  }
+
+  // 2. Find performer
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      role: true,
+      status: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found.");
+  }
+
+  // 3. Account status verification
+  if (performer.status !== "ACTIVE") {
+    throw new AppError(httpStatus.FORBIDDEN, "Your account is not active.");
+  }
+
+  // 4. Role authorization
+  if (performer.role !== "ADMIN" && performer.role !== "SUPER_ADMIN") {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Only Admin can restore contact messages.",
+    );
+  }
+
+  const isMessageExists = await prisma.contactMessages.findUnique({
+    where: {
+      id: messageId,
+      isDeleted: true,
+    },
+  });
+
+  if (!isMessageExists) {
+    throw new AppError(httpStatus.NOT_FOUND, "Contact message not found.");
+  }
+
+  const result = await prisma.contactMessages.update({
+    where: {
+      id: messageId,
+    },
+    data: {
+      isDeleted: false,
+    },
+    select: {
+      isDeleted: true,
+    },
+  });
+
+  if (!result.isDeleted) {
+    throw new AppError(
+      httpStatus.INTERNAL_SERVER_ERROR,
+      "Failed to restore contact message.",
+    );
+  }
+
+  return result;
+};
 
 export const ContactMessageServices = {
   SubmitAMessageOnDB,
@@ -490,7 +693,7 @@ export const ContactMessageServices = {
   GetSpecificContactMessageFromDB,
   UpdateSpecificContactMessageInDB,
   ChangeContactMessageStatusInDB,
-  MarkMessageAsSpamInDB,
+  MarkMessageAsReadInDB,
   DeleteContactMessageFromDB,
   RestoreContactMessageInDB,
 };

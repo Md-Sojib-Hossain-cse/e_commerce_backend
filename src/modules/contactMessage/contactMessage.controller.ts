@@ -82,6 +82,25 @@ const UpdateSpecificContactMessage = catchAsync(
     });
   },
 );
+
+const MarkMessageAsRead = catchAsync(
+  async (req: Request, res: Response, next: NextFunction) => {
+    const id = req.user?.id;
+    const messageId = req.params.id;
+
+    const result = await ContactMessageServices.MarkMessageAsReadInDB(
+      id as string,
+      messageId as string,
+    );
+
+    sendResponse(res, {
+      success: true,
+      message: "Message updated successfully!",
+      statusCode: httpStatus.OK,
+      data: result,
+    });
+  },
+);
 const ChangeContactMessageStatus = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const id = req.user?.id;
@@ -102,14 +121,15 @@ const ChangeContactMessageStatus = catchAsync(
     });
   },
 );
+
 const DeleteContactMessage = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const id = req.user?.id;
-    const payload = req.body;
+    const messageId = req.params.id;
 
     const result = await ContactMessageServices.DeleteContactMessageFromDB(
       id as string,
-      payload,
+      messageId as string,
     );
 
     sendResponse(res, {
@@ -120,14 +140,15 @@ const DeleteContactMessage = catchAsync(
     });
   },
 );
+
 const RestoreContactMessage = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
     const id = req.user?.id;
-    const payload = req.body;
+    const messageId = req.params.id;
 
     const result = await ContactMessageServices.RestoreContactMessageInDB(
       id as string,
-      payload,
+      messageId as string,
     );
 
     sendResponse(res, {
@@ -147,4 +168,5 @@ export const ContactMessageController = {
   ChangeContactMessageStatus,
   DeleteContactMessage,
   RestoreContactMessage,
+  MarkMessageAsRead,
 };

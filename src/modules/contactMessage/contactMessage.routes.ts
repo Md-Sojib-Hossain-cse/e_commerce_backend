@@ -58,10 +58,22 @@ router.patch(
   ContactMessageController.ChangeContactMessageStatus,
 );
 
+// router.patch(
+//   "/:id/read",
+//   auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+//   ContactMessageController.MarkMessageAsRead,
+// );
+
 router.delete(
-  "/delete",
+  "/:id/delete",
   auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
   ContactMessageController.DeleteContactMessage,
+);
+
+router.patch(
+  "/:id/restore",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  ContactMessageController.RestoreContactMessage,
 );
 
 export const contactMessageRoutes = router;

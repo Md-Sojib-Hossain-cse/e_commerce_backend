@@ -23,6 +23,7 @@ import { refundRoutes } from "../modules/refund/refund.routes";
 import { couponRoutes } from "../modules/coupon/coupon.routes";
 import { couponUsageRoutes } from "../modules/couponUsage/couponUsage.routes";
 import { contactMessageRoutes } from "../modules/contactMessage/contactMessage.routes";
+import { categoryProductRoutes } from "../modules/categoryProduct/categoryProduct.routes";
 
 const router = Router();
 
@@ -33,6 +34,8 @@ router.use("/user", userRoutes);
 router.use("/address", addressRoutes);
 
 router.use("/category", categoryRoutes);
+
+router.use("/category-product", categoryProductRoutes);
 
 router.use("/brand", brandRoutes);
 

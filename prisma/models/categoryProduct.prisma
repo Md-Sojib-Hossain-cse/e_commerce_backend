@@ -1,7 +1,8 @@
 model CategoryProducts {
-  id         String @id @db.Uuid
+  id         String @id @default(uuid()) @db.Uuid
   productId  String @db.Uuid
   categoryId String @db.Uuid
+  isDeleted Boolean @default(false)
 
   category Categories @relation(fields: [categoryId], references: [id])
   product  Products   @relation(fields: [productId], references: [id])
