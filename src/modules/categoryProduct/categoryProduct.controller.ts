@@ -15,10 +15,8 @@ const AssignAProductToCategory = catchAsync(
 
     sendResponse(res, {
       success: true,
-      message: result
-        ? "Cart item added successfully."
-        : "Cart item quantity updated successfully.",
-      statusCode: result ? httpStatus.CREATED : httpStatus.OK,
+      message: result && "Product assigned to category successfully.",
+      statusCode: result && httpStatus.CREATED,
       data: result,
     });
   },
@@ -26,15 +24,19 @@ const AssignAProductToCategory = catchAsync(
 
 const AssignMultipleProductsToCategory = catchAsync(
   async (req: Request, res: Response) => {
+    const performerId = req.user?.id;
+    const payload = req.body;
+
     const result =
-      await CategoryProductServices.AssignMultipleProductsToCategoryOnDB();
+      await CategoryProductServices.AssignMultipleProductsToCategoryOnDB(
+        performerId as string,
+        payload.items,
+      );
 
     sendResponse(res, {
       success: true,
-      message: result
-        ? "Cart item added successfully."
-        : "Cart item quantity updated successfully.",
-      statusCode: result ? httpStatus.CREATED : httpStatus.OK,
+      message: result && "All product assigned to category successfully.",
+      statusCode: result && httpStatus.CREATED,
       data: result,
     });
   },

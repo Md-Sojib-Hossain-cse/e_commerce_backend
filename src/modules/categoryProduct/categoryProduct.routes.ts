@@ -3,7 +3,10 @@ import { CategoryProductController } from "./categoryProduct.controller";
 import { auth } from "../../middlewares/auth";
 import { UserRoles } from "../../../generated/prisma/enums";
 import validateRequest from "../../middlewares/validateRequest";
-import { createCategoryProductValidationSchema } from "./categoryProduct.validations";
+import {
+  createCategoryProductInBulkValidationSchema,
+  createCategoryProductValidationSchema,
+} from "./categoryProduct.validations";
 import { uploadTextOnly } from "../../middlewares/multer";
 
 const router = Router();
@@ -20,6 +23,11 @@ router.post(
 
 router.post(
   "/bulk",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  uploadTextOnly(),
+  validateRequest({
+    body: createCategoryProductInBulkValidationSchema,
+  }),
   CategoryProductController.AssignMultipleProductsToCategory,
 );
 
