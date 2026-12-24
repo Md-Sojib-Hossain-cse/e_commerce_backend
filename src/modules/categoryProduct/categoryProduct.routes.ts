@@ -8,6 +8,7 @@ import {
   createCategoryProductInBulkValidationSchema,
   createCategoryProductValidationSchema,
   getAllCategoryProductsQueryValidationSchema,
+  updateCategoryProductValidationSchema,
 } from "./categoryProduct.validations";
 import { uploadTextOnly } from "../../middlewares/multer";
 
@@ -49,7 +50,15 @@ router.get(
   CategoryProductController.GetSpecificCategoryProduct,
 );
 
-router.patch("/:id", CategoryProductController.UpdateSpecificCategoryProduct);
+router.patch(
+  "/:id",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  uploadTextOnly(),
+  validateRequest({
+    body: updateCategoryProductValidationSchema,
+  }),
+  CategoryProductController.UpdateSpecificCategoryProduct,
+);
 
 router.delete("/:id", CategoryProductController.DeleteSpecificCategoryProduct);
 

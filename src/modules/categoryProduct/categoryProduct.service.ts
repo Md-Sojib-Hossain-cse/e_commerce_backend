@@ -346,7 +346,119 @@ const GetSpecificCategoryProductFromDB = async (id: string) => {
   return result;
 };
 
-const UpdateSpecificCategoryProductInDB = async () => {};
+const UpdateSpecificCategoryProductInDB = async (
+  performerId: string,
+  id: string,
+  payload: TCreateCategoryProduct,
+) => {
+  if (!performerId) {
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "Only admin or super admin can update category product!",
+    );
+  }
+
+  if (!id) {
+    throw new AppError(httpStatus.NOT_FOUND, "Invalid Category product!");
+  }
+
+  if (!Object.keys(payload).length) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Insufficient information!");
+  }
+
+  const performer = await prisma.users.findUnique({
+    where: {
+      id: performerId,
+      isDeleted: false,
+    },
+    select: {
+      status: true,
+      role: true,
+    },
+  });
+
+  if (!performer) {
+    throw new AppError(httpStatus.NOT_FOUND, "User not found!");
+  }
+
+  if (
+    (performer.role !== "ADMIN" && performer.role !== "SUPER_ADMIN") ||
+    performer.status !== "ACTIVE"
+  ) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "You do not have permission to update category product!",
+    );
+  }
+  if (payload.categoryId) {
+    const isCategoryValid = await prisma.categories.findUnique({
+      where: {
+        id: payload.categoryId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!isCategoryValid) {
+      throw new AppError(httpStatus.NOT_FOUND, "Invalid category!");
+    }
+  }
+
+  if (payload.productId) {
+    const isProductValid = await prisma.products.findUnique({
+      where: {
+        id: payload.productId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!isProductValid) {
+      throw new AppError(httpStatus.NOT_FOUND, "Invalid category!");
+    }
+  }
+
+  const isCategoryProductExists = await prisma.categoryProducts.findUnique({
+    where: {
+      id: id,
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (!isCategoryProductExists) {
+    throw new AppError(httpStatus.NOT_FOUND, "Invalid category product!");
+  }
+
+  const result = await prisma.categoryProducts.update({
+    where: {
+      id,
+    },
+    data: payload,
+    select: {
+      id: true,
+      category: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
+      product: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
+    },
+  });
+
+  return result;
+};
 
 const DeleteSpecificCategoryProductFromDB = async () => {};
 

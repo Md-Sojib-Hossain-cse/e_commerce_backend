@@ -80,15 +80,20 @@ const GetSpecificCategoryProduct = catchAsync(
 
 const UpdateSpecificCategoryProduct = catchAsync(
   async (req: Request, res: Response) => {
+    const performerId = req.user?.id;
+    const id = req.params.id;
+    const payload = req.body;
     const result =
-      await CategoryProductServices.UpdateSpecificCategoryProductInDB();
+      await CategoryProductServices.UpdateSpecificCategoryProductInDB(
+        performerId as string,
+        id as string,
+        payload,
+      );
 
     sendResponse(res, {
       success: true,
-      message: result
-        ? "Cart item added successfully."
-        : "Cart item quantity updated successfully.",
-      statusCode: result ? httpStatus.CREATED : httpStatus.OK,
+      message: result && "Cart item quantity updated successfully.",
+      statusCode: result && httpStatus.OK,
       data: result,
     });
   },

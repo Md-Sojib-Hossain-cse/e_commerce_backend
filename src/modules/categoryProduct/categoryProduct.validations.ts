@@ -17,10 +17,13 @@ export const categoryProductParamsSchema = z
 
 export const createCategoryProductValidationSchema = z
   .object({
-    productId: uuidSchema,
-    categoryId: uuidSchema,
+    productId: z.string().uuid(),
+    categoryId: z.string().uuid(),
   })
   .strict();
+
+export const updateCategoryProductValidationSchema =
+  createCategoryProductValidationSchema;
 
 export const createCategoryProductInBulkValidationSchema = z
   .object({
@@ -29,8 +32,8 @@ export const createCategoryProductInBulkValidationSchema = z
         .array(
           z
             .object({
-              productId: uuidSchema,
-              categoryId: uuidSchema,
+              productId: z.string().uuid(),
+              categoryId: z.string().uuid(),
             })
             .strict(),
         )
@@ -59,9 +62,9 @@ export const getAllCategoryProductsQueryValidationSchema = z
 
     sortOrder: z.enum(["asc", "desc"]).default("desc"),
 
-    productId: uuidSchema.optional(),
+    productId: z.string().uuid().optional(),
 
-    categoryId: uuidSchema.optional(),
+    categoryId: z.string().uuid().optional(),
 
     isDeleted: z
       .enum(["true", "false"])
