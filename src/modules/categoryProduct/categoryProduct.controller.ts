@@ -3,6 +3,7 @@ import catchAsync from "../../utils/catchAsync";
 import { CategoryProductServices } from "./categoryProduct.service";
 import httpStatus from "http-status";
 import { sendResponse } from "../../utils/sendResponse";
+import type { TGetAllCategoryProductsQuery } from "./categoryProduct.validations";
 
 const AssignAProductToCategory = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
@@ -42,16 +43,17 @@ const AssignMultipleProductsToCategory = catchAsync(
   },
 );
 
-const GetAllCategoryProduct = catchAsync(
+const GetAllCategoryProducts = catchAsync(
   async (req: Request, res: Response) => {
-    const result = await CategoryProductServices.GetAllCategoryProductFromDB();
+    const query = req.query;
+    const result = await CategoryProductServices.GetAllCategoryProductsFromDB(
+      query as unknown as TGetAllCategoryProductsQuery,
+    );
 
     sendResponse(res, {
       success: true,
-      message: result
-        ? "Cart item added successfully."
-        : "Cart item quantity updated successfully.",
-      statusCode: result ? httpStatus.CREATED : httpStatus.OK,
+      message: result && "All category products retrieve successfully.",
+      statusCode: result && httpStatus.OK,
       data: result,
     });
   },
@@ -59,8 +61,11 @@ const GetAllCategoryProduct = catchAsync(
 
 const GetSpecificCategoryProduct = catchAsync(
   async (req: Request, res: Response) => {
+    const id = req.params.id;
     const result =
-      await CategoryProductServices.GetSpecificCategoryProductFromDB();
+      await CategoryProductServices.GetSpecificCategoryProductFromDB(
+        id as string,
+      );
 
     sendResponse(res, {
       success: true,
@@ -159,7 +164,7 @@ const GetCategoriesAssignedToSpecificProduct = catchAsync(
 export const CategoryProductController = {
   AssignAProductToCategory,
   AssignMultipleProductsToCategory,
-  GetAllCategoryProduct,
+  GetAllCategoryProducts,
   GetSpecificCategoryProduct,
   UpdateSpecificCategoryProduct,
   DeleteSpecificCategoryProduct,

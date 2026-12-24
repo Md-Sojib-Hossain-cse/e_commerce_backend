@@ -1,7 +1,19 @@
 import z from "zod";
 import { jsonParser } from "../../utils/jsonParser";
+import {
+  allowedCategoryProductSortableFields,
+  CATEGORY_PRODUCT_DEFAULT_LIMIT,
+  CATEGORY_PRODUCT_DEFAULT_PAGE,
+  CATEGORY_PRODUCT_MAX_LIMIT,
+} from "./categoryProduct.consts";
 
-const uuidSchema = z.string().uuid();
+const uuidSchema = z.object({ id: z.string().uuid() });
+
+export const categoryProductParamsSchema = z
+  .object({
+    id: z.string().uuid(),
+  })
+  .strict();
 
 export const createCategoryProductValidationSchema = z
   .object({
@@ -27,3 +39,37 @@ export const createCategoryProductInBulkValidationSchema = z
     ),
   })
   .strict();
+
+export const getAllCategoryProductsQueryValidationSchema = z
+  .object({
+    page: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(CATEGORY_PRODUCT_DEFAULT_PAGE),
+
+    limit: z.coerce
+      .number()
+      .int()
+      .positive()
+      .max(CATEGORY_PRODUCT_MAX_LIMIT)
+      .default(CATEGORY_PRODUCT_DEFAULT_LIMIT),
+
+    sortBy: z.enum(allowedCategoryProductSortableFields).default("id"),
+
+    sortOrder: z.enum(["asc", "desc"]).default("desc"),
+
+    productId: uuidSchema.optional(),
+
+    categoryId: uuidSchema.optional(),
+
+    isDeleted: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .default(false),
+  })
+  .strict();
+
+export type TGetAllCategoryProductsQuery = z.infer<
+  typeof getAllCategoryProductsQueryValidationSchema
+>;

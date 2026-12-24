@@ -4,8 +4,10 @@ import { auth } from "../../middlewares/auth";
 import { UserRoles } from "../../../generated/prisma/enums";
 import validateRequest from "../../middlewares/validateRequest";
 import {
+  categoryProductParamsSchema,
   createCategoryProductInBulkValidationSchema,
   createCategoryProductValidationSchema,
+  getAllCategoryProductsQueryValidationSchema,
 } from "./categoryProduct.validations";
 import { uploadTextOnly } from "../../middlewares/multer";
 
@@ -31,9 +33,21 @@ router.post(
   CategoryProductController.AssignMultipleProductsToCategory,
 );
 
-router.get("/", CategoryProductController.GetAllCategoryProduct);
+router.get(
+  "/",
+  validateRequest({
+    query: getAllCategoryProductsQueryValidationSchema,
+  }),
+  CategoryProductController.GetAllCategoryProducts,
+);
 
-router.get("/:id", CategoryProductController.GetSpecificCategoryProduct);
+router.get(
+  "/:id",
+  validateRequest({
+    params: categoryProductParamsSchema,
+  }),
+  CategoryProductController.GetSpecificCategoryProduct,
+);
 
 router.patch("/:id", CategoryProductController.UpdateSpecificCategoryProduct);
 

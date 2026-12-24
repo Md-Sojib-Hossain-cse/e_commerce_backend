@@ -1,6 +1,12 @@
+import type { CategoryProductsWhereInput } from "../../../generated/prisma/models";
 import AppError from "../../errors/appError";
+import { toBoolean } from "../../helper";
 import { prisma } from "../../lib/prisma";
-import type { TCreateCategoryProduct } from "./categoryProduct.interface";
+import { allowedCategoryProductSortableFields } from "./categoryProduct.consts";
+import type {
+  TCreateCategoryProduct,
+  TGetAllCategoryProductsQuery,
+} from "./categoryProduct.interface";
 import httpStatus from "http-status";
 
 const AssignAProductToCategoryOnDB = async (
@@ -215,9 +221,130 @@ const AssignMultipleProductsToCategoryOnDB = async (
   };
 };
 
-const GetAllCategoryProductFromDB = async () => {};
+const GetAllCategoryProductsFromDB = async (
+  query: TGetAllCategoryProductsQuery,
+) => {
+  console.log(query.page);
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
+  const skip = (page - 1) * limit;
 
-const GetSpecificCategoryProductFromDB = async () => {};
+  type SortField = (typeof allowedCategoryProductSortableFields)[number];
+
+  const sortBy: SortField =
+    typeof query.sortBy === "string" &&
+    allowedCategoryProductSortableFields.includes(query.sortBy as SortField)
+      ? (query.sortBy as SortField)
+      : "productId";
+  const sortOrder = query.sortOrder;
+
+  const andConditions: CategoryProductsWhereInput[] = [];
+  if (query.productId) {
+    andConditions.push({
+      productId: query.productId,
+    });
+  }
+
+  if (query.categoryId) {
+    andConditions.push({
+      categoryId: query.categoryId,
+    });
+  }
+
+  andConditions.push({ isDeleted: false });
+
+  //   if (query.isDeleted) {
+  //     andConditions.push({
+  //       isDeleted: toBoolean(query.isDeleted),
+  //     });
+  //   }
+
+  const result = await prisma.categoryProducts.findMany({
+    where: {
+      AND: andConditions,
+    },
+    skip,
+    take: limit,
+    select: {
+      id: true,
+      product: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          brand: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          description: true,
+          image: true,
+          isBestSeller: true,
+          isFeatured: true,
+          isNewArrival: true,
+          price: true,
+        },
+      },
+      categoryId: true,
+      productId: true,
+    },
+    orderBy: { [sortBy]: sortOrder },
+  });
+  return result;
+};
+
+const GetSpecificCategoryProductFromDB = async (id: string) => {
+  if (!id) {
+    throw new AppError(httpStatus.NOT_FOUND, "Invalid Category product!");
+  }
+
+  const result = await prisma.categoryProducts.findUnique({
+    where: {
+      id,
+    },
+    select: {
+      id: true,
+      category: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          metaTitle: true,
+          metaDescription: true,
+        },
+      },
+      product: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          brand: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          image: true,
+          isBestSeller: true,
+          isFeatured: true,
+          isNewArrival: true,
+          publishedAt: true,
+          price: true,
+          salePrice: true,
+          review: {
+            select: {
+              rating: true,
+            },
+          },
+          status: true,
+        },
+      },
+    },
+  });
+
+  return result;
+};
 
 const UpdateSpecificCategoryProductInDB = async () => {};
 
@@ -232,7 +359,7 @@ const GetCategoriesAssignedToSpecificProductFromDB = async () => {};
 export const CategoryProductServices = {
   AssignAProductToCategoryOnDB,
   AssignMultipleProductsToCategoryOnDB,
-  GetAllCategoryProductFromDB,
+  GetAllCategoryProductsFromDB,
   GetSpecificCategoryProductFromDB,
   UpdateSpecificCategoryProductInDB,
   DeleteSpecificCategoryProductFromDB,
