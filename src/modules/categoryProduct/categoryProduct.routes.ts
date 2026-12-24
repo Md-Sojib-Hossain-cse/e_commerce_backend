@@ -60,7 +60,11 @@ router.patch(
   CategoryProductController.UpdateSpecificCategoryProduct,
 );
 
-router.delete("/:id", CategoryProductController.DeleteSpecificCategoryProduct);
+router.delete(
+  "/:id",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  CategoryProductController.DeleteSpecificCategoryProduct,
+);
 
 router.delete("/bulk", CategoryProductController.DeleteBulkCategoryProduct);
 

@@ -460,7 +460,35 @@ const UpdateSpecificCategoryProductInDB = async (
   return result;
 };
 
-const DeleteSpecificCategoryProductFromDB = async () => {};
+const DeleteSpecificCategoryProductFromDB = async (
+  performerId: string,
+  id: string,
+) => {
+  if (!performerId) {
+    throw new AppError(httpStatus.UNAUTHORIZED, "Authentication needed!");
+  }
+
+  const isDeletable = await prisma.categoryProducts.findUnique({
+    where: {
+      id,
+      isDeleted: false,
+    },
+  });
+
+  if (!isDeletable) {
+    throw new AppError(httpStatus.NOT_FOUND, "Category product not found!");
+  }
+
+  const result = await prisma.categoryProducts.update({
+    where: {
+      id,
+    },
+    data: {
+      isDeleted: true,
+    },
+  });
+  return result;
+};
 
 const DeleteBulkCategoryProductFromDB = async () => {};
 

@@ -101,15 +101,18 @@ const UpdateSpecificCategoryProduct = catchAsync(
 
 const DeleteSpecificCategoryProduct = catchAsync(
   async (req: Request, res: Response) => {
+    const performerId = req.user?.id;
+    const id = req.params.id;
     const result =
-      await CategoryProductServices.DeleteSpecificCategoryProductFromDB();
+      await CategoryProductServices.DeleteSpecificCategoryProductFromDB(
+        performerId as string,
+        id as string,
+      );
 
     sendResponse(res, {
       success: true,
-      message: result
-        ? "Cart item added successfully."
-        : "Cart item quantity updated successfully.",
-      statusCode: result.created ? httpStatus.CREATED : httpStatus.OK,
+      message: result && "Category product deleted successfully.",
+      statusCode: result && httpStatus.OK,
       data: result,
     });
   },
