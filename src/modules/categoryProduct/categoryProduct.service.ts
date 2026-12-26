@@ -5,6 +5,7 @@ import { prisma } from "../../lib/prisma";
 import { allowedCategoryProductSortableFields } from "./categoryProduct.consts";
 import type {
   TCreateCategoryProduct,
+  TDeleteBulkProduct,
   TGetAllCategoryProductsQuery,
 } from "./categoryProduct.interface";
 import httpStatus from "http-status";
@@ -490,7 +491,48 @@ const DeleteSpecificCategoryProductFromDB = async (
   return result;
 };
 
-const DeleteBulkCategoryProductFromDB = async () => {};
+const DeleteBulkCategoryProductFromDB = async (
+  performerId: string,
+  payload: TDeleteBulkProduct,
+) => {
+  if (!performerId) {
+    throw new AppError(httpStatus.UNAUTHORIZED, "Authentication Required!");
+  }
+
+  const uniqueCategoryProductIds = Array.from(new Set(payload.ids));
+
+  const isAllCategoryProductsValid = await prisma.categoryProducts.findMany({
+    where: {
+      id: {
+        in: uniqueCategoryProductIds,
+      },
+      isDeleted: false,
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (isAllCategoryProductsValid.length !== uniqueCategoryProductIds.length) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "One or more category products are invalid!",
+    );
+  }
+
+  const result = await prisma.categoryProducts.updateMany({
+    where: {
+      id: {
+        in: uniqueCategoryProductIds,
+      },
+    },
+    data: {
+      isDeleted: true,
+    },
+  });
+
+  return result && { success: true };
+};
 
 const GetAllProductsOfSpecificCategoryFromDB = async () => {};
 

@@ -7,7 +7,20 @@ import {
   CATEGORY_PRODUCT_MAX_LIMIT,
 } from "./categoryProduct.consts";
 
-const uuidSchema = z.object({ id: z.string().uuid() });
+export const bulkDeleteCategoryProductsValidationSchema = z
+  .object({
+    ids: jsonParser(
+      z
+        .array(z.string().uuid())
+        .min(1, "At least one ID is required.")
+        .max(100, "Maximum 100 IDs allowed.")
+        .refine(
+          (ids) => new Set(ids).size === ids.length,
+          "Duplicate IDs are not allowed.",
+        ),
+    ),
+  })
+  .strict();
 
 export const categoryProductParamsSchema = z
   .object({

@@ -4,6 +4,7 @@ import { auth } from "../../middlewares/auth";
 import { UserRoles } from "../../../generated/prisma/enums";
 import validateRequest from "../../middlewares/validateRequest";
 import {
+  bulkDeleteCategoryProductsValidationSchema,
   categoryProductParamsSchema,
   createCategoryProductInBulkValidationSchema,
   createCategoryProductValidationSchema,
@@ -61,12 +62,18 @@ router.patch(
 );
 
 router.delete(
-  "/:id",
+  "/bulk/delete",
+  auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
+  uploadTextOnly(),
+  validateRequest({ body: bulkDeleteCategoryProductsValidationSchema }),
+  CategoryProductController.DeleteBulkCategoryProduct,
+);
+
+router.delete(
+  "/:id/delete",
   auth(UserRoles.ADMIN, UserRoles.SUPER_ADMIN),
   CategoryProductController.DeleteSpecificCategoryProduct,
 );
-
-router.delete("/bulk", CategoryProductController.DeleteBulkCategoryProduct);
 
 router.get(
   "/:categoryId/products",
