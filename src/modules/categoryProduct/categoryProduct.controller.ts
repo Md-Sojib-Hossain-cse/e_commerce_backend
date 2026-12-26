@@ -161,15 +161,18 @@ const GetAllProductsOfSpecificCategory = catchAsync(
 
 const GetCategoriesAssignedToSpecificProduct = catchAsync(
   async (req: Request, res: Response) => {
+    const productId = req.params.productId;
+    const query = req.query;
     const result =
-      await CategoryProductServices.GetCategoriesAssignedToSpecificProductFromDB();
+      await CategoryProductServices.GetCategoriesAssignedToSpecificProductFromDB(
+        productId as string,
+        query as unknown as TGetAllCategoryProductsQuery,
+      );
 
     sendResponse(res, {
       success: true,
-      message: result.created
-        ? "Cart item added successfully."
-        : "Cart item quantity updated successfully.",
-      statusCode: result.created ? httpStatus.CREATED : httpStatus.OK,
+      message: result && "Assigned categories retrieve successfully.",
+      statusCode: result && httpStatus.OK,
       data: result,
     });
   },

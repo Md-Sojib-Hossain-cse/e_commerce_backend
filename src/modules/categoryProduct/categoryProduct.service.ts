@@ -569,8 +569,6 @@ const GetAllProductsOfSpecificCategoryFromDB = async (
     throw new AppError(httpStatus.NOT_FOUND, "Invalid Category Id!");
   }
 
-  console.log({ id, andConditions });
-
   const result = await prisma.categoryProducts.findMany({
     where: {
       categoryId: id,
@@ -626,7 +624,87 @@ const GetAllProductsOfSpecificCategoryFromDB = async (
   return result;
 };
 
-const GetCategoriesAssignedToSpecificProductFromDB = async () => {};
+const GetCategoriesAssignedToSpecificProductFromDB = async (
+  productId: string,
+  query: TGetAllCategoryProductsQuery,
+) => {
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
+  const skip = (page - 1) * limit;
+
+  type SortField = (typeof allowedCategoryProductSortableFields)[number];
+
+  const sortBy: SortField =
+    typeof query.sortBy === "string" &&
+    allowedCategoryProductSortableFields.includes(query.sortBy as SortField)
+      ? (query.sortBy as SortField)
+      : "productId";
+  const sortOrder = query.sortOrder;
+
+  const andConditions: CategoryProductsWhereInput[] = [];
+  if (query.productId) {
+    andConditions.push({
+      productId: query.productId,
+    });
+  }
+
+  if (query.categoryId) {
+    andConditions.push({
+      categoryId: query.categoryId,
+    });
+  }
+
+  andConditions.push({ isDeleted: false });
+
+  if (!productId) {
+    throw new AppError(httpStatus.NOT_FOUND, "Invalid Product!");
+  }
+
+  const result = await prisma.categoryProducts.findMany({
+    where: {
+      productId,
+      AND: andConditions,
+    },
+    skip,
+    take: limit,
+    orderBy: {
+      [sortBy]: sortOrder,
+    },
+    select: {
+      id: true,
+      product: {
+        select: {
+          id: true,
+          brand: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+            },
+          },
+          name: true,
+          slug: true,
+        },
+      },
+      category: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          image: true,
+          description: true,
+          displayOrder: true,
+          isFeatured: true,
+          status: true,
+          metaTitle: true,
+          metaDescription: true,
+        },
+      },
+    },
+  });
+
+  return result;
+};
 
 export const CategoryProductServices = {
   AssignAProductToCategoryOnDB,

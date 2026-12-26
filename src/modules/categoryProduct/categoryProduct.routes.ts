@@ -85,6 +85,9 @@ router.get(
 
 router.get(
   "/:productId/categories",
+  validateRequest({
+    query: getAllCategoryProductsQueryValidationSchema,
+  }),
   CategoryProductController.GetCategoriesAssignedToSpecificProduct,
 );
 
