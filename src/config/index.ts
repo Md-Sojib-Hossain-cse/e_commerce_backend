@@ -24,4 +24,6 @@ export const config = {
   password_reset_secret: process.env.PASSWORD_RESET_SECRET!,
   password_reset_expires_in: process.env.PASSWORD_RESET_EXPIRES_IN! || "15m",
   password_reset_salt: process.env.PASSWORD_RESET_SALT!,
+  sslcommerz_store_id: process.env.SSLCOMMERZ_STORE_ID!,
+  sslcommerz_store_password: process.env.SSLCOMMERZ_STORE_PASSWORD!,
 };
