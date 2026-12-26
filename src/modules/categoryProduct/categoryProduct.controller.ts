@@ -4,6 +4,7 @@ import { CategoryProductServices } from "./categoryProduct.service";
 import httpStatus from "http-status";
 import { sendResponse } from "../../utils/sendResponse";
 import type { TGetAllCategoryProductsQuery } from "./categoryProduct.validations";
+import type { TDeleteBulkProduct } from "./categoryProduct.interface";
 
 const AssignAProductToCategory = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
@@ -125,7 +126,7 @@ const DeleteBulkCategoryProduct = catchAsync(
     const result =
       await CategoryProductServices.DeleteBulkCategoryProductFromDB(
         performerId as string,
-        payload as string[],
+        payload as TDeleteBulkProduct,
       );
 
     sendResponse(res, {
@@ -139,18 +140,20 @@ const DeleteBulkCategoryProduct = catchAsync(
 
 const GetAllProductsOfSpecificCategory = catchAsync(
   async (req: Request, res: Response) => {
+    const id = req.params.categoryId;
+    const query = req.query;
+
     const result =
       await CategoryProductServices.GetAllProductsOfSpecificCategoryFromDB(
-        req.user?.id,
-        req.body as TAddCartItemRequest,
+        id as string,
+        query as unknown as TGetAllCategoryProductsQuery,
       );
 
     sendResponse(res, {
       success: true,
-      message: result.created
-        ? "Cart item added successfully."
-        : "Cart item quantity updated successfully.",
-      statusCode: result.created ? httpStatus.CREATED : httpStatus.OK,
+      message:
+        result && "Specific category all products retrieve successfully.",
+      statusCode: result && httpStatus.OK,
       data: result,
     });
   },

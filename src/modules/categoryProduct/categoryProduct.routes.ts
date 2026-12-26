@@ -77,6 +77,9 @@ router.delete(
 
 router.get(
   "/:categoryId/products",
+  validateRequest({
+    query: getAllCategoryProductsQueryValidationSchema,
+  }),
   CategoryProductController.GetAllProductsOfSpecificCategory,
 );
 

@@ -225,7 +225,6 @@ const AssignMultipleProductsToCategoryOnDB = async (
 const GetAllCategoryProductsFromDB = async (
   query: TGetAllCategoryProductsQuery,
 ) => {
-  console.log(query.page);
   const page = Math.max(1, Number(query.page) || 1);
   const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
   const skip = (page - 1) * limit;
@@ -534,7 +533,98 @@ const DeleteBulkCategoryProductFromDB = async (
   return result && { success: true };
 };
 
-const GetAllProductsOfSpecificCategoryFromDB = async () => {};
+const GetAllProductsOfSpecificCategoryFromDB = async (
+  id: string,
+  query: TGetAllCategoryProductsQuery,
+) => {
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
+  const skip = (page - 1) * limit;
+
+  type SortField = (typeof allowedCategoryProductSortableFields)[number];
+
+  const sortBy: SortField =
+    typeof query.sortBy === "string" &&
+    allowedCategoryProductSortableFields.includes(query.sortBy as SortField)
+      ? (query.sortBy as SortField)
+      : "productId";
+  const sortOrder = query.sortOrder;
+
+  const andConditions: CategoryProductsWhereInput[] = [];
+  if (query.productId) {
+    andConditions.push({
+      productId: query.productId,
+    });
+  }
+
+  if (query.categoryId) {
+    andConditions.push({
+      categoryId: query.categoryId,
+    });
+  }
+
+  andConditions.push({ isDeleted: false });
+
+  if (!id) {
+    throw new AppError(httpStatus.NOT_FOUND, "Invalid Category Id!");
+  }
+
+  console.log({ id, andConditions });
+
+  const result = await prisma.categoryProducts.findMany({
+    where: {
+      categoryId: id,
+      AND: andConditions,
+    },
+    skip,
+    take: limit,
+    orderBy: {
+      [sortBy]: sortOrder,
+    },
+    select: {
+      id: true,
+      category: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+      },
+      product: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          brand: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+            },
+          },
+          image: true,
+          isBestSeller: true,
+          isNewArrival: true,
+          isFeatured: true,
+          price: true,
+          salePrice: true,
+          metaTitle: true,
+          metaDescription: true,
+          description: true,
+          review: {
+            select: {
+              rating: true,
+            },
+          },
+          status: true,
+          createdAt: true,
+        },
+      },
+    },
+  });
+
+  return result;
+};
 
 const GetCategoriesAssignedToSpecificProductFromDB = async () => {};
 
