@@ -25,6 +25,12 @@ export const createCategoryValidationSchema = z
       .min(10, "Minimum 10 Characters Requires as category description!")
       .max(255, "Category Description can't be more then 250 character long!")
       .optional(),
+    icon: z
+      .string()
+      .trim()
+      .min(2, "Icon must be at least 2 characters")
+      .max(30, "Icon cannot exceed 30 characters")
+      .optional(),
     parentId: z.string().uuid().optional(),
     isFeatured: z.boolean().optional(),
     displayOrder: z.number().int().min(0).max(500).optional(),
@@ -110,6 +116,13 @@ export const UpdateCategoryValidationSchema = z
       .url("Please provide a valid image URL")
       .optional()
       .nullable(),
+
+    icon: z
+      .string()
+      .trim()
+      .min(2, "Icon must be at least 2 characters")
+      .max(30, "Icon cannot exceed 30 characters")
+      .optional(),
 
     parentId: z
       .string()

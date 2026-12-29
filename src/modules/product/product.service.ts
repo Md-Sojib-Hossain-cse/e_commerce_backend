@@ -1129,7 +1129,9 @@ const updateProductOnDB = async (
           select: { id: true, imagePublicId: true },
         });
         if (removedVariants.length) {
-          const removedVariantIds = removedVariants.map((variant) => variant.id);
+          const removedVariantIds = removedVariants.map(
+            (variant) => variant.id,
+          );
           for (const variantId of [...removedVariantIds].sort()) {
             await tx.$queryRaw<{ id: string }[]>`
               SELECT "id" FROM "ProductVariants"
@@ -1163,7 +1165,9 @@ const updateProductOnDB = async (
             where: {
               variantId: { in: removedVariantIds },
               operation: {
-                status: { in: ["PENDING", "APPROVED", "IN_TRANSIT", "RESERVED"] },
+                status: {
+                  in: ["PENDING", "APPROVED", "IN_TRANSIT", "RESERVED"],
+                },
               },
             },
             select: { id: true },
@@ -1390,7 +1394,10 @@ const deleteProductFromDB = async (
       if (!existingProduct) {
         throw new AppError(httpStatus.NOT_FOUND, "Product not found.");
       }
-      throw new AppError(httpStatus.CONFLICT, "Product has already been deleted.");
+      throw new AppError(
+        httpStatus.CONFLICT,
+        "Product has already been deleted.",
+      );
     }
 
     const variants = await tx.productVariants.findMany({
@@ -1449,6 +1456,7 @@ const deleteProductFromDB = async (
     });
   });
 };
+
 const getALlProductsFromDB = async (query: TGetAllProductQuery) => {
   const page = Math.max(1, Number(query.page) || 1);
   const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
@@ -1492,6 +1500,7 @@ const getALlProductsFromDB = async (query: TGetAllProductQuery) => {
   }
   if (query.brandId) conditions.push({ brandId: query.brandId });
   if (query.sizeChartId) conditions.push({ sizeChartId: query.sizeChartId });
+
   if (query.categoryId) {
     conditions.push({
       categoryProducts: {

@@ -122,6 +122,10 @@ const createCategoryOnDB = async (
           description: payload.description,
         }),
 
+        ...(payload.icon !== undefined && {
+          icon: payload.icon,
+        }),
+
         ...(payload.parentId !== undefined && {
           parent: {
             connect: {
@@ -252,6 +256,7 @@ const getAllCategoryFromDB = async (query: TGetAllCategoryQuery) => {
         name: true,
         slug: true,
         image: true,
+        icon: true,
         displayOrder: true,
         status: true,
         createdAt: true,
@@ -265,6 +270,17 @@ const getAllCategoryFromDB = async (query: TGetAllCategoryQuery) => {
           select: {
             name: true,
             role: true,
+          },
+        },
+        children: {
+          where: {
+            isDeleted: false,
+            status: "ACTIVE",
+          },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
           },
         },
       },
@@ -305,6 +321,7 @@ const getSpecificCategoryFromDB = async (slug: string) => {
       name: true,
       slug: true,
       image: true,
+      icon: true,
       description: true,
       displayOrder: true,
       status: true,
@@ -420,6 +437,10 @@ const updateCategoryOnDB = async (
       payload.isFeatured === "true" ? true : false;
   }
 
+  if (payload.icon !== undefined) {
+    updateCategorySafePayload.icon = payload.icon;
+  }
+
   if (
     payload.displayOrder !== undefined &&
     (typeof payload.displayOrder === "number" ||
@@ -500,6 +521,7 @@ const updateCategoryOnDB = async (
         slug: true,
         status: true,
         image: true,
+        icon: true,
         description: true,
         displayOrder: true,
         isFeatured: true,

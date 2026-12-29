@@ -76,7 +76,7 @@ router.delete(
 );
 
 router.get(
-  "/:categoryId/products",
+  "/:categorySlug/products",
   validateRequest({
     query: getAllCategoryProductsQueryValidationSchema,
   }),

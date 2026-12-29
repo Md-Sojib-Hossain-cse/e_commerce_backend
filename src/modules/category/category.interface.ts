@@ -5,6 +5,7 @@ export type TCreateCategory = {
   name: string;
   slug?: string | null;
   description?: string | null;
+  icon?: string;
   isFeatured?: boolean;
   displayOrder?: number | null;
   metaTitle?: string | null;
@@ -36,6 +37,7 @@ export type TUpdateCategory = {
   description?: string;
   image?: string;
   imagePublicId?: string;
+  icon?: string;
   parentId?: string;
   isFeatured?: boolean;
   displayOrder?: number;

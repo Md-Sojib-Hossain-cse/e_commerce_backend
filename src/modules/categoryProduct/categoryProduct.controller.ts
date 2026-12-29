@@ -140,12 +140,12 @@ const DeleteBulkCategoryProduct = catchAsync(
 
 const GetAllProductsOfSpecificCategory = catchAsync(
   async (req: Request, res: Response) => {
-    const id = req.params.categoryId;
+    const slug = req.params.categorySlug;
     const query = req.query;
 
     const result =
       await CategoryProductServices.GetAllProductsOfSpecificCategoryFromDB(
-        id as string,
+        slug as string,
         query as unknown as TGetAllCategoryProductsQuery,
       );
 

@@ -201,6 +201,8 @@ export const getAllProductQuerySchema = z
 
     categoryId: z.string().uuid().optional(),
 
+    categorySlug: z.string().optional(),
+
     sizeChartId: z.string().uuid().optional(),
 
     publishedAtFrom: z.coerce.date().optional(),

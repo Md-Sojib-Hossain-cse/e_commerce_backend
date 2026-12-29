@@ -534,7 +534,7 @@ const DeleteBulkCategoryProductFromDB = async (
 };
 
 const GetAllProductsOfSpecificCategoryFromDB = async (
-  id: string,
+  slug: string,
   query: TGetAllCategoryProductsQuery,
 ) => {
   const page = Math.max(1, Number(query.page) || 1);
@@ -565,13 +565,15 @@ const GetAllProductsOfSpecificCategoryFromDB = async (
 
   andConditions.push({ isDeleted: false });
 
-  if (!id) {
-    throw new AppError(httpStatus.NOT_FOUND, "Invalid Category Id!");
+  if (!slug) {
+    throw new AppError(httpStatus.NOT_FOUND, "Invalid Category!");
   }
 
   const result = await prisma.categoryProducts.findMany({
     where: {
-      categoryId: id,
+      category: {
+        slug: slug.trim().toLowerCase(),
+      },
       AND: andConditions,
     },
     skip,
