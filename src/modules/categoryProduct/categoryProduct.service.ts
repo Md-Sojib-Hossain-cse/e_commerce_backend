@@ -1,6 +1,5 @@
 import type { CategoryProductsWhereInput } from "../../../generated/prisma/models";
 import AppError from "../../errors/appError";
-import { toBoolean } from "../../helper";
 import { prisma } from "../../lib/prisma";
 import { allowedCategoryProductSortableFields } from "./categoryProduct.consts";
 import type {
@@ -571,9 +570,11 @@ const GetAllProductsOfSpecificCategoryFromDB = async (
 
   const result = await prisma.categoryProducts.findMany({
     where: {
-      category: {
-        slug: slug.trim().toLowerCase(),
-      },
+      ...(slug !== "all" && {
+        category: {
+          slug: slug.trim().toLowerCase(),
+        },
+      }),
       AND: andConditions,
     },
     skip,
