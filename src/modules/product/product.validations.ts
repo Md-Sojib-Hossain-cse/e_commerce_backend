@@ -196,6 +196,10 @@ export const getAllProductQuerySchema = z
       .enum(["true", "false"])
       .transform((value) => value === "true")
       .optional(),
+    isDiscounted: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
 
     brandId: z.string().uuid().optional(),
 

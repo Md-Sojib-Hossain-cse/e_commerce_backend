@@ -1498,6 +1498,14 @@ const getALlProductsFromDB = async (query: TGetAllProductQuery) => {
   if (query.isBestSeller !== undefined) {
     conditions.push({ isBestSeller: query.isBestSeller });
   }
+  if (query.isDiscounted !== undefined) {
+    conditions.push({
+      salePrice: {
+        not: null,
+        lt: prisma.products.fields.price,
+      },
+    });
+  }
   if (query.brandId) conditions.push({ brandId: query.brandId });
   if (query.sizeChartId) conditions.push({ sizeChartId: query.sizeChartId });
 

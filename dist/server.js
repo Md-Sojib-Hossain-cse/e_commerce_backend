@@ -20692,8 +20692,10 @@ var GetAllProductsOfSpecificCategoryFromDB = async (slug, query) => {
   }
   const result = await prisma.categoryProducts.findMany({
     where: {
-      category: {
-        slug: slug.trim().toLowerCase()
+      ...slug !== "all" && {
+        category: {
+          slug: slug.trim().toLowerCase()
+        }
       },
       AND: andConditions
     },

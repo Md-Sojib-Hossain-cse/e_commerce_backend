@@ -93,6 +93,7 @@ export type TGetAllProductQuery = {
   isFeatured?: boolean;
   isNewArrival?: boolean;
   isBestSeller?: boolean;
+  isDiscounted?: boolean;
   brandId?: string;
   categorySlug?: string;
   categoryId?: string;
